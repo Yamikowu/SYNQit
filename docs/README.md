@@ -30,6 +30,7 @@ Sample MIDI Out Practice
 - [低延遲與 Timing 原則](latency-and-timing.md)
 - [MVP、技術方向與待決策](mvp-and-roadmap.md)
 - [Phase 0 — 核心技術驗證](phase/phase-0-core-validation.md)
+- [Phase 1 — Layout Core](phase/phase-1-layout-core.md)
 
 這份首頁保留產品總覽；功能細節、技術原則與未決問題放在對應文件。早期的完整概念草稿見 [architecture.md](architecture.md)。
 

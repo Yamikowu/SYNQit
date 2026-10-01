@@ -112,6 +112,8 @@ AI 可降低建立 Controller Profile 的門檻：
 
 UI 先求操作清楚，不急著做精緻視覺。
 
+實作範圍與操作規則見 [Phase 1 實作 Brief](phase/phase-1-layout-core.md)。
+
 ### Phase 2 — Mapping + Sample + Play
 
 完成真正可玩的 MiDiD：

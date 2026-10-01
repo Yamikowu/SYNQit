@@ -45,6 +45,6 @@
 - 主觀聽感：待在指定輸出設備上測試。
 - 可能瓶頸：尚無實測資料，不能判定。後續可比較有線與藍牙輸出，以及瀏覽器估計的 base／output latency。
 
-## 進入 Phase 1 前
+## Phase 0 待補的實機驗證
 
-用實體 Controller 確認 Note 映射與 Velocity 行為，並以有線音訊完成主觀或外部量測；再決定可接受的輸入到聲音延遲目標。
+用實體 Controller 確認 Note 映射與 Velocity 行為，並以有線音訊完成主觀或外部量測；再決定可接受的輸入到聲音延遲目標。Layout Core 可先獨立進行，Phase 2 的 Mapping + Play 整合前需補齊相關設備驗證。

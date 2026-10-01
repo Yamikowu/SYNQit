@@ -1,6 +1,6 @@
-# MiDiD Phase 0
+# MiDiD Prototype
 
-最小 Web MIDI → 4×4 Pad → Web Audio Sample 技術驗證原型。詳細範圍見 [Phase 0 brief](docs/phase/phase-0-core-validation.md)。
+目前包含 [Phase 1 Layout 編輯器](docs/phase/phase-1-layout-core.md)與 [Phase 0 MIDI／聲音測試原型](docs/phase/phase-0-core-validation.md)。兩者由頁面頂端切換；Layout 編輯尚未連接 MIDI 或 Sample。
 
 ## 啟動
 
@@ -13,7 +13,17 @@ npm run dev
 
 開啟終端顯示的 `http://127.0.0.1:5173/`。建議用桌面版 Chrome、localhost 與有線 MIDI Controller；瀏覽器、OS 和設備支援情形需以實測為準。
 
-## 使用
+## Phase 1：Layout 編輯
+
+1. 預設 4×4 Trigger 範例可直接編輯。按「新增 Trigger」加入項目；點擊選取，`Shift` + 點擊多選，拖曳移動、右下角控制點縮放，或在右側輸入標籤、座標及尺寸。
+2. 可切換格線顯示、Snap 與格線尺寸。Auto Arrange 排列選取項目；未選取時排列全部，且會避開未選取的 Trigger。放不下時保持原狀並顯示提示。
+3. 按「儲存」寫入此瀏覽器的 `localStorage`。重新整理後按「載入」恢復；若工作內容未儲存，頁面會先要求確認。僅管理一份本機 Layout。
+
+畫布使用 960 × 600 邏輯座標，視窗縮放不改變存檔數值。Layout 只記錄 Trigger 的 ID、標籤、位置與尺寸，不包含輸入或輸出綁定。測試結果見 [Phase 1 測試紀錄](docs/phase/phase-1-test-record.md)。
+
+## Phase 0：MIDI 與聲音測試
+
+先切換到「Phase 0 測試」，再依下列步驟操作：
 
 1. 接上 Controller，按「連接 MIDI」，允許瀏覽器 MIDI 權限。
 2. 從 Input 清單選擇設備。拔插後若設備 ID 改變，重新選擇。
