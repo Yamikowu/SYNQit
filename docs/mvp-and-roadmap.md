@@ -126,6 +126,8 @@ UI 先求操作清楚，不急著做精緻視覺。
 - Play Mode
 - Controller Profile
 
+實作範圍、順序與驗收條件見 [Phase 2 實作 Brief](phase/phase-2-mapping-sample-play.md)。
+
 ### Phase 2.5 — DAW Routing
 
 驗證 MIDI Out / Virtual MIDI → Logic Pro。

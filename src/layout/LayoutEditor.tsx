@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react';
 import {
-  addTrigger, autoArrange, createDefaultLayout, deleteTriggers, GRID_SIZES,
+  addTrigger, autoArrange, deleteTriggers, GRID_SIZES,
   moveTriggers, renameTrigger, setTriggerRect, type GridSize, type LayoutV1, type Rect,
 } from './core';
-import { loadLayout, saveLayout } from './storage';
+import { loadLayout } from './storage';
 import './editor.css';
 
 type Drag = {
@@ -16,18 +16,28 @@ type Drag = {
   clientY: number;
 };
 
-export default function LayoutEditor({ active }: { active: boolean }) {
-  const [layout, setLayout] = useState(() => createDefaultLayout(crypto.randomUUID()));
+export default function LayoutEditor({ active, layout, onLayoutChange, saveSerial, onSaveWorkspace, onLoadWorkspace, isProfileDirty }: {
+  active: boolean; layout: LayoutV1; onLayoutChange: (layout: LayoutV1) => void; saveSerial: number;
+  onSaveWorkspace: () => boolean; onLoadWorkspace: (layout: LayoutV1) => void; isProfileDirty: () => boolean;
+}) {
   const [selected, setSelected] = useState<string[]>([]);
   const [snap, setSnap] = useState(true);
   const [showGrid, setShowGrid] = useState(true);
-  const [dirty, setDirty] = useState(true);
-  const [message, setMessage] = useState('範例 Layout 尚未儲存。');
+  const [dirty, setDirty] = useState(() => {
+    try { return loadLayout(window.localStorage) === null; }
+    catch { return true; }
+  });
+  const [message, setMessage] = useState(() => {
+    try { loadLayout(window.localStorage); return 'Layout 可在綁定與 Sample 頁面接上輸入和聲音。'; }
+    catch (error) { return `舊存檔無法載入：${String(error)}；目前顯示新範例，儲存前請先確認。`; }
+  });
   const [pendingLoad, setPendingLoad] = useState<LayoutV1 | null>(null);
   const [geometryDraft, setGeometryDraft] = useState<Record<keyof Rect, string>>({ x: '', y: '', width: '', height: '' });
   const stageRef = useRef<HTMLDivElement>(null);
   const dragRef = useRef<Drag | null>(null);
   const selectedTrigger = selected.length === 1 ? layout.triggers.find((trigger) => trigger.id === selected[0]) : undefined;
+
+  useEffect(() => { if (saveSerial > 0) setDirty(false); }, [saveSerial]);
 
   useEffect(() => {
     setGeometryDraft({
@@ -39,7 +49,7 @@ export default function LayoutEditor({ active }: { active: boolean }) {
   }, [selectedTrigger]);
 
   function commit(next: LayoutV1) {
-    setLayout(next);
+    onLayoutChange(next);
     setDirty(true);
     setPendingLoad(null);
     setMessage('工作內容未儲存。');
@@ -115,10 +125,10 @@ export default function LayoutEditor({ active }: { active: boolean }) {
 
   function save() {
     try {
-      saveLayout(window.localStorage, layout);
+      if (!onSaveWorkspace()) throw new Error('工作空間未能儲存，請查看綁定頁面的訊息');
       setDirty(false);
       setPendingLoad(null);
-      setMessage('Layout 已儲存在此瀏覽器。');
+      setMessage('Layout、綁定與 Sample 指派已儲存在此瀏覽器。');
     } catch (error) {
       setMessage(`儲存失敗：${error instanceof Error ? error.message : String(error)}`);
     }
@@ -129,7 +139,7 @@ export default function LayoutEditor({ active }: { active: boolean }) {
     try {
       const saved = loadLayout(window.localStorage);
       if (!saved) { setMessage('目前沒有已儲存的 Layout。'); return; }
-      if (dirty) {
+      if (dirty || isProfileDirty()) {
         setPendingLoad(saved);
         setMessage('載入前請確認是否捨棄未儲存的修改。');
       } else applyLoaded(saved);
@@ -139,7 +149,8 @@ export default function LayoutEditor({ active }: { active: boolean }) {
   }
 
   function applyLoaded(saved: LayoutV1) {
-    setLayout(saved);
+    onLoadWorkspace(saved);
+    onLayoutChange(saved);
     setSelected([]);
     setDirty(false);
     setPendingLoad(null);
@@ -153,9 +164,9 @@ export default function LayoutEditor({ active }: { active: boolean }) {
 
   return <main className="editor-shell">
     <header className="editor-header">
-      <div className="section-kicker">PHASE 1 / LAYOUT CORE</div>
+      <div className="section-kicker">BUILD / LAYOUT</div>
       <h1>建立你的 Layout</h1>
-      <p>先安排 Trigger 的位置與尺寸。MIDI、鍵盤和聲音的綁定會在後續階段加入。</p>
+      <p>安排 Trigger 的位置與尺寸；完成後到「綁定與 Sample」設定輸入和聲音。</p>
     </header>
 
     <div className="editor-toolbar" aria-label="Layout 操作">

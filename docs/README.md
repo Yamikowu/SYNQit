@@ -31,7 +31,9 @@ Sample MIDI Out Practice
 - [MVP、技術方向與待決策](mvp-and-roadmap.md)
 - [Phase 0 — 核心技術驗證](phase/phase-0-core-validation.md)
 - [Phase 1 — Layout Core](phase/phase-1-layout-core.md)
+- [Phase 2 — Mapping + Sample + Play](phase/phase-2-mapping-sample-play.md)
+- [Phase 2 測試紀錄](phase/phase-2-test-record.md)
 
-這份首頁保留產品總覽；功能細節、技術原則與未決問題放在對應文件。早期的完整概念草稿見 [architecture.md](architecture.md)。
+這份首頁保留產品總覽；目前程式模組、資料與事件流程見[實作架構](architecture.md)，功能細節和後續規劃見對應文件。
 
 原始來源：[Notion「MiDiD 產品概念雛形」](https://app.notion.com/p/3d488ed3e931816bba04cebfcdcd3d63)。後續以 `docs/` 內文件維護規劃。

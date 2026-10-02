@@ -1,6 +1,6 @@
 # MiDiD Prototype
 
-目前包含 [Phase 1 Layout 編輯器](docs/phase/phase-1-layout-core.md)與 [Phase 0 MIDI／聲音測試原型](docs/phase/phase-0-core-validation.md)。兩者由頁面頂端切換；Layout 編輯尚未連接 MIDI 或 Sample。
+目前包含 [Phase 2 的綁定、Sample 與 Play](docs/phase/phase-2-mapping-sample-play.md)、[Phase 1 Layout 編輯器](docs/phase/phase-1-layout-core.md)及 [Phase 0 MIDI／聲音測試原型](docs/phase/phase-0-core-validation.md)。由頁面頂端切換功能；Phase 0 保留固定 Note 36–51 的獨立診斷畫面。
 
 ## 啟動
 
@@ -17,9 +17,21 @@ npm run dev
 
 1. 預設 4×4 Trigger 範例可直接編輯。按「新增 Trigger」加入項目；點擊選取，`Shift` + 點擊多選，拖曳移動、右下角控制點縮放，或在右側輸入標籤、座標及尺寸。
 2. 可切換格線顯示、Snap 與格線尺寸。Auto Arrange 排列選取項目；未選取時排列全部，且會避開未選取的 Trigger。放不下時保持原狀並顯示提示。
-3. 按「儲存」寫入此瀏覽器的 `localStorage`。重新整理後按「載入」恢復；若工作內容未儲存，頁面會先要求確認。僅管理一份本機 Layout。
+3. 按「儲存」會一起儲存 Layout 與 Phase 2 綁定設定。重新整理後自動載入最後一次存檔；「載入」可捨棄未儲存的工作內容並恢復存檔，頁面會先要求確認。僅管理一份本機 Layout。
 
-畫布使用 960 × 600 邏輯座標，視窗縮放不改變存檔數值。Layout 只記錄 Trigger 的 ID、標籤、位置與尺寸，不包含輸入或輸出綁定。測試結果見 [Phase 1 測試紀錄](docs/phase/phase-1-test-record.md)。
+畫布使用 960 × 600 邏輯座標，視窗縮放不改變存檔數值。Layout 只記錄 Trigger 的 ID、標籤、位置與尺寸；綁定與聲音另存於 Controller Profile。測試結果見 [Phase 1 測試紀錄](docs/phase/phase-1-test-record.md)。
+
+## Phase 2：綁定、Sample 與 Play
+
+1. 在「Layout 編輯」建立或調整 Trigger；前往「綁定與 Sample」並點選要設定的 Trigger。
+2. 要綁 MIDI，先按「連接 MIDI」授權並選 Input，接著按「MIDI Learn」敲擊 Controller。畫面會儲存實際收到的 Channel 與 Note。若尚無實體設備，可先按「設定按鍵」綁電腦鍵盤；輸入框取得焦點時不會演奏。
+3. 選擇「單次播放」或「按住播放，放開停止」，再從內建 Kick、Snare、Hi-Hat 選擇音效，或上傳／錄製 Sample。上傳檔案與錄音需可由目前瀏覽器解碼，最大 10 MB／30 秒。可 Preview、設定起訖秒數與音量。錄音需麥克風權限；若拒絕，其他播放方式仍可使用。
+4. 按「儲存工作空間」。Layout／Profile 存於此瀏覽器的 `localStorage`；自訂音檔 Blob 存於 IndexedDB。清除網站資料會刪除這些本機內容。
+5. 切到「Play」，按「啟用聲音」，即可敲已綁定的 Controller／鍵盤，或點按畫面上的 Trigger。聲音由**網頁**的音訊輸出播放；每次重新整理都須重新啟用聲音。鍵盤與畫面點按使用固定力度 100，MIDI 使用設備提供的 Velocity。
+
+同一份 Profile 中，一組 Channel + Note 或一個鍵盤鍵位只會綁定一個 Trigger；衝突時可明確選擇取代。沒有指派 Sample 的 Trigger 只會高亮，不會偷播 Phase 0 音效。自訂 Sample 被任何 Trigger 使用時不能刪除。測試結果與尚待實機驗證的項目見 [Phase 2 測試紀錄](docs/phase/phase-2-test-record.md)。
+
+「按住播放」適合需要放開即停的 Trigger：MIDI Note Off、鍵盤放開或畫面放開會停止該次播放；音檔若先播完，不會自動循環。既有 Trigger 預設維持單次播放，避免短敲時截斷鼓聲。
 
 ## Phase 0：MIDI 與聲音測試
 
@@ -48,4 +60,4 @@ npm run build
 
 ## Sample 來源
 
-`public/samples/phase0-kick.wav` 為此專案以 `scripts/generate-sample.py` 原創合成的短音效，採 CC0 釋出。可用 `python3 scripts/generate-sample.py` 重建。
+`public/samples/phase0-kick.wav` 為此專案以 `scripts/generate-sample.py` 原創合成；`phase2-snare.wav` 與 `phase2-hat.wav` 由 `scripts/generate-phase2-samples.py` 原創合成。三個內建音效均採 CC0 釋出，可由對應腳本重建。

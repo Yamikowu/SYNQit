@@ -1,0 +1,46 @@
+.phase2-shell { max-width: 1400px; margin: auto; padding: 34px 28px 70px }
+.phase2-header h1 { font-size: clamp(28px, 4vw, 44px); letter-spacing: -.035em; margin: 10px 0 }
+.phase2-header p { color: #aab9aa; margin: 0 0 24px }
+.phase2-toolbar { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; background: #1a241d; border: 1px solid #3b4b3d; border-radius: 13px; padding: 14px }
+.phase2-shell button, .phase2-file { font: inherit; color: #e8efe5; background: #304034; border: 1px solid #526857; border-radius: 8px; padding: 9px 13px; cursor: pointer }
+.phase2-shell button:hover:not(:disabled), .phase2-file:hover { background: #3a5140 }
+.phase2-shell button:disabled { opacity: .45; cursor: not-allowed }
+.phase2-toolbar select { width: auto; min-width: 200px }
+.phase2-toolbar span { color: #bed0bb; font-size: 13px }
+.phase2-toolbar .phase2-save { margin-left: auto; color: #192713; background: #bde58e; border-color: #bde58e; font-weight: 700 }
+.phase2-warning { color: #ffc7a9 }
+.phase2-message { color: #c1d3bd; min-height: 22px; margin: 12px 2px 18px; font-size: 13px }
+.phase2-conflict { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 18px; padding: 12px; background: #493021; border: 1px solid #9b6844; border-radius: 10px }
+.phase2-workspace { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 18px; align-items: start }
+.phase2-workspace.playing { grid-template-columns: 1fr }
+.phase2-board, .phase2-inspector { background: #1a241d; border: 1px solid #3b4b3d; border-radius: 14px; padding: 18px }
+.phase2-board-top { display: flex; justify-content: space-between; color: #a9bca7; font-size: 12px; margin-bottom: 12px }
+.phase2-stage { position: relative; width: 100%; aspect-ratio: 8/5; overflow: hidden; background: #111b14; border: 1px solid #4c6250; border-radius: 8px; touch-action: manipulation }
+.phase2-trigger { position: absolute; display: flex; flex-direction: column; justify-content: space-between; overflow: hidden; min-width: 0; min-height: 0; text-align: left; padding: clamp(3px, .7vw, 9px) !important; border: 1px solid #7f9d78 !important; border-radius: 6px !important; background: #344b36 !important; color: #f0f8e9 !important; touch-action: manipulation }
+.phase2-trigger:hover, .phase2-trigger.selected { background: #587b4d !important; border-color: #d0ff9d !important }
+.phase2-trigger.active { background: #b8e98b !important; color: #172915 !important; box-shadow: 0 0 20px #a7eb7d88 }
+.phase2-trigger strong, .phase2-trigger small { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.phase2-trigger strong { font-size: clamp(10px, 1.2vw, 17px) }
+.phase2-trigger small { font-size: clamp(8px, .8vw, 11px); opacity: .8 }
+.phase2-help { color: #9cae9d; font-size: 12px }
+.phase2-inspector { max-height: min(780px, calc(100vh - 40px)); overflow: auto }
+.phase2-inspector h2 { margin: 8px 0 20px }
+.phase2-inspector h3 { margin: 0 0 10px; font-size: 16px }
+.phase2-inspector section { border-top: 1px solid #3c4e40; padding-top: 18px; margin-top: 18px }
+.phase2-inspector p { color: #b2c3b0; font-size: 13px }
+.phase2-inspector label { display: block; color: #bdccba; font-size: 13px; margin: 12px 0 6px }
+.phase2-inspector select, .phase2-inspector input[type=number] { width: 100%; background: #101a13; color: #eef6ea; border: 1px solid #536d57; border-radius: 7px; padding: 9px; font: inherit }
+.phase2-actions { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 9px }
+.phase2-actions button, .phase2-file { font-size: 12px; padding: 7px 9px }
+.phase2-file { position: relative; overflow: hidden; margin: 0 !important }
+.phase2-file input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100% }
+.phase2-inspector small { display: block; color: #95aa95; line-height: 1.5; margin-top: 10px }
+.phase2-cancel { margin-top: 10px }
+.phase2-trim { display: grid; grid-template-columns: 1fr 1fr; gap: 10px }
+.phase2-inspector input[type=range] { width: 100%; accent-color: #bde58e }
+.phase2-library { margin: 0; padding: 0; list-style: none }
+.phase2-library li { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 7px 0; border-bottom: 1px solid #344237 }
+.phase2-library li span { font-size: 12px; overflow-wrap: anywhere }
+.phase2-library li button { flex: none; padding: 5px 8px; font-size: 12px }
+@media (max-width: 950px) { .phase2-workspace { grid-template-columns: 1fr } .phase2-inspector { max-height: none } }
+@media (max-width: 600px) { .phase2-shell { padding: 22px 12px 50px } .phase2-board, .phase2-inspector { padding: 12px } .phase2-toolbar .phase2-save { margin-left: 0 } .phase2-toolbar select { min-width: 150px; flex: 1 } .phase2-trigger { padding: 2px !important } .phase2-trigger strong { font-size: 9px } .phase2-trigger small { font-size: 8px } }
