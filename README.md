@@ -15,11 +15,11 @@ npm run dev
 
 ## Phase 1：Layout 編輯
 
-1. 預設 4×4 Trigger 範例可直接編輯。按「新增 Trigger」加入項目；點擊選取，`Shift` + 點擊多選，拖曳移動、右下角控制點縮放，或在右側輸入標籤、座標及尺寸。
+1. 預設 4×4 Trigger 範例可直接編輯。按「新增 Trigger」加入項目；在畫布空白處拖曳可框選，`Shift` + 點擊可增減選取，`⌘/Ctrl+A` 全選、`Esc` 取消選取。拖曳 Pad 移動、拖曳右下角縮放，或在右側輸入標籤、Pad 顏色、座標及尺寸；多選時可一起修改寬、高。選取後可按「複製／貼上」或使用 `⌘/Ctrl+C`、`⌘/Ctrl+V`，複製的 Pad 會取得新 ID，不複製輸入及 Sample 綁定。Layout 修改可用「撤銷／重做」或 `⌘/Ctrl+Z`、`⌘/Ctrl+Shift+Z`（也支援 `Ctrl+Y`）回退；一次拖曳只算一筆。新建 Pad 預設為中性灰的方形發光面板；各 Pad 可分別選色。
 2. 可切換格線顯示、Snap 與格線尺寸。Auto Arrange 排列選取項目；未選取時排列全部，且會避開未選取的 Trigger。放不下時保持原狀並顯示提示。
 3. 按「儲存」會一起儲存 Layout 與 Phase 2 綁定設定。重新整理後自動載入最後一次存檔；「載入」可捨棄未儲存的工作內容並恢復存檔，頁面會先要求確認。僅管理一份本機 Layout。
 
-畫布使用 960 × 600 邏輯座標，視窗縮放不改變存檔數值。Layout 只記錄 Trigger 的 ID、標籤、位置與尺寸；綁定與聲音另存於 Controller Profile。測試結果見 [Phase 1 測試紀錄](docs/phase/phase-1-test-record.md)。
+畫布使用 960 × 600 邏輯座標，視窗縮放不改變存檔數值。Layout 記錄 Trigger 的 ID、標籤、顏色、位置與尺寸；舊存檔沒有顏色時會補上中性灰。綁定與聲音另存於 Controller Profile。測試結果見 [Phase 1 測試紀錄](docs/phase/phase-1-test-record.md)。
 
 ## Phase 2：綁定、Sample 與 Play
 

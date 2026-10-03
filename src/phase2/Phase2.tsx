@@ -533,11 +533,11 @@ const Phase2 = forwardRef<Phase2Handle, {
       <section className="phase2-board" aria-label="Trigger 畫布">
         <div className="phase2-board-top"><span>{layout.name}</span><span>{layout.triggers.length} Triggers</span></div>
         <div className="phase2-stage">
-          {layout.triggers.map((trigger) => {
+          {layout.triggers.map((trigger, index) => {
             const item = setupFor(profile, trigger.id);
             return <button key={trigger.id} type="button"
-              className={`phase2-trigger ${activeIds.includes(trigger.id) ? 'active' : ''} ${selectedId === trigger.id && mode === 'bind' ? 'selected' : ''}`}
-              style={{ left: `${trigger.x / layout.canvas.width * 100}%`, top: `${trigger.y / layout.canvas.height * 100}%`, width: `${trigger.width / layout.canvas.width * 100}%`, height: `${trigger.height / layout.canvas.height * 100}%` } as CSSProperties}
+              className={`phase2-trigger pad-face ${activeIds.includes(trigger.id) ? 'active' : ''} ${selectedId === trigger.id && mode === 'bind' ? 'selected' : ''}`}
+              style={{ left: `${trigger.x / layout.canvas.width * 100}%`, top: `${trigger.y / layout.canvas.height * 100}%`, width: `${trigger.width / layout.canvas.width * 100}%`, height: `${trigger.height / layout.canvas.height * 100}%`, '--pad-color': trigger.color } as CSSProperties}
               aria-label={`${trigger.label}${item.sampleId ? '' : item.midiOut?.enabled ? '，僅 MIDI Out' : '，未指派聲音'}`}
               onPointerDown={(event) => {
                 if (mode !== 'play' || event.button !== 0) return;
@@ -551,8 +551,8 @@ const Phase2 = forwardRef<Phase2Handle, {
                 if (mode !== 'play') { setSelectedId(trigger.id); return; }
                 if (event.detail === 0) shortTrigger(trigger.id);
               }}>
-              <strong>{trigger.label || '未命名'}</strong>
-              <small>{item.sampleId ? sampleOptions.find((sample) => sample.id === item.sampleId)?.name ?? 'Sample 遺失' : item.midiOut?.enabled ? `MIDI Ch ${item.midiOut.channel} / ${item.midiOut.note}` : '無 Sample'}</small>
+              <strong className="pad-label">{trigger.label !== `Pad ${String(index + 1).padStart(2, '0')}` ? trigger.label || '未命名' : ''}</strong>
+              <span className="pad-number">{index + 1}</span>
             </button>;
           })}
         </div>

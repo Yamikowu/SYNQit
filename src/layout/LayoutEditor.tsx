@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react';
 import {
-  addTrigger, autoArrange, deleteTriggers, GRID_SIZES,
-  moveTriggers, renameTrigger, setTriggerRect, type GridSize, type LayoutV1, type Rect,
+  addTrigger, autoArrange, deleteTriggers, GRID_SIZES, moveTriggers, pasteTriggers,
+  renameTrigger, resizeTriggers, setTriggerColor, setTriggerRect, triggersInRect,
+  type GridSize, type LayoutV1, type Rect, type Trigger,
 } from './core';
 import { loadLayout } from './storage';
 import './editor.css';
 
-type Drag = {
+type PadDrag = {
   pointerId: number;
   mode: 'move' | 'resize';
   initial: LayoutV1;
@@ -15,6 +16,9 @@ type Drag = {
   clientX: number;
   clientY: number;
 };
+type MarqueeDrag = { pointerId: number; mode: 'select'; x: number; y: number; baseIds: string[] };
+type Drag = PadDrag | MarqueeDrag;
+const sameLayout = (a: LayoutV1, b: LayoutV1) => JSON.stringify(a) === JSON.stringify(b);
 
 export default function LayoutEditor({ active, layout, onLayoutChange, saveSerial, onSaveWorkspace, onLoadWorkspace, isProfileDirty }: {
   active: boolean; layout: LayoutV1; onLayoutChange: (layout: LayoutV1) => void; saveSerial: number;
@@ -33,11 +37,28 @@ export default function LayoutEditor({ active, layout, onLayoutChange, saveSeria
   });
   const [pendingLoad, setPendingLoad] = useState<LayoutV1 | null>(null);
   const [geometryDraft, setGeometryDraft] = useState<Record<keyof Rect, string>>({ x: '', y: '', width: '', height: '' });
+  const [bulkDraft, setBulkDraft] = useState({ width: '', height: '' });
+  const [marquee, setMarquee] = useState<Rect | null>(null);
+  const [, updateHistory] = useState(0);
   const stageRef = useRef<HTMLDivElement>(null);
   const dragRef = useRef<Drag | null>(null);
+  const layoutRef = useRef(layout);
+  layoutRef.current = layout;
+  const savedLayoutRef = useRef<LayoutV1 | null>(null);
+  const historyRef = useRef<{ past: LayoutV1[]; future: LayoutV1[] }>({ past: [], future: [] });
+  const copyBuffer = useRef<Trigger[]>([]);
+  const pasteCount = useRef(0);
   const selectedTrigger = selected.length === 1 ? layout.triggers.find((trigger) => trigger.id === selected[0]) : undefined;
+  const selectedTriggers = layout.triggers.filter((trigger) => selected.includes(trigger.id));
 
-  useEffect(() => { if (saveSerial > 0) setDirty(false); }, [saveSerial]);
+  useEffect(() => {
+    if (saveSerial > 0) { savedLayoutRef.current = layoutRef.current; setDirty(false); }
+  }, [saveSerial]);
+
+  useEffect(() => {
+    try { savedLayoutRef.current = loadLayout(window.localStorage); }
+    catch { savedLayoutRef.current = null; }
+  }, []);
 
   useEffect(() => {
     setGeometryDraft({
@@ -48,14 +69,49 @@ export default function LayoutEditor({ active, layout, onLayoutChange, saveSeria
     });
   }, [selectedTrigger]);
 
-  function commit(next: LayoutV1) {
+  useEffect(() => {
+    if (selected.length < 2) return;
+    const common = (field: 'width' | 'height') =>
+      selectedTriggers.every((trigger) => trigger[field] === selectedTriggers[0][field]) ? String(selectedTriggers[0][field]) : '';
+    setBulkDraft({ width: common('width'), height: common('height') });
+  }, [layout, selected]);
+
+  function recordHistory(before: LayoutV1) {
+    const history = historyRef.current;
+    history.past.push(before);
+    if (history.past.length > 100) history.past.shift();
+    history.future = [];
+    updateHistory((value) => value + 1);
+  }
+
+  function commit(next: LayoutV1, record = true) {
+    const before = layoutRef.current;
+    if (sameLayout(before, next)) return;
+    if (record) recordHistory(before);
+    layoutRef.current = next;
     onLayoutChange(next);
-    setDirty(true);
+    setDirty(!savedLayoutRef.current || !sameLayout(next, savedLayoutRef.current));
     setPendingLoad(null);
     setMessage('工作內容未儲存。');
   }
 
-  function beginPointer(event: ReactPointerEvent, id: string, mode: Drag['mode']) {
+  function applyHistory(direction: 'undo' | 'redo') {
+    const history = historyRef.current;
+    const source = direction === 'undo' ? history.past : history.future;
+    const target = direction === 'undo' ? history.future : history.past;
+    const next = source.pop();
+    if (!next) return;
+    target.push(layoutRef.current);
+    layoutRef.current = next;
+    onLayoutChange(next);
+    setSelected((current) => current.filter((id) => next.triggers.some((trigger) => trigger.id === id)));
+    setDirty(!savedLayoutRef.current || !sameLayout(next, savedLayoutRef.current));
+    setPendingLoad(null);
+    setMessage(direction === 'undo' ? '已撤銷 Layout 修改。' : '已重做 Layout 修改。');
+    updateHistory((value) => value + 1);
+  }
+
+  function beginPointer(event: ReactPointerEvent, id: string, mode: PadDrag['mode']) {
     if (event.button !== 0 || !stageRef.current) return;
     event.stopPropagation();
     event.preventDefault();
@@ -69,10 +125,38 @@ export default function LayoutEditor({ active, layout, onLayoutChange, saveSeria
     stageRef.current.setPointerCapture(event.pointerId);
   }
 
+  function stagePoint(clientX: number, clientY: number): { x: number; y: number } {
+    const rect = stageRef.current!.getBoundingClientRect();
+    return {
+      x: Math.max(0, Math.min(layout.canvas.width, (clientX - rect.left) * layout.canvas.width / rect.width)),
+      y: Math.max(0, Math.min(layout.canvas.height, (clientY - rect.top) * layout.canvas.height / rect.height)),
+    };
+  }
+
+  function beginMarquee(event: ReactPointerEvent<HTMLDivElement>) {
+    if (event.button !== 0 || event.target !== event.currentTarget) return;
+    event.preventDefault();
+    const point = stagePoint(event.clientX, event.clientY);
+    const baseIds = event.shiftKey ? selected : [];
+    if (!event.shiftKey) setSelected([]);
+    dragRef.current = { pointerId: event.pointerId, mode: 'select', ...point, baseIds };
+    setMarquee(null);
+    event.currentTarget.setPointerCapture(event.pointerId);
+  }
+
   function onPointerMove(event: ReactPointerEvent<HTMLDivElement>) {
     const drag = dragRef.current;
     const stage = stageRef.current;
     if (!drag || !stage || event.pointerId !== drag.pointerId) return;
+    if (drag.mode === 'select') {
+      const point = stagePoint(event.clientX, event.clientY);
+      const rect = { x: Math.min(drag.x, point.x), y: Math.min(drag.y, point.y),
+        width: Math.abs(point.x - drag.x), height: Math.abs(point.y - drag.y) };
+      setMarquee(rect.width > 2 || rect.height > 2 ? rect : null);
+      const hitIds = triggersInRect(layout, rect);
+      setSelected([...new Set([...drag.baseIds, ...hitIds])]);
+      return;
+    }
     const rect = stage.getBoundingClientRect();
     const dx = (event.clientX - drag.clientX) * drag.initial.canvas.width / rect.width;
     const dy = (event.clientY - drag.clientY) * drag.initial.canvas.height / rect.height;
@@ -83,24 +167,52 @@ export default function LayoutEditor({ active, layout, onLayoutChange, saveSeria
         return setTriggerRect(drag.initial, drag.primaryId, { width: original.width + dx, height: original.height + dy }, snap);
       })();
     const changed = next.triggers.some((trigger, index) => {
-      const before = drag.initial.triggers[index];
+      const before = layout.triggers[index];
       return trigger.x !== before.x || trigger.y !== before.y || trigger.width !== before.width || trigger.height !== before.height;
     });
-    if (changed) commit(next);
+    if (changed) commit(next, false);
   }
 
   function endPointer(event: ReactPointerEvent<HTMLDivElement>) {
-    if (dragRef.current?.pointerId !== event.pointerId) return;
+    const drag = dragRef.current;
+    if (drag?.pointerId !== event.pointerId) return;
+    if (drag.mode !== 'select' && !sameLayout(drag.initial, layoutRef.current)) recordHistory(drag.initial);
     dragRef.current = null;
+    setMarquee(null);
     if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
+  }
+
+  function copySelected() {
+    copyBuffer.current = layout.triggers.filter((trigger) => selected.includes(trigger.id)).map((trigger) => ({ ...trigger }));
+    pasteCount.current = 0;
+    setMessage(`已複製 ${copyBuffer.current.length} 個 Trigger，可在此 Layout 貼上。`);
+  }
+
+  function pasteCopied() {
+    if (!copyBuffer.current.length) return;
+    const ids = copyBuffer.current.map(() => crypto.randomUUID());
+    const next = pasteTriggers(layout, copyBuffer.current, ids, layout.gridSize * (pasteCount.current + 1));
+    pasteCount.current += 1;
+    commit(next);
+    setSelected(ids);
   }
 
   useEffect(() => {
     if (!active) return;
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== 'Delete' && event.key !== 'Backspace') return;
       const target = event.target;
       if (target instanceof HTMLElement && target.closest('input, textarea, select, [contenteditable="true"]')) return;
+      if ((event.metaKey || event.ctrlKey) && !event.altKey) {
+        const key = event.key.toLowerCase();
+        if (key === 'a') { event.preventDefault(); setSelected(layout.triggers.map((trigger) => trigger.id)); return; }
+        if (key === 'z') { event.preventDefault(); applyHistory(event.shiftKey ? 'redo' : 'undo'); return; }
+        if (key === 'y') { event.preventDefault(); applyHistory('redo'); return; }
+        if (key === 'c' && selected.length) { event.preventDefault(); copySelected(); }
+        if (key === 'v' && copyBuffer.current.length) { event.preventDefault(); pasteCopied(); }
+        return;
+      }
+      if (event.key === 'Escape') { setSelected([]); return; }
+      if (event.key !== 'Delete' && event.key !== 'Backspace') return;
       if (!selected.length) return;
       event.preventDefault();
       commit(deleteTriggers(layout, selected));
@@ -123,9 +235,19 @@ export default function LayoutEditor({ active, layout, onLayoutChange, saveSeria
     setGeometryDraft((current) => ({ ...current, [field]: String(updated[field]) }));
   }
 
+  function finishBulkSize(field: 'width' | 'height') {
+    const value = Number(bulkDraft[field]);
+    if (bulkDraft[field].trim() === '' || !Number.isFinite(value)) return;
+    const next = resizeTriggers(layout, selected, { [field]: value }, snap);
+    commit(next);
+    const updated = next.triggers.find((trigger) => trigger.id === selected[0]);
+    if (updated) setBulkDraft((current) => ({ ...current, [field]: String(updated[field]) }));
+  }
+
   function save() {
     try {
       if (!onSaveWorkspace()) throw new Error('工作空間未能儲存，請查看綁定頁面的訊息');
+      savedLayoutRef.current = layoutRef.current;
       setDirty(false);
       setPendingLoad(null);
       setMessage('Layout、綁定與 Sample 指派已儲存在此瀏覽器。');
@@ -150,6 +272,10 @@ export default function LayoutEditor({ active, layout, onLayoutChange, saveSeria
 
   function applyLoaded(saved: LayoutV1) {
     onLoadWorkspace(saved);
+    layoutRef.current = saved;
+    savedLayoutRef.current = saved;
+    historyRef.current = { past: [], future: [] };
+    updateHistory((value) => value + 1);
     onLayoutChange(saved);
     setSelected([]);
     setDirty(false);
@@ -176,6 +302,10 @@ export default function LayoutEditor({ active, layout, onLayoutChange, saveSeria
         setSelected([id]);
       }}>＋ 新增 Trigger</button>
       <button onClick={arrange} disabled={!layout.triggers.length}>Auto Arrange</button>
+      <button onClick={copySelected} disabled={!selected.length}>複製</button>
+      <button onClick={pasteCopied} disabled={!copyBuffer.current.length}>貼上</button>
+      <button onClick={() => applyHistory('undo')} disabled={!historyRef.current.past.length}>撤銷</button>
+      <button onClick={() => applyHistory('redo')} disabled={!historyRef.current.future.length}>重做</button>
       <button onClick={() => { if (selected.length) { commit(deleteTriggers(layout, selected)); setSelected([]); } }} disabled={!selected.length}>刪除選取</button>
       <span className="toolbar-spacer" />
       <button onClick={save}>儲存</button>
@@ -194,27 +324,31 @@ export default function LayoutEditor({ active, layout, onLayoutChange, saveSeria
         <div className="board-topline"><span>{layout.canvas.width} × {layout.canvas.height} 邏輯單位</span><span>{layout.triggers.length} TRIGGERS</span></div>
         <div ref={stageRef} className={`layout-stage ${showGrid ? 'with-grid' : ''}`}
           style={{ '--grid-x': `${layout.gridSize / layout.canvas.width * 100}%`, '--grid-y': `${layout.gridSize / layout.canvas.height * 100}%` } as CSSProperties}
-          onPointerDown={(event) => { if (event.target === event.currentTarget) setSelected([]); }}
+          onPointerDown={beginMarquee}
           onPointerMove={onPointerMove} onPointerUp={endPointer} onPointerCancel={endPointer}>
+          {marquee && <div className="selection-marquee" aria-hidden="true" style={{
+            left: `${marquee.x / layout.canvas.width * 100}%`, top: `${marquee.y / layout.canvas.height * 100}%`,
+            width: `${marquee.width / layout.canvas.width * 100}%`, height: `${marquee.height / layout.canvas.height * 100}%`,
+          }} />}
           {layout.triggers.map((trigger, index) => {
             const isSelected = selected.includes(trigger.id);
             return <div key={trigger.id} role="button" tabIndex={0}
               aria-label={`${trigger.label}，位置 ${trigger.x}, ${trigger.y}，尺寸 ${trigger.width} × ${trigger.height}`}
               aria-pressed={isSelected}
-              className={`layout-trigger ${isSelected ? 'selected' : ''}`}
-              style={{ left: `${trigger.x / layout.canvas.width * 100}%`, top: `${trigger.y / layout.canvas.height * 100}%`, width: `${trigger.width / layout.canvas.width * 100}%`, height: `${trigger.height / layout.canvas.height * 100}%` }}
+              className={`layout-trigger pad-face ${isSelected ? 'selected' : ''}`}
+              style={{ left: `${trigger.x / layout.canvas.width * 100}%`, top: `${trigger.y / layout.canvas.height * 100}%`, width: `${trigger.width / layout.canvas.width * 100}%`, height: `${trigger.height / layout.canvas.height * 100}%`, '--pad-color': trigger.color } as CSSProperties}
               onPointerDown={(event) => beginPointer(event, trigger.id, 'move')}
               onKeyDown={(event) => {
                 if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); setSelected([trigger.id]); }
               }}>
-              <span className="trigger-index">{String(index + 1).padStart(2, '0')}</span>
-              <strong>{trigger.label || '未命名'}</strong>
+              <strong className="pad-label">{trigger.label !== `Pad ${String(index + 1).padStart(2, '0')}` ? trigger.label || '未命名' : ''}</strong>
+              <span className="pad-number">{index + 1}</span>
               {isSelected && selected.length === 1 && <button className="resize-handle" aria-label={`縮放 ${trigger.label}`}
                 onPointerDown={(event) => beginPointer(event, trigger.id, 'resize')} />}
             </div>;
           })}
         </div>
-        <p className="board-help">拖曳可移動；拖曳右下角可縮放。Shift + 點擊可多選。畫布縮放不改變儲存座標。</p>
+        <p className="board-help">空白處拖曳可框選；Shift + 點擊可增減選取。拖曳 Pad 可移動，右下角可縮放。⌘/Ctrl+A 全選、Esc 取消選取；⌘/Ctrl+C/V 複製貼上，⌘/Ctrl+Z 撤銷，⌘/Ctrl+Shift+Z 或 Ctrl+Y 重做。</p>
       </section>
 
       <aside className="editor-inspector" aria-label="Layout 設定與屬性">
@@ -234,6 +368,8 @@ export default function LayoutEditor({ active, layout, onLayoutChange, saveSeria
           {selectedTrigger ? <>
             <label htmlFor="trigger-label">標籤</label>
             <input id="trigger-label" value={selectedTrigger.label} onChange={(event) => commit(renameTrigger(layout, selectedTrigger.id, event.target.value))} />
+            <label htmlFor="trigger-color">Pad 顏色</label>
+            <input id="trigger-color" type="color" value={selectedTrigger.color} onChange={(event) => commit(setTriggerColor(layout, selectedTrigger.id, event.target.value))} />
             <div className="geometry-fields">
               {(['x', 'y', 'width', 'height'] as const).map((field) => <label key={field}>
                 <span>{field === 'width' ? '寬' : field === 'height' ? '高' : field.toUpperCase()}</span>
@@ -243,7 +379,17 @@ export default function LayoutEditor({ active, layout, onLayoutChange, saveSeria
               </label>)}
             </div>
             <small>ID: {selectedTrigger.id}</small>
-          </> : <p className="inspector-empty">{selected.length > 1 ? `已選取 ${selected.length} 個 Trigger，可整組移動或排列。` : '選取一個 Trigger 以編輯標籤、位置與尺寸。'}</p>}
+          </> : selected.length > 1 ? <>
+            <p className="inspector-empty">已選取 {selected.length} 個 Trigger。修改寬或高會套用到全部。</p>
+            <div className="geometry-fields">
+              {(['width', 'height'] as const).map((field) => <label key={field}>
+                <span>{field === 'width' ? '寬' : '高'}</span>
+                <input type="number" min="32" value={bulkDraft[field]} placeholder="不同"
+                  onChange={(event) => setBulkDraft((current) => ({ ...current, [field]: event.target.value }))}
+                  onBlur={() => finishBulkSize(field)} onKeyDown={(event) => { if (event.key === 'Enter') event.currentTarget.blur(); }} />
+              </label>)}
+            </div>
+          </> : <p className="inspector-empty">選取一個 Trigger 以編輯標籤、顏色、位置與尺寸。</p>}
         </section>
       </aside>
     </div>

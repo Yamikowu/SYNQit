@@ -5,7 +5,8 @@ export const GRID_SIZES = [8, 16, 32] as const;
 
 export type GridSize = (typeof GRID_SIZES)[number];
 export type Rect = { x: number; y: number; width: number; height: number };
-export type Trigger = Rect & { id: string; label: string };
+export const DEFAULT_PAD_COLOR = '#b9bec8';
+export type Trigger = Rect & { id: string; label: string; color: string };
 export type LayoutV1 = {
   version: 1;
   id: string;
@@ -36,10 +37,11 @@ export function createDefaultLayout(id: string): LayoutV1 {
     triggers: Array.from({ length: 16 }, (_, index) => ({
       id: `default-${index + 1}`,
       label: `Pad ${String(index + 1).padStart(2, '0')}`,
-      x: 192 + (index % 4) * 144,
-      y: 80 + Math.floor(index / 4) * 112,
+      color: DEFAULT_PAD_COLOR,
+      x: 224 + (index % 4) * 128,
+      y: 48 + Math.floor(index / 4) * 128,
       width: 112,
-      height: 80,
+      height: 112,
     })),
   };
 }
@@ -50,7 +52,7 @@ export function addTrigger(layout: LayoutV1, id: string): LayoutV1 {
   const x = 32 + (offset % (layout.canvas.width - 128));
   const y = 32 + (offset % (layout.canvas.height - 120));
   return { ...layout, triggers: [...layout.triggers, {
-    id, label: `Trigger ${layout.triggers.length + 1}`, x, y, width: 96, height: 80,
+    id, label: `Trigger ${layout.triggers.length + 1}`, color: DEFAULT_PAD_COLOR, x, y, width: 96, height: 96,
   }] };
 }
 
@@ -62,6 +64,12 @@ export function deleteTriggers(layout: LayoutV1, ids: readonly string[]): Layout
 export function renameTrigger(layout: LayoutV1, id: string, label: string): LayoutV1 {
   return { ...layout, triggers: layout.triggers.map((trigger) =>
     trigger.id === id ? { ...trigger, label } : trigger) };
+}
+
+export function setTriggerColor(layout: LayoutV1, id: string, color: string): LayoutV1 {
+  if (!/^#[0-9a-fA-F]{6}$/.test(color)) throw new Error('Pad 顏色無效');
+  return { ...layout, triggers: layout.triggers.map((trigger) =>
+    trigger.id === id ? { ...trigger, color: color.toLowerCase() } : trigger) };
 }
 
 export function setTriggerRect(layout: LayoutV1, id: string, change: Partial<Rect>, snap: boolean): LayoutV1 {
@@ -84,12 +92,48 @@ export function moveTriggers(layout: LayoutV1, ids: readonly string[], primaryId
   const minY = Math.min(...selected.map((trigger) => trigger.y));
   const maxRight = Math.max(...selected.map((trigger) => trigger.x + trigger.width));
   const maxBottom = Math.max(...selected.map((trigger) => trigger.y + trigger.height));
-  const grid = snap ? layout.gridSize : null;
-  const x = bounded(primary.x + dx, primary.x - minX, primary.x + layout.canvas.width - maxRight, grid) - primary.x;
-  const y = bounded(primary.y + dy, primary.y - minY, primary.y + layout.canvas.height - maxBottom, grid) - primary.y;
+  const step = snap ? layout.gridSize : 1;
+  const x = clamp(Math.round(dx / step) * step, -minX, layout.canvas.width - maxRight);
+  const y = clamp(Math.round(dy / step) * step, -minY, layout.canvas.height - maxBottom);
   const idSet = new Set(ids);
   return { ...layout, triggers: layout.triggers.map((trigger) =>
     idSet.has(trigger.id) ? { ...trigger, x: trigger.x + x, y: trigger.y + y } : trigger) };
+}
+
+export function triggersInRect(layout: LayoutV1, rect: Rect): string[] {
+  return layout.triggers.filter((trigger) =>
+    trigger.x < rect.x + rect.width && trigger.x + trigger.width > rect.x &&
+    trigger.y < rect.y + rect.height && trigger.y + trigger.height > rect.y).map((trigger) => trigger.id);
+}
+
+export function pasteTriggers(layout: LayoutV1, sources: readonly Trigger[], ids: readonly string[], offset: number): LayoutV1 {
+  if (sources.length !== ids.length || new Set(ids).size !== ids.length ||
+    ids.some((id) => !id || layout.triggers.some((trigger) => trigger.id === id))) throw new Error('複製的 Trigger ID 無效');
+  if (!sources.length) return layout;
+  const minX = Math.min(...sources.map((trigger) => trigger.x));
+  const minY = Math.min(...sources.map((trigger) => trigger.y));
+  const maxRight = Math.max(...sources.map((trigger) => trigger.x + trigger.width));
+  const maxBottom = Math.max(...sources.map((trigger) => trigger.y + trigger.height));
+  const translate = (distance: number, min: number, max: number, limit: number) =>
+    distance <= limit - max ? distance : -distance >= -min ? -distance : clamp(distance, -min, limit - max);
+  const dx = translate(offset, minX, maxRight, layout.canvas.width);
+  const dy = translate(offset, minY, maxBottom, layout.canvas.height);
+  return { ...layout, triggers: [...layout.triggers, ...sources.map((trigger, index) => ({
+    ...trigger, id: ids[index], x: trigger.x + dx, y: trigger.y + dy,
+  }))] };
+}
+
+export function resizeTriggers(layout: LayoutV1, ids: readonly string[], change: Partial<Pick<Rect, 'width' | 'height'>>, snap: boolean): LayoutV1 {
+  const selected = layout.triggers.filter((trigger) => ids.includes(trigger.id));
+  if (!selected.length) return layout;
+  const maxWidth = Math.min(...selected.map((trigger) => layout.canvas.width - trigger.x));
+  const maxHeight = Math.min(...selected.map((trigger) => layout.canvas.height - trigger.y));
+  const grid = snap ? layout.gridSize : null;
+  const width = change.width === undefined ? undefined : bounded(change.width, MIN_SIZE, maxWidth, grid);
+  const height = change.height === undefined ? undefined : bounded(change.height, MIN_SIZE, maxHeight, grid);
+  const idSet = new Set(ids);
+  return { ...layout, triggers: layout.triggers.map((trigger) =>
+    idSet.has(trigger.id) ? { ...trigger, width: width ?? trigger.width, height: height ?? trigger.height } : trigger) };
 }
 
 export function autoArrange(layout: LayoutV1, ids: readonly string[]): LayoutV1 {
@@ -151,6 +195,9 @@ export function validateLayout(value: unknown): LayoutV1 {
       throw new Error('Trigger 識別或標籤無效');
     }
     ids.add(trigger.id);
+    if (trigger.color !== undefined && (typeof trigger.color !== 'string' || !/^#[0-9a-fA-F]{6}$/.test(trigger.color))) {
+      throw new Error(`Trigger「${trigger.label}」顏色無效`);
+    }
     const { x, y, width, height } = trigger;
     if (![x, y, width, height].every((number) => Number.isSafeInteger(number)) ||
       width < MIN_SIZE || height < MIN_SIZE || x < 0 || y < 0 ||
@@ -164,6 +211,7 @@ export function validateLayout(value: unknown): LayoutV1 {
     name: layout.name,
     canvas: { width: CANVAS_WIDTH, height: CANVAS_HEIGHT },
     gridSize: layout.gridSize!,
-    triggers: layout.triggers.map(({ id, label, x, y, width, height }) => ({ id, label, x, y, width, height })),
+    triggers: layout.triggers.map(({ id, label, color, x, y, width, height }) =>
+      ({ id, label, color: color?.toLowerCase() ?? DEFAULT_PAD_COLOR, x, y, width, height })),
   };
 }

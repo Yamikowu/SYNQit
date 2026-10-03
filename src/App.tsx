@@ -4,6 +4,7 @@ import Phase0 from './Phase0';
 import Phase2, { type Phase2Handle } from './phase2/Phase2';
 import { createDefaultLayout, type LayoutV1 } from './layout/core';
 import { loadLayout } from './layout/storage';
+import './pad.css';
 
 function initialLayout(): LayoutV1 {
   try { return loadLayout(window.localStorage) ?? createDefaultLayout(crypto.randomUUID()); }

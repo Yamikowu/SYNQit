@@ -43,7 +43,7 @@ MIDI Controller 提供的是**輸入訊號**；網頁 Sample 由 Web Audio 播�
 
 **Layout** 與 **Profile** 分開：
 
-- `LayoutV1` 保存 Layout ID、名稱、960 × 600 邏輯畫布、格線尺寸，以及 Trigger 的穩定 ID、標籤、整數位置與尺寸。移動、縮放、改名、排列不改 Trigger ID。
+- `LayoutV1` 保存 Layout ID、名稱、960 × 600 邏輯畫布、格線尺寸，以及 Trigger 的穩定 ID、標籤、顏色、整數位置與尺寸。移動、縮放、改名、排列不改 Trigger ID。舊 Layout 缺少顏色時，讀取後使用中性灰預設色；既有位置和尺寸不變。
 - `ControllerProfileV2` 以 `layoutId` 指向一份 Layout；每個 `TriggerSetup` 以 `triggerId` 指向 Trigger。它可保存一筆 MIDI 輸入 `{channel, note}`、一個 `KeyboardEvent.code`、Sample、Trim、Volume、播放方式、Sample 開關及一組 MIDI Out Channel／Note／開關。同一份 Profile 不允許兩個 Trigger 使用相同 MIDI **輸入** Channel + Note 或鍵位。舊 V1 讀取時遷移，新路由預設關閉。
 - Profile 不複製 Layout 幾何；音訊 Blob 不放進 Layout 或 Profile。刪除 Trigger 時，相關設定會從工作中的 Profile 移除，儲存前再次依目前 Layout 清理與驗證。
 - 既有設定沒有 `playbackMode` 時採**單次播放**；可為個別 Trigger 改成**按住播放、放開停止**。音檔播完不自動循環。
