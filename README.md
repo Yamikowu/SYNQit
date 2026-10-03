@@ -1,6 +1,6 @@
 # MiDiD Prototype
 
-目前包含 [Phase 2 的綁定、Sample 與 Play](docs/phase/phase-2-mapping-sample-play.md)、[Phase 1 Layout 編輯器](docs/phase/phase-1-layout-core.md)及 [Phase 0 MIDI／聲音測試原型](docs/phase/phase-0-core-validation.md)。由頁面頂端切換功能；Phase 0 保留固定 Note 36–51 的獨立診斷畫面。
+目前包含 [Phase 2.5 的 MIDI Out／DAW 路由](docs/phase/phase-2-5-daw-routing.md)、[Phase 2 的綁定、Sample 與 Play](docs/phase/phase-2-mapping-sample-play.md)、[Phase 1 Layout 編輯器](docs/phase/phase-1-layout-core.md)及 [Phase 0 MIDI／聲音測試原型](docs/phase/phase-0-core-validation.md)。由頁面頂端切換功能；Phase 0 保留固定 Note 36–51 的獨立診斷畫面。
 
 ## 啟動
 
@@ -32,6 +32,15 @@ npm run dev
 同一份 Profile 中，一組 Channel + Note 或一個鍵盤鍵位只會綁定一個 Trigger；衝突時可明確選擇取代。沒有指派 Sample 的 Trigger 只會高亮，不會偷播 Phase 0 音效。自訂 Sample 被任何 Trigger 使用時不能刪除。測試結果與尚待實機驗證的項目見 [Phase 2 測試紀錄](docs/phase/phase-2-test-record.md)。
 
 「按住播放」適合需要放開即停的 Trigger：MIDI Note Off、鍵盤放開或畫面放開會停止該次播放；音檔若先播完，不會自動循環。既有 Trigger 預設維持單次播放，避免短敲時截斷鼓聲。
+
+## Phase 2.5：MIDI Out／DAW 路由
+
+1. 在「綁定與 Sample」選 Trigger，開啟「啟用此 Trigger 的 MIDI Out」，設定輸出 Channel（1–16）與 Note（0–127）。可保留 Sample 指派，並用「啟用 Sample 輸出」決定是否同時由網頁播放。
+2. 在 macOS 的 Logic Pro 可先嘗試啟用 Logic Pro Virtual In，或在 Audio MIDI Setup 啟用 IAC Driver 並建立 Bus。啟動虛擬端口後，回到 MiDiD 按「連接 MIDI」，在「選擇 MIDI Output」選對應端口。
+3. 切到 Play，按「啟用 MIDI 路由」。敲已綁定的 Controller／鍵盤，或點按 Trigger；Note On 依各 Trigger 的輸出設定送出，放開時送 Note Off。MIDI Out 不要求先啟用網頁聲音。要停止時按「停止 MIDI 路由」或「停止所有輸出音符」。
+4. 重新整理後，輸出 Channel／Note 與各 Trigger 的開關會恢復；Output 端口與路由啟用狀態不會自動恢復。端口斷線或視窗失焦時路由會停止。若 Note Off 因斷線無法送達，需在 DAW 停止殘留音符，再重新選擇端口並啟用路由。
+
+此階段的網頁功能與尚待 Logic Pro 實機驗證項目見 [Phase 2.5 測試紀錄](docs/phase/phase-2-5-test-record.md)。
 
 ## Phase 0：MIDI 與聲音測試
 

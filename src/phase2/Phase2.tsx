@@ -3,7 +3,7 @@ import type { LayoutV1 } from '../layout/core';
 import { parseNoteMessage } from '../midi';
 import {
   bindKeyboard, bindMidi, createProfile, isPlayableKey, keyboardOwner, midiOwner,
-  reconcileProfile, setupFor, updateSetup, type ControllerProfileV1, type MidiBinding,
+  reconcileProfile, setupFor, updateSetup, type ControllerProfileV2, type MidiBinding,
 } from './core';
 import { loadProfile, saveWorkspace as saveWorkspaceData } from './storage';
 import {
@@ -11,6 +11,7 @@ import {
   type SampleAsset,
 } from './samples';
 import { PerformancePlayer, type PlaybackVoice } from './player';
+import { MidiOutputRouter } from './midi-output';
 import './phase2.css';
 
 type Conflict = { kind: 'midi'; binding: MidiBinding; targetId: string; ownerId: string } |
@@ -18,7 +19,7 @@ type Conflict = { kind: 'midi'; binding: MidiBinding; targetId: string; ownerId:
 type Recording = { recorder: MediaRecorder; stream: MediaStream; timer: number };
 type HeldVoice = { triggerId: string; voice: PlaybackVoice | null };
 
-function initialProfile(layout: LayoutV1): { profile: ControllerProfileV1; error: string } {
+function initialProfile(layout: LayoutV1): { profile: ControllerProfileV2; error: string } {
   try { return { profile: loadProfile(window.localStorage, layout) ?? createProfile(layout.id), error: '' }; }
   catch (error) { return { profile: createProfile(layout.id), error: error instanceof Error ? error.message : String(error) }; }
 }
@@ -41,7 +42,11 @@ const Phase2 = forwardRef<Phase2Handle, {
   const [conflict, setConflict] = useState<Conflict | null>(null);
   const [access, setAccess] = useState<MIDIAccess | null>(null);
   const [inputs, setInputs] = useState<MIDIInput[]>([]);
+  const [outputs, setOutputs] = useState<MIDIOutput[]>([]);
   const [inputId, setInputId] = useState('');
+  const [outputId, setOutputId] = useState('');
+  const [routeActive, setRouteActive] = useState(false);
+  const [routeStatus, setRouteStatus] = useState('MIDI 路由尚未啟用');
   const [audioStatus, setAudioStatus] = useState('尚未啟用聲音');
   const [customSamples, setCustomSamples] = useState<SampleAsset[]>([]);
   const [activeIds, setActiveIds] = useState<string[]>([]);
@@ -53,13 +58,26 @@ const Phase2 = forwardRef<Phase2Handle, {
   const flashTimers = useRef(new Map<string, number>());
   const heldVoices = useRef(new Map<string, HeldVoice>());
   const recordingRef = useRef<Recording | null>(null);
+  const routeRef = useRef<MidiOutputRouter | null>(null);
+  const outputSelectionRef = useRef('');
+  const routeAttemptRef = useRef(0);
+  const modeRef = useRef(mode);
+  modeRef.current = mode;
+  const shortNoteTimers = useRef(new Set<number>());
+  if (!routeRef.current) routeRef.current = new MidiOutputRouter((failure) => {
+    setRouteActive(false);
+    setRouteStatus(`MIDI 路由已停止：${failure}。若 DAW 仍持音，請在 DAW 停止音符。`);
+  });
+  const route = routeRef.current;
   const selected = layout.triggers.find((trigger) => trigger.id === selectedId);
   const setup = selected ? setupFor(profile, selected.id) : null;
   const selectedInput = inputs.find((input) => input.id === inputId && input.state === 'connected');
   const availableInputs = inputs.filter((input) => input.state === 'connected');
+  const selectedOutput = outputs.find((output) => output.id === outputId && output.state === 'connected');
+  const availableOutputs = outputs.filter((output) => output.state === 'connected');
   const supported = typeof navigator.requestMIDIAccess === 'function' && window.isSecureContext;
 
-  function changeProfile(next: ControllerProfileV1, status = '設定已修改，尚未儲存。') {
+  function changeProfile(next: ControllerProfileV2, status = '設定已修改，尚未儲存。') {
     setProfile(next);
     setDirty(true);
     setMessage(status);
@@ -108,6 +126,11 @@ const Phase2 = forwardRef<Phase2Handle, {
       timers.forEach((timer) => window.clearTimeout(timer));
       heldVoices.current.forEach(({ voice }) => voice?.stop());
       heldVoices.current.clear();
+      shortNoteTimers.current.forEach((timer) => window.clearTimeout(timer));
+      shortNoteTimers.current.clear();
+      routeAttemptRef.current += 1;
+      modeRef.current = null;
+      route.disarm();
       void currentPlayer.close();
     };
   }, []);
@@ -121,7 +144,10 @@ const Phase2 = forwardRef<Phase2Handle, {
 
   useEffect(() => {
     if (!access) return;
-    const refresh = () => setInputs(Array.from(access.inputs.values()));
+    const refresh = () => {
+      setInputs(Array.from(access.inputs.values()));
+      setOutputs(Array.from(access.outputs.values()));
+    };
     refresh();
     access.addEventListener('statechange', refresh);
     return () => access.removeEventListener('statechange', refresh);
@@ -130,8 +156,22 @@ const Phase2 = forwardRef<Phase2Handle, {
   useEffect(() => {
     if (selectedInput || !inputId) return;
     setLearning(null);
+    routeAttemptRef.current += 1;
+    route.disarm();
+    setRouteActive(false);
+    setRouteStatus('MIDI Input 已斷線，路由已停止；請確認 DAW 沒有殘留音符。');
     setMessage('MIDI Input 已斷線。重新插入並選擇設備後可繼續。');
-  }, [selectedInput, inputId]);
+  }, [selectedInput, inputId, route]);
+
+  useEffect(() => {
+    if (selectedOutput || !outputId) return;
+    routeAttemptRef.current += 1;
+    route.disarm();
+    setRouteActive(false);
+    setRouteStatus('MIDI Output 已斷線；Note Off 可能無法送達，請在 DAW 停止殘留音符後重新選擇。');
+    setOutputId('');
+    outputSelectionRef.current = '';
+  }, [selectedOutput, outputId, route]);
 
   useEffect(() => {
     if (!setup?.sampleId) { setTrimStart('0'); setTrimEnd('0'); return; }
@@ -154,7 +194,7 @@ const Phase2 = forwardRef<Phase2Handle, {
 
   function playSample(id: string, velocity: number): PlaybackVoice | null {
     const target = setupFor(profile, id);
-    if (!target.sampleId) { setMessage('這個 Trigger 尚未指派 Sample。'); return null; }
+    if (!target.sampleEnabled || !target.sampleId) return null;
     if (!player.current.running) { setAudioStatus('請先按「啟用聲音」'); return null; }
     const voice = player.current.play(target, velocity);
     if (!voice) setMessage('Sample 尚未載入或 Trim 無效，請檢查設定。');
@@ -185,8 +225,48 @@ const Phase2 = forwardRef<Phase2Handle, {
   }
 
   function triggerInput(id: string, velocity: number, source: string) {
+    route.begin(source, setupFor(profile, id).midiOut, velocity);
     if (setupFor(profile, id).playbackMode === 'hold') beginHeld(source, id, velocity);
     else fire(id, velocity);
+  }
+
+  function releaseInput(source: string) {
+    route.end(source);
+    endHeld(source);
+  }
+
+  function stopRouting(status = 'MIDI 路由已停止。') {
+    routeAttemptRef.current += 1;
+    const clean = route.disarm();
+    setRouteActive(false);
+    setRouteStatus(clean ? status : '部分 Note Off 無法送達；請在 DAW 停止殘留音符，確認後再啟用路由。');
+  }
+
+  async function toggleRouting() {
+    if (routeActive) { stopRouting(); return; }
+    if (!selectedOutput) { setRouteStatus('請先選擇可用的 MIDI Output。'); return; }
+    const selection = outputSelectionRef.current;
+    const attempt = ++routeAttemptRef.current;
+    try {
+      await selectedOutput.open();
+      if (attempt !== routeAttemptRef.current || selection !== outputSelectionRef.current || modeRef.current !== 'play') return;
+      route.arm(selectedOutput);
+      setRouteActive(true);
+      setRouteStatus(`正在輸出到 ${selectedOutput.name || selectedOutput.id}`);
+      if (selectedInput?.name && selectedInput.name === selectedOutput.name) {
+        setMessage('Input 與 Output 名稱相同，請確認虛擬 MIDI 沒有回送到 MiDiD。');
+      }
+    } catch (error) { setRouteStatus(`無法啟用 MIDI 路由：${String(error)}`); }
+  }
+
+  function shortTrigger(id: string) {
+    const source = `click:${crypto.randomUUID()}`;
+    triggerInput(id, 100, source);
+    const timer = window.setTimeout(() => {
+      releaseInput(source);
+      shortNoteTimers.current.delete(timer);
+    }, 100);
+    shortNoteTimers.current.add(timer);
   }
 
   useEffect(() => {
@@ -195,8 +275,8 @@ const Phase2 = forwardRef<Phase2Handle, {
       if (!message.data) return;
       const note = parseNoteMessage(message.data, message.timeStamp);
       if (!note) return;
-      const source = `midi:${note.channel}:${note.note}`;
-      if (note.kind === 'off') { endHeld(source); return; }
+      const source = `midi:${selectedInput.id}:${note.channel}:${note.note}`;
+      if (note.kind === 'off') { releaseInput(source); return; }
       if (mode === 'bind' && learning === 'midi' && selected) {
         const binding = { channel: note.channel, note: note.note };
         const owner = midiOwner(profile, binding);
@@ -211,6 +291,7 @@ const Phase2 = forwardRef<Phase2Handle, {
     selectedInput.addEventListener('midimessage', onMessage);
     return () => {
       selectedInput.removeEventListener('midimessage', onMessage);
+      route.releaseWhere(`midi:${selectedInput.id}:`);
       for (const key of heldVoices.current.keys()) if (key.startsWith('midi:')) endHeld(key);
     };
   }, [mode, selectedInput, learning, selected, profile]);
@@ -230,7 +311,7 @@ const Phase2 = forwardRef<Phase2Handle, {
         if (owner) { event.preventDefault(); triggerInput(owner, 100, `key:${event.code}`); }
       }
     };
-    const onKeyUp = (event: KeyboardEvent) => endHeld(`key:${event.code}`);
+    const onKeyUp = (event: KeyboardEvent) => releaseInput(`key:${event.code}`);
     window.addEventListener('keydown', onKeyDown);
     window.addEventListener('keyup', onKeyUp);
     return () => {
@@ -246,6 +327,7 @@ const Phase2 = forwardRef<Phase2Handle, {
       heldVoices.current.forEach(({ voice }) => voice?.stop());
       heldVoices.current.clear();
       setActiveIds([]);
+      if (mode === 'play') stopRouting('視窗失焦或離開 Play，MIDI 路由已停止。');
     };
     window.addEventListener('blur', releaseAll);
     return () => {
@@ -296,6 +378,7 @@ const Phase2 = forwardRef<Phase2Handle, {
     saveWorkspace,
     isDirty: () => dirty,
     loadWorkspace: (loadedLayout) => {
+      stopRouting('已載入工作空間；請重新啟用 MIDI 路由。');
       const loaded = initialProfile(loadedLayout);
       setProfile(loaded.profile);
       setDirty(false);
@@ -414,19 +497,29 @@ const Phase2 = forwardRef<Phase2Handle, {
 
   return <main className="phase2-shell">
     <header className="phase2-header">
-      <div className="section-kicker">PHASE 2 / {mode === 'play' ? 'PLAY' : 'BIND'}</div>
+      <div className="section-kicker">PHASE 2 / 2.5 / {mode === 'play' ? 'PLAY' : 'BIND'}</div>
       <h1>{mode === 'play' ? '演奏你的 Layout' : '綁定輸入與聲音'}</h1>
-      <p>{mode === 'play' ? 'Controller、鍵盤或點按 Trigger，都由網頁播放指派的 Sample。' : '選 Trigger，設定 MIDI 或鍵盤輸入，並指派 Sample。'}</p>
+      <p>{mode === 'play' ? 'Controller、鍵盤或點按 Trigger，可播放 Sample 並送出 MIDI。' : '選 Trigger，設定輸入、Sample 與 MIDI Out。'}</p>
     </header>
     <div className="phase2-toolbar">
       <button onClick={connectMidi} disabled={!supported}>連接 MIDI</button>
       <select aria-label="選擇 MIDI Input" value={selectedInput ? inputId : ''} disabled={!access || !availableInputs.length}
-        onChange={(event) => { setInputId(event.target.value); setLearning(null); }}>
+        onChange={(event) => { stopRouting('已切換 MIDI Input；請重新啟用路由。'); setInputId(event.target.value); setLearning(null); }}>
         <option value="">{availableInputs.length ? '選擇 MIDI Input' : '沒有可用 MIDI Input'}</option>
         {availableInputs.map((input) => <option key={input.id} value={input.id}>{input.name || input.id}</option>)}
       </select>
       <button onClick={enableAudio}>啟用聲音</button>
       <span>{audioStatus}</span>
+      <select aria-label="選擇 MIDI Output" value={selectedOutput ? outputId : ''} disabled={!access || !availableOutputs.length}
+        onChange={(event) => { stopRouting('已切換 MIDI Output；請重新啟用路由。'); outputSelectionRef.current = event.target.value; setOutputId(event.target.value); }}>
+        <option value="">{availableOutputs.length ? '選擇 MIDI Output' : '沒有可用 MIDI Output'}</option>
+        {availableOutputs.map((output) => <option key={output.id} value={output.id}>{output.name || output.id}</option>)}
+      </select>
+      {mode === 'play' && <>
+        <button onClick={() => void toggleRouting()} disabled={!selectedOutput && !routeActive}>{routeActive ? '停止 MIDI 路由' : '啟用 MIDI 路由'}</button>
+        <button onClick={() => stopRouting('已送出 Note Off 並停止 MIDI 路由。')}>停止所有輸出音符</button>
+      </>}
+      <span role="status">{routeStatus}</span>
       {mode === 'bind' && <button className="phase2-save" onClick={saveWorkspace}>儲存工作空間 {dirty ? '●' : ''}</button>}
     </div>
     {!supported && <p className="phase2-warning">此瀏覽器或頁面不支援 Web MIDI；鍵盤與畫面點按仍可使用。</p>}
@@ -445,25 +538,25 @@ const Phase2 = forwardRef<Phase2Handle, {
             return <button key={trigger.id} type="button"
               className={`phase2-trigger ${activeIds.includes(trigger.id) ? 'active' : ''} ${selectedId === trigger.id && mode === 'bind' ? 'selected' : ''}`}
               style={{ left: `${trigger.x / layout.canvas.width * 100}%`, top: `${trigger.y / layout.canvas.height * 100}%`, width: `${trigger.width / layout.canvas.width * 100}%`, height: `${trigger.height / layout.canvas.height * 100}%` } as CSSProperties}
-              aria-label={`${trigger.label}${item.sampleId ? '' : '，未指派聲音'}`}
+              aria-label={`${trigger.label}${item.sampleId ? '' : item.midiOut?.enabled ? '，僅 MIDI Out' : '，未指派聲音'}`}
               onPointerDown={(event) => {
-                if (mode !== 'play' || item.playbackMode !== 'hold' || event.button !== 0) return;
+                if (mode !== 'play' || event.button !== 0) return;
                 event.currentTarget.setPointerCapture(event.pointerId);
-                beginHeld(`pointer:${event.pointerId}`, trigger.id, 100);
+                triggerInput(trigger.id, 100, `pointer:${event.pointerId}`);
               }}
-              onPointerUp={(event) => endHeld(`pointer:${event.pointerId}`)}
-              onPointerCancel={(event) => endHeld(`pointer:${event.pointerId}`)}
-              onLostPointerCapture={(event) => endHeld(`pointer:${event.pointerId}`)}
+              onPointerUp={(event) => releaseInput(`pointer:${event.pointerId}`)}
+              onPointerCancel={(event) => releaseInput(`pointer:${event.pointerId}`)}
+              onLostPointerCapture={(event) => releaseInput(`pointer:${event.pointerId}`)}
               onClick={(event) => {
                 if (mode !== 'play') { setSelectedId(trigger.id); return; }
-                if (item.playbackMode !== 'hold' || event.detail === 0) fire(trigger.id, 100);
+                if (event.detail === 0) shortTrigger(trigger.id);
               }}>
               <strong>{trigger.label || '未命名'}</strong>
-              <small>{item.sampleId ? sampleOptions.find((sample) => sample.id === item.sampleId)?.name ?? 'Sample 遺失' : '無 Sample'}</small>
+              <small>{item.sampleId ? sampleOptions.find((sample) => sample.id === item.sampleId)?.name ?? 'Sample 遺失' : item.midiOut?.enabled ? `MIDI Ch ${item.midiOut.channel} / ${item.midiOut.note}` : '無 Sample'}</small>
             </button>;
           })}
         </div>
-        {mode === 'play' && <p className="phase2-help">點按 Trigger 或使用已綁定的鍵盤／MIDI Input。按住模式在放開時停止；按鍵與畫面點按使用固定力度 100。</p>}
+        {mode === 'play' && <p className="phase2-help">點按 Trigger 或使用已綁定的鍵盤／MIDI Input。Sample 按住模式在放開時停止；MIDI Out 一律按下送 Note On、放開送 Note Off。按鍵與畫面點按使用固定力度 100。</p>}
       </section>
       {mode === 'bind' && <aside className="phase2-inspector" aria-label="Trigger 綁定與 Sample 設定">
         {selected && setup ? <>
@@ -481,6 +574,8 @@ const Phase2 = forwardRef<Phase2Handle, {
           </section>
           <section>
             <h3>Sample</h3>
+            <label className="phase2-checkbox"><input type="checkbox" checked={setup.sampleEnabled}
+              onChange={(event) => changeProfile(updateSetup(profile, selected.id, { sampleEnabled: event.target.checked }))} /> 啟用 Sample 輸出</label>
             <label htmlFor="playback-mode">播放方式</label>
             <select id="playback-mode" value={setup.playbackMode ?? 'one-shot'}
               onChange={(event) => changeProfile(updateSetup(profile, selected.id, { playbackMode: event.target.value as 'one-shot' | 'hold' }))}>
@@ -505,6 +600,22 @@ const Phase2 = forwardRef<Phase2Handle, {
               <input id="sample-volume" type="range" min="0" max="1" step="0.01" value={setup.volume}
                 onChange={(event) => changeProfile(updateSetup(profile, selected.id, { volume: Number(event.target.value) }))} />
             </>}
+          </section>
+          <section>
+            <h3>MIDI Out</h3>
+            <label className="phase2-checkbox"><input type="checkbox" checked={setup.midiOut?.enabled ?? false}
+              onChange={(event) => changeProfile(updateSetup(profile, selected.id, { midiOut: {
+                channel: setup.midiOut?.channel ?? setup.midi?.channel ?? 1,
+                note: setup.midiOut?.note ?? setup.midi?.note ?? 60,
+                enabled: event.target.checked,
+              } }))} /> 啟用此 Trigger 的 MIDI Out</label>
+            <div className="phase2-trim">
+              <label>輸出 Channel<input type="number" min="1" max="16" step="1" value={setup.midiOut?.channel ?? setup.midi?.channel ?? 1}
+                onChange={(event) => { const value = Number(event.target.value); if (Number.isInteger(value) && value >= 1 && value <= 16) changeProfile(updateSetup(profile, selected.id, { midiOut: { channel: value, note: setup.midiOut?.note ?? setup.midi?.note ?? 60, enabled: setup.midiOut?.enabled ?? false } })); }} /></label>
+              <label>輸出 Note<input type="number" min="0" max="127" step="1" value={setup.midiOut?.note ?? setup.midi?.note ?? 60}
+                onChange={(event) => { const value = Number(event.target.value); if (Number.isInteger(value) && value >= 0 && value <= 127) changeProfile(updateSetup(profile, selected.id, { midiOut: { channel: setup.midiOut?.channel ?? setup.midi?.channel ?? 1, note: value, enabled: setup.midiOut?.enabled ?? false } })); }} /></label>
+            </div>
+            <small>先在 Play 選擇 Output 並啟用路由。設定只保存 Channel 與 Note，重新整理後需重新啟用路由。</small>
           </section>
           <section>
             <h3>自訂音檔</h3>

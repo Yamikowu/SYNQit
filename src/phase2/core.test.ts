@@ -4,7 +4,7 @@ import {
   bindKeyboard, bindMidi, createProfile, isPlayableKey, keyboardOwner, midiOwner,
   reconcileProfile, updateSetup, validateProfile,
 } from './core';
-import { loadProfile, saveWorkspace } from './storage';
+import { LEGACY_PROFILE_STORAGE_KEY, PROFILE_STORAGE_KEY, loadProfile, saveWorkspace } from './storage';
 import { LAYOUT_STORAGE_KEY, loadLayout } from '../layout/storage';
 
 function memoryStorage(): Storage {
@@ -53,6 +53,8 @@ describe('Phase 2 Mapping / Profile', () => {
     expect(() => validateProfile({ ...valid, triggers: [{ ...valid.triggers[0], trim: { startSeconds: 2, endSeconds: 1 } }] }, layout)).toThrow();
     expect(validateProfile(updateSetup(valid, first, { playbackMode: 'hold' }), layout).triggers[0].playbackMode).toBe('hold');
     expect(() => validateProfile({ ...valid, triggers: [{ ...valid.triggers[0], playbackMode: 'unknown' }] }, layout)).toThrow();
+    expect(() => validateProfile({ ...valid, triggers: [{ ...valid.triggers[0], midiOut: { channel: 17, note: 60, enabled: true } }] }, layout)).toThrow();
+    expect(validateProfile(updateSetup(valid, first, { midiOut: { channel: 2, note: 60, enabled: true }, sampleEnabled: false }), layout).triggers[0].sampleEnabled).toBe(false);
   });
 
   it('removes deleted trigger setup and persists layout/profile together', () => {
@@ -70,10 +72,24 @@ describe('Phase 2 Mapping / Profile', () => {
     storage.setItem(LAYOUT_STORAGE_KEY, JSON.stringify(old));
     const originalSet = storage.setItem.bind(storage);
     storage.setItem = (key, value) => {
-      if (key === 'midid.profile.v1') throw new Error('quota');
+      if (key === PROFILE_STORAGE_KEY) throw new Error('quota');
       originalSet(key, value);
     };
     expect(() => saveWorkspace(storage, layout, createProfile(layout.id))).toThrow();
     expect(loadLayout(storage)?.id).toBe(old.id);
+  });
+
+  it('migrates a V1 profile without changing its bindings or sample settings', () => {
+    const storage = memoryStorage();
+    storage.setItem(LEGACY_PROFILE_STORAGE_KEY, JSON.stringify({ version: 1, id: 'old-profile', name: 'Legacy', layoutId: layout.id,
+      triggers: [{ triggerId: first, midi: { channel: 10, note: 36 }, sampleId: 'builtin:kick', volume: 0.5,
+        playbackMode: 'hold', trim: { startSeconds: 0, endSeconds: 0.2 } }] }));
+    const migrated = loadProfile(storage, layout);
+    expect(migrated).toMatchObject({ version: 2, id: 'old-profile', triggers: [{ triggerId: first, sampleEnabled: true,
+      midi: { channel: 10, note: 36 }, sampleId: 'builtin:kick', playbackMode: 'hold' }] });
+    expect(storage.getItem(LEGACY_PROFILE_STORAGE_KEY)).not.toBeNull();
+    expect(storage.getItem(PROFILE_STORAGE_KEY)).toBeNull();
+    saveWorkspace(storage, layout, migrated!);
+    expect(loadProfile(storage, layout)).toEqual(migrated);
   });
 });

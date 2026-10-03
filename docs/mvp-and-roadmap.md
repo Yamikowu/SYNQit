@@ -134,6 +134,8 @@ UI 先求操作清楚，不急著做精緻視覺。
 
 若 Web 能穩定完成就保留 Web；若平台限制明顯，再評估 Desktop App。
 
+實作範圍、路由安全規則與實機驗收條件見 [Phase 2.5 實作 Brief](phase/phase-2-5-daw-routing.md)。
+
 ### Phase 3 — MCP
 
 把已驗證的 Core 能力暴露成 MCP Tools。

@@ -1,21 +1,23 @@
 import { validateLayout, type LayoutV1 } from '../layout/core';
 import { LAYOUT_STORAGE_KEY } from '../layout/storage';
-import { validateProfile, type ControllerProfileV1 } from './core';
+import { migrateProfileV1, validateProfile, type ControllerProfileV2 } from './core';
 
-export const PROFILE_STORAGE_KEY = 'midid.profile.v1';
+export const PROFILE_STORAGE_KEY = 'midid.profile.v2';
+export const LEGACY_PROFILE_STORAGE_KEY = 'midid.profile.v1';
 
-export function saveProfile(storage: Storage, profile: ControllerProfileV1, layout: LayoutV1): void {
+export function saveProfile(storage: Storage, profile: ControllerProfileV2, layout: LayoutV1): void {
   storage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(validateProfile(profile, layout)));
 }
 
-export function loadProfile(storage: Storage, layout: LayoutV1): ControllerProfileV1 | null {
-  const raw = storage.getItem(PROFILE_STORAGE_KEY);
+export function loadProfile(storage: Storage, layout: LayoutV1): ControllerProfileV2 | null {
+  const current = storage.getItem(PROFILE_STORAGE_KEY);
+  const raw = current ?? storage.getItem(LEGACY_PROFILE_STORAGE_KEY);
   if (raw === null) return null;
-  try { return validateProfile(JSON.parse(raw) as unknown, layout); }
+  try { return current !== null ? validateProfile(JSON.parse(raw) as unknown, layout) : migrateProfileV1(JSON.parse(raw) as unknown, layout); }
   catch (error) { throw new Error(`Profile 無法載入：${error instanceof Error ? error.message : String(error)}`); }
 }
 
-export function saveWorkspace(storage: Storage, layout: LayoutV1, profile: ControllerProfileV1): void {
+export function saveWorkspace(storage: Storage, layout: LayoutV1, profile: ControllerProfileV2): void {
   const validLayout = validateLayout(layout);
   const validProfile = validateProfile(profile, validLayout);
   const beforeLayout = storage.getItem(LAYOUT_STORAGE_KEY);

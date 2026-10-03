@@ -33,6 +33,8 @@ Sample MIDI Out Practice
 - [Phase 1 — Layout Core](phase/phase-1-layout-core.md)
 - [Phase 2 — Mapping + Sample + Play](phase/phase-2-mapping-sample-play.md)
 - [Phase 2 測試紀錄](phase/phase-2-test-record.md)
+- [Phase 2.5 — DAW Routing 實作 Brief](phase/phase-2-5-daw-routing.md)
+- [Phase 2.5 測試紀錄](phase/phase-2-5-test-record.md)
 
 這份首頁保留產品總覽；目前程式模組、資料與事件流程見[實作架構](architecture.md)，功能細節和後續規劃見對應文件。
 

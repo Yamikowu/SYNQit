@@ -29,6 +29,8 @@
 .phase2-inspector section { border-top: 1px solid #3c4e40; padding-top: 18px; margin-top: 18px }
 .phase2-inspector p { color: #b2c3b0; font-size: 13px }
 .phase2-inspector label { display: block; color: #bdccba; font-size: 13px; margin: 12px 0 6px }
+.phase2-inspector label.phase2-checkbox { display: flex; align-items: center; gap: 8px; cursor: pointer }
+.phase2-checkbox input { width: 18px; height: 18px; accent-color: #bde58e }
 .phase2-inspector select, .phase2-inspector input[type=number] { width: 100%; background: #101a13; color: #eef6ea; border: 1px solid #536d57; border-radius: 7px; padding: 9px; font: inherit }
 .phase2-actions { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 9px }
 .phase2-actions button, .phase2-file { font-size: 12px; padding: 7px 9px }

@@ -24,7 +24,7 @@ describe('held Sample playback', () => {
     const player = new PerformancePlayer();
     await player.enable();
     (player as unknown as { buffers: Map<string, AudioBuffer> }).buffers.set('sample', { duration: 1 } as AudioBuffer);
-    const voice = player.play({ triggerId: 'pad', sampleId: 'sample', volume: 0.8,
+    const voice = player.play({ triggerId: 'pad', sampleId: 'sample', sampleEnabled: true, volume: 0.8,
       playbackMode: 'hold', trim: { startSeconds: 0.2, endSeconds: 0.8 } }, 100);
     expect(start).toHaveBeenCalledWith(0, 0.2, 0.6000000000000001);
     voice?.stop();
