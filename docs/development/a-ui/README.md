@@ -2,6 +2,8 @@
 
 [共同分級（先讀）](../../team/SCOPE.md) · [團隊分工](../../team/README.md) · [技術/環境](../../team/TECH_RULES.md) · [工作區](../../../src/practice/README.md)
 
+[前端實作計畫與對照](IMPLEMENTATION_PLAN.md) · [實作交接與驗證結果](HANDOFF.md)。A 必做前端已實作並有獨立測試；真實後端及完整瀏覽器驗收狀態以 HANDOFF 為準。
+
 ## 開工讀取與修改範圍
 
 讀 [前端型別](../../../contracts/index.ts)、[API](../../../contracts/API.md)、[規則](../../../contracts/RULES.md)、[範例](../../../contracts/examples/README.md)、[現有架構](../architecture.md)。再檢查 App.tsx、Phase2.tsx、現有 player/samples，確認實際可沿用能力。

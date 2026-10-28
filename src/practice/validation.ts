@@ -1,0 +1,86 @@
+import Ajv2020 from 'ajv/dist/2020.js';
+import type { ApiFailure, GenerationResponse, InstrumentId, OptionsResponse, PracticeRequest } from '../../contracts';
+import schema from '../../contracts/schema.json';
+import referenceOptions from '../../contracts/examples/options-response.json';
+import { PracticeClientError } from './errors';
+
+const ajv = new Ajv2020({ allErrors: true, coerceTypes: false, useDefaults: false, removeAdditional: false });
+const requestShape = ajv.compile<PracticeRequest>({ ...schema, $ref: '#/$defs/PracticeRequest' });
+const optionsShape = ajv.compile<OptionsResponse>({ ...schema, $ref: '#/$defs/OptionsResponse' });
+const responseShape = ajv.compile<GenerationResponse>({ ...schema, $ref: '#/$defs/GenerationResponse' });
+const failureShape = ajv.compile<ApiFailure>({ ...schema, $ref: '#/$defs/ApiFailure' });
+
+export const INSTRUMENTS = schema.$defs.InstrumentId.enum as InstrumentId[];
+export const INSTRUMENT_LABELS: Record<InstrumentId, string> = { kick: 'Kick', snare: 'Snare', hihat: 'Hi-Hat' };
+const requiredInstrument = Object.fromEntries(referenceOptions.focuses.map((option) => [option.id, option.requiredInstrument]));
+
+function invalid(message: string): never {
+  throw new PracticeClientError('contract', message);
+}
+
+export function validateRequest(value: unknown): PracticeRequest {
+  if (!requestShape(value)) invalid('練習條件無效，請檢查 BPM、選項與可用鼓聲。');
+  if (!value.allowedInstruments.includes(requiredInstrument[value.focus] as InstrumentId)) {
+    invalid('可用鼓聲必須包含練習重點所需的樂器。');
+  }
+  return value;
+}
+
+export function sameConditions(a: PracticeRequest, b: PracticeRequest): boolean {
+  return a.version === b.version && a.style === b.style && a.difficulty === b.difficulty &&
+    a.targetBpm === b.targetBpm && a.focus === b.focus &&
+    [...a.allowedInstruments].sort().join(',') === [...b.allowedInstruments].sort().join(',');
+}
+
+export function validateOptions(value: unknown): OptionsResponse {
+  if (!optionsShape(value)) invalid('選項回應不符合 Contract，請聯絡服務提供者。');
+  for (const [items, ids] of [
+    [value.styles, schema.$defs.Style.enum],
+    [value.difficulties, schema.$defs.Difficulty.enum],
+    [value.focuses, schema.$defs.Focus.enum],
+  ] as const) {
+    if (items.map((item) => item.id).sort().join(',') !== [...ids].sort().join(',')) {
+      invalid('選項清單缺項或有重複 ID。');
+    }
+  }
+  if (value.focuses.some((item) => item.requiredInstrument !== requiredInstrument[item.id])) {
+    invalid('練習重點的必要鼓聲與 Contract 不一致。');
+  }
+  return value;
+}
+
+export function validateFailure(value: unknown): ApiFailure {
+  if (!failureShape(value)) invalid('服務錯誤回應不符合 Contract。');
+  if (value.error.code === 'VALIDATION_FAILED') {
+    if (!value.error.validation || value.error.validation.passed) invalid('驗證失敗回應缺少有效的檢查結果。');
+  } else if (value.error.validation !== undefined) invalid('服務錯誤回應帶有不適用的檢查結果。');
+  return value;
+}
+
+export function validateGeneration(value: unknown, request: PracticeRequest): GenerationResponse {
+  if (!responseShape(value)) invalid('生成回應不符合 Contract，已阻擋播放。');
+  if (!value.ok) {
+    validateFailure(value);
+    if (value.clientRequestId !== undefined && value.clientRequestId !== request.clientRequestId) {
+      invalid('服務錯誤的請求 ID 不一致。');
+    }
+    return value;
+  }
+  if (value.clientRequestId !== request.clientRequestId || value.request.clientRequestId !== request.clientRequestId ||
+      !sameConditions(value.request, request)) invalid('生成結果與送出的條件不一致，已阻擋播放。');
+  validateRequest(value.request);
+  if (value.pattern.bpm !== request.targetBpm) invalid('鼓譜速度與請求不一致，已阻擋播放。');
+  const seen = new Set<string>();
+  let previous = -1;
+  let previousInstrument = -1;
+  for (const event of value.pattern.events) {
+    const order = INSTRUMENTS.indexOf(event.instrumentId);
+    const key = `${event.beat}:${event.instrumentId}`;
+    if (!request.allowedInstruments.includes(event.instrumentId) || seen.has(key) || event.beat < previous ||
+        (event.beat === previous && order < previousInstrument)) invalid('鼓譜事件與播放規則不一致，已阻擋播放。');
+    seen.add(key);
+    previous = event.beat;
+    previousInstrument = order;
+  }
+  return value;
+}

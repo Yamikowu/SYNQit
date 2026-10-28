@@ -1,0 +1,56 @@
+import type { GenerationResponse, OptionsResponse, PracticeRequest } from '../../contracts';
+import { PracticeApiError, PracticeClientError, isAbort } from './errors';
+import { validateFailure, validateGeneration, validateOptions, validateRequest } from './validation';
+
+export interface PracticeApi {
+  getOptions(signal?: AbortSignal): Promise<OptionsResponse>;
+  generate(request: PracticeRequest, signal?: AbortSignal): Promise<GenerationResponse>;
+}
+
+const errorStatus = {
+  INVALID_REQUEST: 400, LLM_OUTPUT_INVALID: 422, VALIDATION_FAILED: 422,
+  LLM_UNAVAILABLE: 503, LLM_TIMEOUT: 504, INTERNAL_ERROR: 500,
+} as const;
+
+export function createHttpApi(baseUrl = '', fetcher: typeof fetch = (...args) => fetch(...args)): PracticeApi {
+  const base = baseUrl.replace(/\/+$/, '');
+  async function read(path: string, init: RequestInit): Promise<{ response: Response; body: unknown }> {
+    let response: Response;
+    try { response = await fetcher(`${base}${path}`, init); }
+    catch (error) {
+      if (isAbort(error)) throw error;
+      throw new PracticeClientError('network', '無法連線到練習服務，請確認後端已啟動後重試。');
+    }
+    let body: unknown;
+    try { body = await response.json(); }
+    catch (error) {
+      if (isAbort(error)) throw error;
+      throw new PracticeClientError('json', '服務未回傳有效 JSON，請確認 API 位址與代理設定。');
+    }
+    return { response, body };
+  }
+  return {
+    async getOptions(signal) {
+      const { response, body } = await read('/api/practice-options', { signal, headers: { Accept: 'application/json' } });
+      if (response.status === 200) return validateOptions(body);
+      const failure = validateFailure(body);
+      if (response.status !== 500 || failure.error.code !== 'INTERNAL_ERROR' || failure.clientRequestId !== undefined) {
+        throw new PracticeClientError('contract', '選項 API 的 HTTP 狀態與錯誤內容不一致。');
+      }
+      throw new PracticeApiError(failure);
+    },
+    async generate(request, signal) {
+      validateRequest(request);
+      const { response, body } = await read('/api/generate-practice', {
+        method: 'POST', signal,
+        headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+        body: JSON.stringify(request),
+      });
+      const result = validateGeneration(body, request);
+      if (response.status !== (result.ok ? 200 : errorStatus[result.error.code])) {
+        throw new PracticeClientError('contract', '生成 API 的 HTTP 狀態與回應內容不一致，已阻擋播放。');
+      }
+      return result;
+    },
+  };
+}
