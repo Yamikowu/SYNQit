@@ -1,6 +1,6 @@
 # 期中範圍與老師要求（分級的唯一依據）
 
-[五天分工](README.md) · [技術規則](TECH_RULES.md) · [Contract v2](../../contracts/README.md) · [老師原始簡報](<../school/Midterm Report Guideline_20261016.pdf>)
+[團隊分工](README.md) · [技術規則](TECH_RULES.md) · [Contract v2](../../contracts/README.md) · [老師原始簡報](<../school/Midterm Report Guideline_20261016.pdf>)
 
 本頁維護共同交付分級與學校要求。角色任務書列各自工作，不另訂範圍；技術/環境只在 TECH_RULES 維護，資料、數值、API 與錯誤只在 contracts 維護。歷史文件、長期規劃或已存在介面不等於本次必須完成全部實作。
 

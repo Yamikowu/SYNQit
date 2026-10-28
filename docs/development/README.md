@@ -18,6 +18,6 @@
 
 ## 如何交給 AI
 
-打開自己的 a-ui／b-server／c-planner／d-verifier README，將「直接貼給 AI」段落貼入自己的分支工作階段。詳細任務以角色任務書為準；模組 README 只提供程式入口與狀態。Day 2 依 [交接模板](../team/HANDOFF_TEMPLATE.md) 交付，Day 3–5 依 [整合清單](../team/INTEGRATION.md) 驗收。
+打開自己的 a-ui／b-server／c-planner／d-verifier README，將「直接貼給 AI」段落貼入自己的分支工作階段。詳細任務以角色任務書為準；模組 README 只提供程式入口與狀態。完成自己的模組後依 [交接模板](../team/HANDOFF_TEMPLATE.md) 交給 B，由 B 依 [整合清單](../team/INTEGRATION.md) 驗收。
 
 每份任務書均有三層交付。AI 先完成期中必做；加分須主線穩定後再做；未來實作不列本輪前置條件，現有程式/介面/規劃全部保留。

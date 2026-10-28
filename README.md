@@ -5,13 +5,13 @@
 
 可編輯 Pad Layout、綁定 MIDI／鍵盤、播放 Sample 與輸出 MIDI 的 React + TypeScript 原型。現有程式與部分文件仍使用 MiDiD 名稱。
 
-你負責 B／Server；A、C、D 依角色任務書各自開分支。前兩天交付獨立模組，後三天一起整合測試。
+你負責 B／Server；A、C、D 依角色任務書各自開分支。A/C/D 完成自己的模組與測試後交付；B 負責跨模組整合、端到端測試與整體展示。
 
 本次期中目標：指定 Rock／Funk／Hip-hop、程度、BPM、練習重點與可用鼓聲，由 AI 直接生成四小節練習鼓譜，由 UI 顯示並播放。跟練、評分等加分與未來 Agent/MCP 實作依共同範圍分級；既有程式/介面保留。目前已完成共用 Contract v2、Python 後端介面骨架與工作區規格；AI API、Planner、Verifier、Practice 與 MCP 尚未實作。
 
 ## 新組員從這裡開始
 
-1. 先讀 [期中必做／加分／未來的唯一範圍規則](docs/team/SCOPE.md)，再讀 [五天計畫：兩天開發＋三天整合](docs/team/README.md)。
+1. 先讀 [期中必做／加分／未來的唯一範圍規則](docs/team/SCOPE.md)，再讀 [團隊分工與模組交付](docs/team/README.md)。
 2. 再讀 [Contract v2](contracts/README.md)，確認 API、資料格式與範例。
 3. 打開自己工作區的 README，依責任與驗收標準開發。
 

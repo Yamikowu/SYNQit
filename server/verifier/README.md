@@ -20,4 +20,4 @@ Verifier Agent 的自主工具稽核/診斷、Planner 回饋、MCP 協作與自�
 
 ## 交付
 
-前兩天交基礎工具/測試、評估清單與實際案例初稿；後三天驗端到端、完成真實失敗與英文分析。原始紀錄到 evaluation，報告到 docs/school/verification，詳見 D 任務書。完成實作才更新可執行命令與完成狀態。
+交付基礎工具/測試、評估清單與真實失敗/分析給 B；B 驗端到端，D 修自己的工具問題並補必要證據。原始紀錄到 evaluation，報告到 docs/school/verification，詳見 D 任務書。完成實作才更新可執行命令與完成狀態。

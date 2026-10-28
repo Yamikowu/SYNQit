@@ -1,59 +1,50 @@
-# 五天分工：前兩天開發，後三天整合測試
+# 團隊分工、模組交付與整合責任
 
-[範圍與老師要求](SCOPE.md) · [技術規則](TECH_RULES.md) · [整合清單](INTEGRATION.md) · [Contract](../../contracts/README.md)
+[範圍與老師要求](SCOPE.md) · [技術規則](TECH_RULES.md) · [B 的整合清單](INTEGRATION.md) · [Contract](../../contracts/README.md)
 
-## 先讀與決策依據
+## 開始方式
 
-所有人先讀 SCOPE → TECH_RULES → 自己的任務書與相關 Contract，再開始開發。**分級只以 SCOPE 為準，資料/數值只以 contracts 為準，技術環境只以 TECH_RULES 為準。** 任務書細化各自交付，不另訂共用規則。
+先讀 SCOPE → TECH_RULES → 自己的任務書與相關 Contract。分級只以 SCOPE 為準，資料/數值只以 contracts 為準，技術環境只以 TECH_RULES 為準。文件不再指定幾天完成或共同整合時段。
 
-期中主線：使用者選曲風、程度、BPM、重點與鼓聲 → 真實 LLM 生成四小節譜 → 確定性檢查 → UI 顯示與播放。跟練/評分為加分，完整 Agent/MCP 執行為未來；後兩者的現有骨架/設計保留。兩個真實失敗與改造藍圖是本期必交。
+**A、C、D 各自完成模組、測試與交接；B（專案負責人／你）負責跨模組整合、端到端測試與整體展示。** 組員不必等其他模組上線，也不必自己把整個系統接完才能交件。B 回報某模組缺陷時，由該作者針對自己的部分修正；這不等於承擔全系統整合。
 
-## 人員與目前狀態
+## 分工與入口
 
-B 是專案負責人（你）。各人修自己的模組，B 協調而非包辦重寫。檢查時現有 Layout/Bind/Play 與 Contract 已存在；生成/驗證/評分 service.py 是 NotImplementedError 骨架，HTTP 與 Practice 尚未完成。這次只整理文件，不將規劃寫成已實作。
-
-| 人員 | 期中定位 | 任務書 | 程式範圍 / 分支 |
+| 人員 | 個人交付 | 任務書 | 工作區 / 分支 |
 | --- | --- | --- | --- |
-| A | UI 與播放 | [A](../development/a-ui/README.md) | src/practice/、前端入口；codex/practice-ui |
-| B（你） | Server、API、設定/工具、流程串接 | [B](../development/b-server/README.md) | server/api/、data/、scoring/、入口；codex/server-data |
-| C | LLM、Prompt、生成與解析；未來 Planner Agent | [C](../development/c-planner/README.md) | server/planner/；codex/planner |
-| D | 測試、失敗診斷、Verification Log；未來 Verifier Agent | [D](../development/d-verifier/README.md) | server/verifier/、evaluation/、報告分析；codex/verifier |
+| A | UI、播放、API adapter、模組/操作測試與接線說明 | [A](../development/a-ui/README.md) | src/practice/、必要前端入口；codex/practice-ui |
+| B（你） | Server/API、設定/工具、流程串接、跨組整合與驗收 | [B](../development/b-server/README.md) | server/api/、data/、scoring/、入口與整合配置；codex/server-data |
+| C | LLM/Prompt/生成解析、可呼叫函式、測試與原始輸出 | [C](../development/c-planner/README.md) | server/planner/；codex/planner |
+| D | 確定性工具/測試、真實失敗診斷、Verification Log | [D](../development/d-verifier/README.md) | server/verifier/、evaluation/、報告分析；codex/verifier |
 
-## 開工第一小時（B 協調）
+期中必做/加分/未來依 SCOPE。Planner/Verifier Agent、MCP 的設計保留；已有介面不代表組員要在本輪全部實作。檢查時現有生成/驗證/評分 service.py 仍為骨架，本次文件修改不宣稱已完成業務功能。
 
-1. 把文件/契約/骨架推至共同 main，告知 commit，各人從同版本開分支；不假設別人有本機未提交修改。
-2. 依 TECH_RULES 建環境；B/C 確認一家 LLM、金鑰取得方式、模型、費用/timeout。缺金鑰先做離線工作，但不能把 fixture 當真實生成。
-3. 共用 contracts/examples 的 options-response、practice-request、planner-candidate、generation-success/failure；不改欄位，不新增歌曲來源依賴。
-4. B/A 約定本機後端目標 127.0.0.1:8000 和 /api proxy；實際服務未完成前明確說是目標，非現成命令。
-5. B/D 確認 KPI、測試證據與老師 Python UI 指引差異的處理，見 SCOPE。
+## 共用準備（B 負責協調）
 
-## 前兩天交付、後三天接線
+- 推送共同文件/契約/骨架與起始 commit，組員從同版本開自己的分支。
+- 依 TECH_RULES 建環境；B/C 確認 LLM 供應商、模型、金鑰取得方式、費用/timeout。缺金鑰完成可做的離線部分並明確回報，不捏造真實紀錄。
+- 共用 contracts/examples 的資料開發；資料格式/版本不各自改。跨組需求寫入交接，Contract 必要變更先列原因/影響。
+- B 告知 API 接線設定，A 寫相同契約的 HTTP adapter。後端尚未可用時，A 的人工 fixture 模式可獨立測試且必須標示。
+- D 不等 UI：先測人工資料的工具結果，再取得 C 的真實輸出做失敗診斷。人工 fixture 不可代替真實案例。
 
-| 日期 | A | B | C | D |
-| --- | --- | --- | --- | --- |
-| Day 1 | fixture 表單、譜顯示、音效播放 | 選項/生成入口、共用依賴與接線方式 | 真實 LLM 第一次呼叫、Prompt/解析 | 測試計畫、Contract 基線、與 C 開始真實案例 |
-| Day 2 | 顯示/播放/停止/重播與 HTTP adapter；交接 | API/錯誤/基本工具可測，串接 C/D 介面；交接 | 可直接呼叫的生成函式、必要錯誤測試/原始證據；交接 | 契約內確定性工具與測試、案例初稿/紀錄；交接 |
-| Day 3 | 接真實 API、修前端 | 合併小 PR、協調第一條真實流程 | 修模型/解析接線 | 追蹤端到端錯誤，驗證保存的案例 |
-| Day 4 | 必做穩定後再評估跟練等加分 | 決定加分取捨、修核心錯誤、MCP 工具藍圖 | 依實測改善 Prompt，保留前版 | 完成至少兩個真實失敗分析與未來驗證設計 |
-| Day 5 | 展示/備援錄影 | 功能凍結、啟動檢查、架構問答 | 生成流程說明 | 失敗診斷與 Log；全員英文彩排 |
+## 個人完成與交接標準
 
-Day 2 交的是獨立可用的必做模組，不要求每人完成全部未來設計的程式。Day 3 中段應接通真實 UI→Python→LLM→檢查→UI；若落後，停止加分工作，保住主線與證據。未來/加分 stub 可保留，不以全專案沒有 NotImplementedError 當作期中門檻。
+1. 自己的期中必做有實際實作，可透過共用 fixture、函式呼叫或模組測試獨立驗證。
+2. 提供 B 能使用的 API adapter／Python 函式、實際執行方式、輸入/輸出、依賴與錯誤介面。
+3. 實跑相關測試並記錄結果；無法驗的項目標未執行，外部依賴缺項明列。不要求 A/C/D 在個人分支完成全系統端到端驗收。
+4. 提交可檢查的小 PR，依 [交接模板](HANDOFF_TEMPLATE.md) 填角色 HANDOFF.md，區分必做/加分/未來與真實/人工資料。
+5. 交付後由 B 決定合併與接線；若發現個人模組問題，原作者修該模組並補回歸測試，不另開整套服務代替 B。
 
-A 用標示清楚的 fixture adapter 開發；B 路由測試可明確注入替身；C 直接用 request 呼叫；D 可先測 fixture、同時與 C 跑真實模型，不等完整 UI。正式流程不默默 fallback 假成功。
+加分功能未完成不阻擋必做模組交接；未來程式/介面保留，不以全專案沒有 NotImplementedError 當門檻。若必做仍是 stub，則必須清楚標為未完成。
 
-## Git 與交接
+## Git 與修改權責
 
-各自 clone/branch，乾淨工作目錄再 fetch/merge main，每天小量 PR。A 管 App.tsx、Phase2.tsx、前端全域樣式、npm/lock/Vite/前端 tsconfig。B 管 Python 依賴/mypy、共用 contracts、服務入口。C/D 測試放自己模組，B 管共享整合測試。不要擅改別人模組或全域配置；契約需求先列原因/影響交 B 協調，不改格式來逃避測試。
+各自 clone/branch，在乾淨工作目錄同步 main，不任意 force push。組員只改自己的範圍，不擅自合併或改寫別組模組。
 
-Day 2 依 [交接模板](HANDOFF_TEMPLATE.md) 寫各角色 HANDOFF.md，附 commit/PR、真實執行命令、測試、fixture/真實模式、未完成項目與分級。Day 3–5 持續由原作者修正；沒執行的測試寫未執行，不只引用 AI 說完成。
+A 開發時管理必要前端入口與 npm/Vite/前端配置；B 管 Python 共用依賴、contracts、服務入口與共享整合測試。C/D 測試放自己模組。**B 接手整合後可合併各分支，修改跨模組接線、前端入口/proxy 與整合配置；涉及模組邏輯缺陷優先交原作者修，不以原本檔案分工阻擋 B 整合。** 技術與 Contract 仍須遵守原規則，不任意重建或刪除功能。
 
-## 展示分工
+## B 的整體整合與報告
 
-| 主責 | 英文段落 | 時間 |
-| --- | --- | --- |
-| A，B 協助 KPI | 領域/使用者/痛點/KPI | 1.5 分鐘 |
-| C 主講、A 操作 | 真實生成與 UI 播放流程 | 2.5 分鐘 |
-| D | 兩個真實失敗、Log 與診斷 | 2 分鐘 |
-| B，C/D 協助設計 | MCP/多代理改造藍圖 | 2 分鐘 |
+B 按 [INTEGRATION](INTEGRATION.md) 收件、接上真實模型/檢查/API/UI、做端到端測試與展示；A/C/D 提供模組說明、原始證據與必要修正。這份清單是工作檢核，不是日期安排。
 
-另準備 3 分鐘問答。格式檢查不標為 Verifier Agent，規劃不標為實作，KPI 目標不當測得結果。原始簡報對照與 React 差異只在 SCOPE 維護。
+英文報告仍依老師要求分段，不是開發時間線：A 說問題/KPI（B 協助）、C 說生成流程、D 說真實失敗、B 說 MCP/多代理藍圖；簡報時間與要求見 SCOPE。B 統籌操作/錄影/彩排，組員提供自己的素材與問答。

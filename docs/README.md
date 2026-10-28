@@ -7,7 +7,7 @@
 
 ## 先讀什麼
 
-目前時程：**前兩天獨立開發，後三天整合測試；B 是專案負責人**。四份角色任務書內含可直接貼給 AI 的指令、工作清單與交付標準。
+開發方式：**A/C/D 各自交付模組與測試；B 負責整合、端到端驗收與展示**。四份角色任務書內含可直接貼給 AI 的指令、工作清單與交付標準。
 
 所有人：[共同分級與老師要求](team/SCOPE.md) → [團隊範圍與 Git 分工](team/README.md) → [Contract v2](../contracts/README.md) → [自己的開發文件](development/README.md)。
 
@@ -16,7 +16,7 @@
 ```text
 docs/
 ├── README.md                文件入口
-├── team/                    共同開發規則、分工與五天里程碑
+├── team/                    共同開發規則、分工與模組交付與整合責任
 ├── development/             開發參考與各角色入口
 │   ├── architecture.md      現有程式架構
 │   ├── usage.md             啟動與現有功能操作

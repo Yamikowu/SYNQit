@@ -1,6 +1,6 @@
 # SYNQit Contract v2：曲風節奏練習
 
-A 維持 TypeScript；B/C/D 使用 Python 3.12。這裡提供共享格式、人工範例與介面骨架，HTTP/LLM/音樂語意驗證尚未實作。[技術規則](../docs/team/TECH_RULES.md) · [五天分工](../docs/team/README.md)
+A 維持 TypeScript；B/C/D 使用 Python 3.12。這裡提供共享格式、人工範例與介面骨架，HTTP/LLM/音樂語意驗證尚未實作。[技術規則](../docs/team/TECH_RULES.md) · [團隊分工與模組交付](../docs/team/README.md)
 
 ## 共同產品流程
 

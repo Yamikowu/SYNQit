@@ -1,6 +1,6 @@
 # 學校期中要求與報告入口
 
-[文件總覽](../README.md) · [要求對照與共同分級](../team/SCOPE.md) · [五天分工](../team/README.md)
+[文件總覽](../README.md) · [要求對照與共同分級](../team/SCOPE.md) · [團隊分工](../team/README.md)
 
 - [老師原始簡報](<Midterm Report Guideline_20261016.pdf>) 是來源；頁碼對照、報告/KPI 與 Python UI 差異統一維護在 SCOPE，不在多份 README 重寫。
 - [Verification Log / 失敗分析](verification/README.md)：D 主責真實測試證據與報告。

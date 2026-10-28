@@ -14,4 +14,4 @@
 
 個人化弱點分析與持續調整、評分 MCP 工具與代理協作設計。期中可在藍圖引用，不能把 stub 說成已有服務。
 
-目前 service.py 仍拋 NotImplementedError。前兩天先做 B 主線，後三天必做穩定才考慮接本模組；不刪除、不退回已存在功能。
+目前 service.py 仍拋 NotImplementedError。B 先完成主線整合，必做穩定才考慮接本模組；不刪除、不退回已存在功能。

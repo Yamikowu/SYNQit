@@ -1,6 +1,6 @@
 # 共同技術與環境（唯一維護位置）
 
-[範圍分級](SCOPE.md) · [五天計畫](README.md) · [Contract](../../contracts/README.md)
+[範圍分級](SCOPE.md) · [團隊分工](README.md) · [Contract](../../contracts/README.md)
 
 分級依 SCOPE，不因這裡保留函式/測試命令就要求實作全部未來功能。老師 UI 指引差異也見 SCOPE，本次保留既有 React 與 Python 決策。
 
@@ -56,3 +56,7 @@ Contract v2 請求/envelope 與未變更的內層譜/評分版本、函式簽名
 金鑰只在後端環境，不放 VITE_、前端、Git 或日誌；.env/.venv 不提交。錯誤依 API 契約去敏，不回 stack trace。模型原始回覆去敏後保存，不以人工資料假冒。
 
 保持既有功能、骨架與未來設計；不因分級刪除程式或改 Contract。遇到必要變更先列理由、受影響組員/檔案/相容性，交 B 協調。scope/技術/契約各只有一處規則，其他文件只引用。
+
+## 整合權責
+
+組員獨立完成並交付模組，不承擔整套系統接線。B 接手整合後可修改跨模組入口、proxy 與整合配置，具體邊界只在 [團隊分工](README.md) 維護；原作者配合修正自己的模組問題。
