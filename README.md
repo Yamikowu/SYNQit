@@ -1,6 +1,14 @@
 # MiDiD Prototype
 
-目前包含 [Phase 2.5 的 MIDI Out／DAW 路由](docs/phase/phase-2-5-daw-routing.md)、[Phase 2 的綁定、Sample 與 Play](docs/phase/phase-2-mapping-sample-play.md)、[Phase 1 Layout 編輯器](docs/phase/phase-1-layout-core.md)及 [Phase 0 MIDI／聲音測試原型](docs/phase/phase-0-core-validation.md)。由頁面頂端切換功能；Phase 0 保留固定 Note 36–51 的獨立診斷畫面。
+## 四人協作與期中 Demo
+
+目前採 UI／Practice、Server／歌曲資料、Planner、Verifier／評估四個工作區。新增目錄是協作骨架與責任文件，AI／Practice／後端／MCP 尚未實作；既有功能與啟動方式保持不變。
+
+- [分工、Git 邊界與一週里程碑](docs/team/README.md)
+- [共用資料契約與介面](contracts/README.md)
+- [UI／Practice](src/practice/README.md) · [Server／資料](server/README.md) · [Planner](server/planner/README.md) · [Verifier](server/verifier/README.md) · [評估](evaluation/README.md)
+
+目前包含 [Phase 2.5 的 MIDI Out／DAW 路由](docs/progress/phase-2-5-daw-routing.md)、[Phase 2 的綁定、Sample 與 Play](docs/progress/phase-2-mapping-sample-play.md)、[Phase 1 Layout 編輯器](docs/progress/phase-1-layout-core.md)及 [Phase 0 MIDI／聲音測試原型](docs/progress/phase-0-core-validation.md)。由頁面頂端切換功能；Phase 0 保留固定 Note 36–51 的獨立診斷畫面。
 
 ## 啟動
 
@@ -29,7 +37,7 @@ npm run dev
 2. 可切換格線顯示、Snap 與格線尺寸。Auto Arrange 排列選取項目；未選取時排列全部，且會避開未選取的 Trigger。放不下時保持原狀並顯示提示。
 3. 按「儲存」會一起儲存 Layout 與 Phase 2 綁定設定。重新整理後自動載入最後一次存檔；「載入」可捨棄未儲存的工作內容並恢復存檔，頁面會先要求確認。僅管理一份本機 Layout。
 
-畫布使用 960 × 600 邏輯座標，視窗縮放不改變存檔數值。Layout 記錄 Trigger 的 ID、標籤、顏色、位置與尺寸；舊存檔沒有顏色時會補上中性灰。綁定與聲音另存於 Controller Profile。測試結果見 [Phase 1 測試紀錄](docs/phase/phase-1-test-record.md)。
+畫布使用 960 × 600 邏輯座標，視窗縮放不改變存檔數值。Layout 記錄 Trigger 的 ID、標籤、顏色、位置與尺寸；舊存檔沒有顏色時會補上中性灰。綁定與聲音另存於 Controller Profile。測試結果見 [Phase 1 測試紀錄](docs/progress/phase-1-test-record.md)。
 
 ## Phase 2：綁定、Sample 與 Play
 
@@ -39,7 +47,7 @@ npm run dev
 4. 按「儲存工作空間」。Layout／Profile 存於此瀏覽器的 `localStorage`；自訂音檔 Blob 存於 IndexedDB。清除網站資料會刪除這些本機內容。
 5. 切到「Play」，按「啟用聲音」，即可敲已綁定的 Controller／鍵盤，或點按畫面上的 Trigger。聲音由**網頁**的音訊輸出播放；每次重新整理都須重新啟用聲音。鍵盤與畫面點按使用固定力度 100，MIDI 使用設備提供的 Velocity。
 
-同一份 Profile 中，一組 Channel + Note 或一個鍵盤鍵位只會綁定一個 Trigger；衝突時可明確選擇取代。沒有指派 Sample 的 Trigger 只會高亮，不會偷播 Phase 0 音效。自訂 Sample 被任何 Trigger 使用時不能刪除。測試結果與尚待實機驗證的項目見 [Phase 2 測試紀錄](docs/phase/phase-2-test-record.md)。
+同一份 Profile 中，一組 Channel + Note 或一個鍵盤鍵位只會綁定一個 Trigger；衝突時可明確選擇取代。沒有指派 Sample 的 Trigger 只會高亮，不會偷播 Phase 0 音效。自訂 Sample 被任何 Trigger 使用時不能刪除。測試結果與尚待實機驗證的項目見 [Phase 2 測試紀錄](docs/progress/phase-2-test-record.md)。
 
 「按住播放」適合需要放開即停的 Trigger：MIDI Note Off、鍵盤放開或畫面放開會停止該次播放；音檔若先播完，不會自動循環。既有 Trigger 預設維持單次播放，避免短敲時截斷鼓聲。
 
@@ -50,7 +58,7 @@ npm run dev
 3. 切到 Play，按「啟用 MIDI 路由」。敲已綁定的 Controller／鍵盤，或點按 Trigger；Note On 依各 Trigger 的輸出設定送出，放開時送 Note Off。MIDI Out 不要求先啟用網頁聲音。要停止時按「停止 MIDI 路由」或「停止所有輸出音符」。
 4. 重新整理後，輸出 Channel／Note 與各 Trigger 的開關會恢復；Output 端口與路由啟用狀態不會自動恢復。端口斷線或視窗失焦時路由會停止。若 Note Off 因斷線無法送達，需在 DAW 停止殘留音符，再重新選擇端口並啟用路由。
 
-此階段的網頁功能與尚待 Logic Pro 實機驗證項目見 [Phase 2.5 測試紀錄](docs/phase/phase-2-5-test-record.md)。
+此階段的網頁功能與尚待 Logic Pro 實機驗證項目見 [Phase 2.5 測試紀錄](docs/progress/phase-2-5-test-record.md)。
 
 ## Phase 0：MIDI 與聲音測試
 
@@ -75,7 +83,7 @@ npm test
 npm run build
 ```
 
-實機測試步驟與結果記在 [Phase 0 測試紀錄](docs/phase/phase-0-test-record.md)。
+實機測試步驟與結果記在 [Phase 0 測試紀錄](docs/progress/phase-0-test-record.md)。
 
 ## Sample 來源
 

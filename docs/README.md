@@ -29,13 +29,17 @@ Sample MIDI Out Practice
 - [Practice、MIDI Import 與 Gameplay](practice-midi-import-gameplay.md)
 - [低延遲與 Timing 原則](latency-and-timing.md)
 - [MVP、技術方向與待決策](mvp-and-roadmap.md)
-- [Phase 0 — 核心技術驗證](phase/phase-0-core-validation.md)
-- [Phase 1 — Layout Core](phase/phase-1-layout-core.md)
-- [Phase 2 — Mapping + Sample + Play](phase/phase-2-mapping-sample-play.md)
-- [Phase 2 測試紀錄](phase/phase-2-test-record.md)
-- [Phase 2.5 — DAW Routing 實作 Brief](phase/phase-2-5-daw-routing.md)
-- [Phase 2.5 測試紀錄](phase/phase-2-5-test-record.md)
+- [Phase 0 — 核心技術驗證](progress/phase-0-core-validation.md)
+- [Phase 1 — Layout Core](progress/phase-1-layout-core.md)
+- [Phase 2 — Mapping + Sample + Play](progress/phase-2-mapping-sample-play.md)
+- [Phase 2 測試紀錄](progress/phase-2-test-record.md)
+- [Phase 2.5 — DAW Routing 實作 Brief](progress/phase-2-5-daw-routing.md)
+- [Phase 2.5 測試紀錄](progress/phase-2-5-test-record.md)
 
 這份首頁保留產品總覽；目前程式模組、資料與事件流程見[實作架構](architecture.md)，功能細節和後續規劃見對應文件。
 
 原始來源：[Notion「MiDiD 產品概念雛形」](https://app.notion.com/p/3d488ed3e931816bba04cebfcdcd3d63)。後續以 `docs/` 內文件維護規劃。
+
+## 團隊協作
+
+四人期中工作範圍、目錄擁有者與 Git 規則見 [協作指南](team/README.md)；新增目錄僅為開發骨架，實作狀態仍以程式與驗證紀錄為準。
