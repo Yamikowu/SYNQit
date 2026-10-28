@@ -4,14 +4,24 @@
 
 ## 啟動
 
-需要 Node.js 20.19+ 或 22.12+。在專案根目錄執行：
+使用 Node.js **24.22.1 LTS**（包含 [2026-10-21 安全修補](https://nodejs.org/en/blog/release/v24.22.1)）。`.nvmrc` 與 `.node-version` 固定開發版本；`package.json` 的 `engines.node` 允許 24.22.1 以上的 24.x 修補版本。在專案根目錄執行：
 
 ```sh
-npm install
+nvm install
+nvm use
+npm ci
 npm run dev
 ```
 
 開啟終端顯示的 `http://127.0.0.1:5173/`。建議用桌面版 Chrome、localhost 與有線 MIDI Controller；瀏覽器、OS 和設備支援情形需以實測為準。
+
+若未使用 nvm，請透過自己的版本管理工具安裝並選用上述版本。變更 Node.js 後，以 `node --version` 確認實際版本，再執行 `npm ci`、`npm run build` 和 `npm test`。
+
+### Docker、CI 與部署
+
+目前儲存庫沒有 Dockerfile、Compose、CI workflow 或部署平台設定，無法從專案確認外部建置機器的 Node.js 版本。日後設定 Docker、CI 或託管平台的建置環境時，請使用 Node.js 24.22.1，並在升級安全修補時同步更新版本檔。建置流程為 `npm ci` → `npm run build`，既有自動測試為 `npm test`。
+
+此專案為 Vite 靜態前端，部署產物是 `dist/`；提供靜態檔案的正式環境不需要 Node.js runtime。`npm run preview` 僅供本機檢查建置結果。
 
 ## Phase 1：Layout 編輯
 
