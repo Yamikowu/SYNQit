@@ -1,5 +1,8 @@
 # MVP、技術方向與待決策
 
+> 長期產品背景；期中工作以 [團隊範圍](../team/README.md) 與 [Contract v1](../../contracts/README.md) 為準。返回 [規劃導覽](README.md)。
+
+
 > 這頁只放「還沒決定」以及第一版範圍，避免把討論中的想法誤寫成產品承諾。
 
 ## 目前技術方向
@@ -98,7 +101,7 @@ AI 可降低建立 Controller Profile 的門檻：
 
 先做最小 Prototype：Controller → MIDI Event → 畫面反應 → Sample 播放。
 
-重點驗證 Web MIDI、Velocity、Web Audio 與實際延遲。詳見 [Phase 0 實作 Brief](phase/phase-0-core-validation.md)。
+重點驗證 Web MIDI、Velocity、Web Audio 與實際延遲。詳見 [Phase 0 實作 Brief](../archive/phases/phase-0-core-validation.md)。
 
 ### Phase 1 — Layout Core
 
@@ -112,7 +115,7 @@ AI 可降低建立 Controller Profile 的門檻：
 
 UI 先求操作清楚，不急著做精緻視覺。
 
-實作範圍與操作規則見 [Phase 1 實作 Brief](phase/phase-1-layout-core.md)。
+實作範圍與操作規則見 [Phase 1 實作 Brief](../archive/phases/phase-1-layout-core.md)。
 
 ### Phase 2 — Mapping + Sample + Play
 
@@ -126,7 +129,7 @@ UI 先求操作清楚，不急著做精緻視覺。
 - Play Mode
 - Controller Profile
 
-實作範圍、順序與驗收條件見 [Phase 2 實作 Brief](phase/phase-2-mapping-sample-play.md)。
+實作範圍、順序與驗收條件見 [Phase 2 實作 Brief](../archive/phases/phase-2-mapping-sample-play.md)。
 
 ### Phase 2.5 — DAW Routing
 
@@ -134,7 +137,7 @@ UI 先求操作清楚，不急著做精緻視覺。
 
 若 Web 能穩定完成就保留 Web；若平台限制明顯，再評估 Desktop App。
 
-實作範圍、路由安全規則與實機驗收條件見 [Phase 2.5 實作 Brief](phase/phase-2-5-daw-routing.md)。
+實作範圍、路由安全規則與實機驗收條件見 [Phase 2.5 實作 Brief](../archive/phases/phase-2-5-daw-routing.md)。
 
 ### Phase 3 — MCP
 

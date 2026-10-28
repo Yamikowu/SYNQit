@@ -1,5 +1,14 @@
 # A：UI / Practice
 
+## 先讀與開始開發
+
+[總覽](../../docs/README.md) · [團隊分工](../../docs/team/README.md)
+
+[共用契約](../../contracts/README.md) → [API 回應](../../contracts/API.md) → [成功範例](../../contracts/examples/generation-success.json) → [現有架構](../../docs/development/architecture.md)
+
+先用 contracts/examples 的人工資料平行開發，再接真實流程；規則以 contracts 為準。
+
+
 ## 責任與現況
 
 負責需求輸入、節奏視覺、播放、跟練、結果顯示。本目錄目前只有規格，Practice 尚未實作。現有 Layout / Bind / Play 留在原位置。

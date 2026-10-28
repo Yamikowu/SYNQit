@@ -1,5 +1,8 @@
 # Sound、Sample 與 DAW Output
 
+> 長期產品背景；期中工作以 [團隊範圍](../team/README.md) 與 [Contract v1](../../contracts/README.md) 為準。返回 [規劃導覽](README.md)。
+
+
 > MiDiD 不只自己發聲，也可以把演奏結果送到 Logic Pro 等 DAW。Output 應該是可組合的，而不是只能二選一。
 
 ## Output 概念

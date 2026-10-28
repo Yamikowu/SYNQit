@@ -1,0 +1,72 @@
+[
+  {
+    "file": "song-excerpt.json",
+    "definition": "SongExcerpt",
+    "schemaValid": true
+  },
+  {
+    "file": "practice-request.json",
+    "definition": "PracticeRequest",
+    "schemaValid": true
+  },
+  {
+    "file": "planner-candidate.json",
+    "definition": "PlannerCandidate",
+    "schemaValid": true
+  },
+  {
+    "file": "generation-success.json",
+    "definition": "GenerationResponse",
+    "schemaValid": true
+  },
+  {
+    "file": "generation-failure.json",
+    "definition": "GenerationResponse",
+    "schemaValid": true
+  },
+  {
+    "file": "songs-response.json",
+    "definition": "SongListResponse",
+    "schemaValid": true
+  },
+  {
+    "file": "score-request.json",
+    "definition": "ScoreRequest",
+    "schemaValid": true
+  },
+  {
+    "file": "score-result.json",
+    "definition": "ScoreResult",
+    "schemaValid": true
+  },
+  {
+    "file": "invalid-out-of-range.json",
+    "definition": "PlannerCandidate",
+    "schemaValid": false,
+    "expectedValidationCode": "SCHEMA_INVALID"
+  },
+  {
+    "file": "invalid-instrument.json",
+    "definition": "PlannerCandidate",
+    "schemaValid": false,
+    "expectedValidationCode": "SCHEMA_INVALID"
+  },
+  {
+    "file": "invalid-too-dense.json",
+    "definition": "PlannerCandidate",
+    "schemaValid": true,
+    "expectedValidationCode": "OFF_DIFFICULTY_GRID"
+  },
+  {
+    "file": "invalid-missing-kick.json",
+    "definition": "PlannerCandidate",
+    "schemaValid": true,
+    "expectedValidationCode": "MISSING_REQUIRED_BEAT"
+  },
+  {
+    "file": "invalid-duplicate.json",
+    "definition": "PlannerCandidate",
+    "schemaValid": true,
+    "expectedValidationCode": "DUPLICATE_EVENT"
+  }
+]

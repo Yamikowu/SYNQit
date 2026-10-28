@@ -1,5 +1,14 @@
 # D：模型評估與失敗證據
 
+## 先讀與開始開發
+
+[總覽](../docs/README.md) · [團隊分工](../docs/team/README.md)
+
+[Verifier 任務](../server/verifier/README.md) → [契約範例](../contracts/examples/README.md) → [測試資料](fixtures/README.md) → [真實紀錄](records/README.md) → [報告分析](../docs/school/verification/README.md)
+
+先用 contracts/examples 的人工資料平行開發，再接真實流程；規則以 contracts 為準。
+
+
 ## 工作
 
 建立測試案例清單，先寫需求、預期規則和判定方式，再跑真實 LLM。測試正常需求、未知樂器、越界時間、過密節奏、必要拍點遺失、矛盾指令與上下文限制。

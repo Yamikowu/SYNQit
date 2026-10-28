@@ -1,8 +1,8 @@
 # MiDiD 目前實作架構
 
-> 協作結構補充：目前已加入 [四人工作區與責任規格](team/README.md)，以及 contracts、server、evaluation、src/practice 目錄。這些目前只有 README，沒有新增執行中的後端、AI、Practice 或 MCP；下文描述既有實作。
+> 協作結構補充：目前已加入 [四人工作區與責任規格](../team/README.md)，以及 contracts、server、evaluation、src/practice 目錄。contracts 已提供 Schema、型別、範例與檢查命令，其餘工作區仍為 README 骨架；沒有新增執行中的後端、AI、Practice 或 MCP；下文描述既有實作。
 
-> 截至 2026-10-03 的程式現況。這頁說明**已實作**的 Build → Bind → Play 與 Phase 2.5 網頁 MIDI Out；Logic Pro 實機路由仍待驗收。Practice、MCP 等仍屬[路線圖](mvp-and-roadmap.md)。
+> 截至 2026-10-03 的程式現況。這頁說明**已實作**的 Build → Bind → Play 與 Phase 2.5 網頁 MIDI Out；Logic Pro 實機路由仍待驗收。Practice、MCP 等仍屬[路線圖](../product/mvp-and-roadmap.md)。
 
 MiDiD 目前是 React + TypeScript + Vite 的本機網頁原型，沒有帳號、後端或跨裝置同步。使用者可建立 Trigger Layout，將 MIDI Note 或電腦鍵盤綁到 Trigger，為 Trigger 指派 Sample 並設定 MIDI Out；Play 可向所選 MIDI Output 送出 Note 事件。Phase 0 的固定 4×4 MIDI／聲音診斷畫面保留為獨立入口。
 
@@ -31,15 +31,15 @@ MIDI Controller 提供的是**輸入訊號**；網頁 Sample 由 Web Audio 播�
 
 | 模組 | 目前責任 |
 | --- | --- |
-| [`src/App.tsx`](../src/App.tsx) | 持有目前 Layout 和四個入口：Layout 編輯、綁定與 Sample、Play、Phase 0 測試。啟動時嘗試載入上次的 Layout；編輯器與 Phase 2 共用這份 Layout。 |
-| [`src/layout/core.ts`](../src/layout/core.ts) | `LayoutV1`、預設 4×4 Trigger、幾何操作、Snap／Auto Arrange、資料驗證。操作不依賴 React。 |
-| [`src/layout/LayoutEditor.tsx`](../src/layout/LayoutEditor.tsx) | Build 畫面的選取、拖曳、縮放、屬性編輯及儲存／載入操作。儲存與載入會經由 `App` 接到整個工作空間。 |
-| [`src/phase2/core.ts`](../src/phase2/core.ts) | `ControllerProfileV2`、V1 遷移、MIDI／鍵盤綁定、衝突處理、Trigger 的 Sample／MIDI Out 設定及 Profile 驗證。Mapping 以 Trigger ID 關聯 Layout。 |
-| [`src/phase2/Phase2.tsx`](../src/phase2/Phase2.tsx) | Bind 與 Play 畫面，管理所選 MIDI Input／Output、MIDI Learn、鍵盤／指標事件、按住來源、觸發高亮、錄音流程及兩種輸出設定。此層目前負責事件協調。 |
-| [`src/phase2/midi-output.ts`](../src/phase2/midi-output.ts) | 管理工作階段 MIDI 路由、Note On／Off 配對、同音重觸發與停止輸出；送出失敗時關閉路由。 |
-| [`src/phase2/samples.ts`](../src/phase2/samples.ts) | 內建 Sample 清單、自訂音檔的 IndexedDB 讀寫及解碼／大小／長度檢查。 |
-| [`src/phase2/player.ts`](../src/phase2/player.ts) | 預載 AudioBuffer、啟用 AudioContext、套用 Trim／Volume／Velocity、建立每次播放的聲源；按住模式提供放開停止。 |
-| [`src/midi.ts`](../src/midi.ts)、[`src/Phase0.tsx`](../src/Phase0.tsx)、[`src/audio.ts`](../src/audio.ts) | Phase 0 的 Note 解析、固定 Note 36–51 測試畫面及單一 Sample 播放。Phase 2 共用 Note 解析，沒有沿用固定 Pad 映射。 |
+| [`src/App.tsx`](../../src/App.tsx) | 持有目前 Layout 和四個入口：Layout 編輯、綁定與 Sample、Play、Phase 0 測試。啟動時嘗試載入上次的 Layout；編輯器與 Phase 2 共用這份 Layout。 |
+| [`src/layout/core.ts`](../../src/layout/core.ts) | `LayoutV1`、預設 4×4 Trigger、幾何操作、Snap／Auto Arrange、資料驗證。操作不依賴 React。 |
+| [`src/layout/LayoutEditor.tsx`](../../src/layout/LayoutEditor.tsx) | Build 畫面的選取、拖曳、縮放、屬性編輯及儲存／載入操作。儲存與載入會經由 `App` 接到整個工作空間。 |
+| [`src/phase2/core.ts`](../../src/phase2/core.ts) | `ControllerProfileV2`、V1 遷移、MIDI／鍵盤綁定、衝突處理、Trigger 的 Sample／MIDI Out 設定及 Profile 驗證。Mapping 以 Trigger ID 關聯 Layout。 |
+| [`src/phase2/Phase2.tsx`](../../src/phase2/Phase2.tsx) | Bind 與 Play 畫面，管理所選 MIDI Input／Output、MIDI Learn、鍵盤／指標事件、按住來源、觸發高亮、錄音流程及兩種輸出設定。此層目前負責事件協調。 |
+| [`src/phase2/midi-output.ts`](../../src/phase2/midi-output.ts) | 管理工作階段 MIDI 路由、Note On／Off 配對、同音重觸發與停止輸出；送出失敗時關閉路由。 |
+| [`src/phase2/samples.ts`](../../src/phase2/samples.ts) | 內建 Sample 清單、自訂音檔的 IndexedDB 讀寫及解碼／大小／長度檢查。 |
+| [`src/phase2/player.ts`](../../src/phase2/player.ts) | 預載 AudioBuffer、啟用 AudioContext、套用 Trim／Volume／Velocity、建立每次播放的聲源；按住模式提供放開停止。 |
+| [`src/midi.ts`](../../src/midi.ts)、[`src/Phase0.tsx`](../../src/Phase0.tsx)、[`src/audio.ts`](../../src/audio.ts) | Phase 0 的 Note 解析、固定 Note 36–51 測試畫面及單一 Sample 播放。Phase 2 共用 Note 解析，沒有沿用固定 Pad 映射。 |
 
 ## 資料模型
 
@@ -50,7 +50,7 @@ MIDI Controller 提供的是**輸入訊號**；網頁 Sample 由 Web Audio 播�
 - Profile 不複製 Layout 幾何；音訊 Blob 不放進 Layout 或 Profile。刪除 Trigger 時，相關設定會從工作中的 Profile 移除，儲存前再次依目前 Layout 清理與驗證。
 - 既有設定沒有 `playbackMode` 時採**單次播放**；可為個別 Trigger 改成**按住播放、放開停止**。音檔播完不自動循環。
 
-相關資料與操作規則見 [Phase 1 Brief](progress/phase-1-layout-core.md)及 [Phase 2 Brief](progress/phase-2-mapping-sample-play.md)。
+相關資料與操作規則見 [Phase 1 Brief](../archive/phases/phase-1-layout-core.md)及 [Phase 2 Brief](../archive/phases/phase-2-mapping-sample-play.md)。
 
 ## 輸入、觸發與聲音
 
@@ -62,13 +62,13 @@ MIDI Controller 提供的是**輸入訊號**；網頁 Sample 由 Web Audio 播�
 
 ## Sample 與本機儲存
 
-- 內建 Kick、Snare、Hi-Hat 是 [`public/samples/`](../public/samples/) 中的專案原創 WAV。使用者也可上傳音檔或透過 `MediaRecorder` 錄音；瀏覽器須能解碼，單檔限制 10 MB、30 秒。Trim 與 Volume 是 Profile 設定，不改寫原始 Blob；Preview 與 Play 共用播放器。
+- 內建 Kick、Snare、Hi-Hat 是 [`public/samples/`](../../public/samples) 中的專案原創 WAV。使用者也可上傳音檔或透過 `MediaRecorder` 錄音；瀏覽器須能解碼，單檔限制 10 MB、30 秒。Trim 與 Volume 是 Profile 設定，不改寫原始 Blob；Preview 與 Play 共用播放器。
 - `localStorage` 的 `midid.layout.v1` 存 Layout，`midid.profile.v2` 存新 Profile。若無 V2，讀取時可驗證並遷移舊 `midid.profile.v1`；舊鍵不會在載入時覆蓋。儲存工作空間時 Layout 與 V2 Profile 先驗證，再寫入；若寫入失敗，程式嘗試還原原本的存檔。重新整理後自動載入上次儲存內容；編輯器也提供明確載入與未儲存修改確認。Output 端口與路由啟用狀態不持久化。
 - IndexedDB 的 `midid.samples.v1`／`samples` store 保存上傳或錄製的音訊 Blob 與名稱、格式、時長。上傳／錄音成功後即寫入音檔；Profile 的 Sample 指派仍需儲存工作空間。正在被任一 Trigger 使用的自訂 Sample 不可刪除。
 - 這些資料都屬於目前瀏覽器的網站資料；清除網站資料會移除存檔和自訂音檔。沒有帳號、雲端同步或匯入／匯出。
 
 ## 驗證邊界與下一步
 
-`npm test` 覆蓋 Phase 0 MIDI 解析、Phase 1 Layout 幾何／驗證、Phase 2 Mapping／播放器，以及 Phase 2.5 Profile 遷移與 MIDI 輸出協調；`npm run build` 檢查 TypeScript 與 Vite 建置。瀏覽器操作與尚待補記的實機條件列於 [Phase 2 測試紀錄](progress/phase-2-test-record.md)及[Phase 2.5 測試紀錄](progress/phase-2-5-test-record.md)。Logic Pro 虛擬 MIDI 路由和輸入到出聲延遲尚未實機驗收。
+`npm test` 覆蓋 Phase 0 MIDI 解析、Phase 1 Layout 幾何／驗證、Phase 2 Mapping／播放器，以及 Phase 2.5 Profile 遷移與 MIDI 輸出協調；`npm run build` 檢查 TypeScript 與 Vite 建置。瀏覽器操作與尚待補記的實機條件列於 [Phase 2 測試紀錄](../archive/phases/phase-2-test-record.md)及[Phase 2.5 測試紀錄](../archive/phases/phase-2-5-test-record.md)。Logic Pro 虛擬 MIDI 路由和輸入到出聲延遲尚未實機驗收。
 
 目前 Play 的事件協調仍在 React 元件 `Phase2.tsx`；純 Mapping 核心、音檔儲存、播放器與 MIDI 輸出協調已拆開。後續若加入 Practice 或 MCP，應使用相同的 Trigger ID 與核心資料，不從畫面位置或固定 Note 36–51 推導行為。

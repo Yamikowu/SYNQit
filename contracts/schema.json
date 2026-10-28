@@ -1,0 +1,661 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "SYNQit Contract v1",
+  "$defs": {
+    "PatternEvent": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "beat": {
+          "type": "number",
+          "minimum": 0,
+          "exclusiveMaximum": 16,
+          "multipleOf": 0.25
+        },
+        "instrumentId": {
+          "type": "string",
+          "enum": [
+            "kick",
+            "snare",
+            "hihat"
+          ]
+        },
+        "velocity": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 127
+        }
+      },
+      "required": [
+        "beat",
+        "instrumentId",
+        "velocity"
+      ]
+    },
+    "PracticePattern": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "bpm": {
+          "type": "integer",
+          "minimum": 40,
+          "maximum": 200
+        },
+        "timeSignature": {
+          "const": [
+            4,
+            4
+          ]
+        },
+        "bars": {
+          "const": 4
+        },
+        "events": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PatternEvent"
+          },
+          "minItems": 1,
+          "maxItems": 192
+        }
+      },
+      "required": [
+        "version",
+        "bpm",
+        "timeSignature",
+        "bars",
+        "events"
+      ]
+    },
+    "SongExcerpt": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "songId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "sourceVersion": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "attribution": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "pattern": {
+          "$ref": "#/$defs/PracticePattern"
+        }
+      },
+      "required": [
+        "version",
+        "songId",
+        "sourceVersion",
+        "title",
+        "attribution",
+        "pattern"
+      ]
+    },
+    "SongSummary": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "songId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "sourceVersion": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "bpm": {
+          "type": "integer",
+          "minimum": 40,
+          "maximum": 200
+        },
+        "bars": {
+          "const": 4
+        },
+        "timeSignature": {
+          "const": [
+            4,
+            4
+          ]
+        }
+      },
+      "required": [
+        "songId",
+        "sourceVersion",
+        "title",
+        "bpm",
+        "bars",
+        "timeSignature"
+      ]
+    },
+    "PracticeRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "clientRequestId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "songId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "sourceVersion": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "difficulty": {
+          "type": "string",
+          "enum": [
+            "beginner",
+            "standard"
+          ]
+        },
+        "targetBpm": {
+          "type": "integer",
+          "minimum": 40,
+          "maximum": 200
+        }
+      },
+      "required": [
+        "version",
+        "clientRequestId",
+        "songId",
+        "sourceVersion",
+        "difficulty",
+        "targetBpm"
+      ]
+    },
+    "PlannerCandidate": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "pattern": {
+          "$ref": "#/$defs/PracticePattern"
+        },
+        "explanation": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000
+        }
+      },
+      "required": [
+        "pattern",
+        "explanation"
+      ]
+    },
+    "GenerationMetadata": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "provider": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "model": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "promptVersion": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        }
+      },
+      "required": [
+        "provider",
+        "model",
+        "promptVersion"
+      ]
+    },
+    "ValidationIssue": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "type": "string",
+          "enum": [
+            "SCHEMA_INVALID",
+            "BPM_MISMATCH",
+            "EVENTS_NOT_SORTED",
+            "DUPLICATE_EVENT",
+            "OFF_DIFFICULTY_GRID",
+            "TOO_MANY_SIMULTANEOUS",
+            "MISSING_REQUIRED_BEAT"
+          ]
+        },
+        "path": {
+          "type": "string",
+          "pattern": "^(|/.*)$"
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        }
+      },
+      "required": [
+        "code",
+        "path",
+        "message"
+      ]
+    },
+    "ValidationResult": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "passed": {
+              "const": true
+            },
+            "errors": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/ValidationIssue"
+              },
+              "maxItems": 0
+            }
+          },
+          "required": [
+            "passed",
+            "errors"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "passed": {
+              "const": false
+            },
+            "errors": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/ValidationIssue"
+              },
+              "minItems": 1
+            }
+          },
+          "required": [
+            "passed",
+            "errors"
+          ]
+        }
+      ]
+    },
+    "GenerationSuccess": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "ok": {
+          "const": true
+        },
+        "requestId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "clientRequestId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "songId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "sourceVersion": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "difficulty": {
+          "type": "string",
+          "enum": [
+            "beginner",
+            "standard"
+          ]
+        },
+        "pattern": {
+          "$ref": "#/$defs/PracticePattern"
+        },
+        "explanation": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000
+        },
+        "generation": {
+          "$ref": "#/$defs/GenerationMetadata"
+        },
+        "validation": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "passed": {
+              "const": true
+            },
+            "errors": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/ValidationIssue"
+              },
+              "maxItems": 0
+            }
+          },
+          "required": [
+            "passed",
+            "errors"
+          ]
+        }
+      },
+      "required": [
+        "version",
+        "ok",
+        "requestId",
+        "clientRequestId",
+        "songId",
+        "sourceVersion",
+        "difficulty",
+        "pattern",
+        "explanation",
+        "generation",
+        "validation"
+      ]
+    },
+    "ApiError": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "type": "string",
+          "enum": [
+            "INVALID_REQUEST",
+            "SONG_NOT_FOUND",
+            "SOURCE_VERSION_MISMATCH",
+            "LLM_UNAVAILABLE",
+            "LLM_TIMEOUT",
+            "LLM_OUTPUT_INVALID",
+            "VALIDATION_FAILED",
+            "INTERNAL_ERROR"
+          ]
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "validation": {
+          "$ref": "#/$defs/ValidationResult"
+        }
+      },
+      "required": [
+        "code",
+        "message"
+      ]
+    },
+    "ApiFailure": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "ok": {
+          "const": false
+        },
+        "requestId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "clientRequestId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "error": {
+          "$ref": "#/$defs/ApiError"
+        }
+      },
+      "required": [
+        "version",
+        "ok",
+        "requestId",
+        "error"
+      ]
+    },
+    "GenerationResponse": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/GenerationSuccess"
+        },
+        {
+          "$ref": "#/$defs/ApiFailure"
+        }
+      ]
+    },
+    "SongListResponse": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "songs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/SongSummary"
+          }
+        }
+      },
+      "required": [
+        "version",
+        "songs"
+      ]
+    },
+    "PerformanceEvent": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "instrumentId": {
+          "type": "string",
+          "enum": [
+            "kick",
+            "snare",
+            "hihat"
+          ]
+        },
+        "timeMs": {
+          "type": "number",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "instrumentId",
+        "timeMs"
+      ]
+    },
+    "ScoreOptions": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "hitWindowMs": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 250
+        }
+      },
+      "required": [
+        "hitWindowMs"
+      ]
+    },
+    "ScoreRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "pattern": {
+          "$ref": "#/$defs/PracticePattern"
+        },
+        "performance": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PerformanceEvent"
+          },
+          "maxItems": 10000
+        },
+        "options": {
+          "$ref": "#/$defs/ScoreOptions"
+        }
+      },
+      "required": [
+        "version",
+        "pattern",
+        "performance",
+        "options"
+      ]
+    },
+    "ScoreMatch": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "patternEventIndex": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "performanceEventIndex": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "offsetMs": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "patternEventIndex",
+        "performanceEventIndex",
+        "offsetMs"
+      ]
+    },
+    "ScoreResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "expectedCount": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "performedCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "hitCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "missCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "extraCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "accuracy": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "meanAbsoluteOffsetMs": {
+          "oneOf": [
+            {
+              "type": "number",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "matches": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ScoreMatch"
+          }
+        },
+        "missedPatternEventIndices": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "uniqueItems": true
+        },
+        "extraPerformanceEventIndices": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "version",
+        "expectedCount",
+        "performedCount",
+        "hitCount",
+        "missCount",
+        "extraCount",
+        "accuracy",
+        "meanAbsoluteOffsetMs",
+        "matches",
+        "missedPatternEventIndices",
+        "extraPerformanceEventIndices"
+      ]
+    }
+  }
+}

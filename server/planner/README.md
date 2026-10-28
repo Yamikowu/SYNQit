@@ -1,5 +1,14 @@
 # C：Planner / LLM 生成
 
+## 先讀與開始開發
+
+[總覽](../../docs/README.md) · [團隊分工](../../docs/team/README.md)
+
+[資料型別](../../contracts/index.ts) → [規則](../../contracts/RULES.md) → [來源](../../contracts/examples/song-excerpt.json) → [候選輸出](../../contracts/examples/planner-candidate.json)
+
+先用 contracts/examples 的人工資料平行開發，再接真實流程；規則以 contracts 為準。
+
+
 ## 要做什麼
 
 - 和 B 確認執行環境，串接一家 LLM；金鑰由後端環境讀取，不放前端或 Git。

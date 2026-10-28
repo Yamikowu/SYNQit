@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "ok": false,
+  "requestId": "server-demo-002",
+  "clientRequestId": "client-demo-001",
+  "error": {
+    "code": "VALIDATION_FAILED",
+    "message": "候選練習譜未通過驗證。",
+    "validation": {
+      "passed": false,
+      "errors": [
+        {
+          "code": "MISSING_REQUIRED_BEAT",
+          "path": "/pattern/events",
+          "message": "第 3 小節第一拍缺少來源所含的 Kick。"
+        }
+      ]
+    }
+  }
+}

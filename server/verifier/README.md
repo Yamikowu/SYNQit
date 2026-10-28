@@ -1,5 +1,14 @@
 # D：Verifier / 生成譜驗證
 
+## 先讀與開始開發
+
+[總覽](../../docs/README.md) · [團隊分工](../../docs/team/README.md)
+
+[Schema](../../contracts/schema.json) → [驗證規則](../../contracts/RULES.md) → [有效／無效範例](../../contracts/examples/README.md) → [評估任務](../../evaluation/README.md)
+
+先用 contracts/examples 的人工資料平行開發，再接真實流程；規則以 contracts 為準。
+
+
 ## 責任
 
 檢查 Planner 產生的候選譜是否有效、符合需求；目前未實作，期中先做確定性程式檢查，不等同完成 Verifier Agent。

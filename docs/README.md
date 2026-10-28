@@ -1,45 +1,47 @@
-# MiDiD 產品概念雛形
+# docs 文件總覽
 
-> **一句話定位**：讓任何人把自己的輸入裝置映射成可玩的虛擬樂器／Controller，並用它來演奏、路由與練習 MIDI。
->
-> 核心方向：**Build → Bind → Play → Practice**。
+[專案首頁](../README.md)
 
-## MiDiD 是什麼
+## 先讀什麼
 
-MiDiD 不綁死特定品牌、4×4 Drum Pad 或單一樂器。使用者可以建立自己的 Layout，把 MIDI Device、Computer Keyboard、Mouse / Touch 等輸入綁到虛擬 Trigger，再決定要由 MiDiD 播 Sample、送 MIDI 到 DAW，或進入 Practice Engine 做練習與 Timing 判定。
+所有人：[團隊範圍與 Git 分工](team/README.md) → [Contract v1](../contracts/README.md) → [自己的開發文件](development/README.md)。
 
-第一階段仍以自己的 4×4 MIDI Drum Pad 作為主要測試裝置，但底層不寫死 4×4。
-
-## 核心流程
+## 資料夾分類
 
 ```text
-Build Layout
-     ↓
-Bind Input
-     ↓
-Trigger
-  ↙   ↓   ↘
-Sample MIDI Out Practice
+docs/
+├── README.md                文件入口
+├── team/                    共同開發規則、分工與一週里程碑
+├── development/             開發參考與各角色入口
+│   ├── architecture.md      現有程式架構
+│   ├── usage.md             啟動與現有功能操作
+│   ├── a-ui/                  A：前端與跟練
+│   ├── b-server/              B：API、歌曲資料、評分
+│   ├── c-planner/             C：LLM、Prompt、生成
+│   └── d-verifier/            D：驗證與評估
+├── school/                  學校原始要求與報告文件
+│   ├── mcp/                 System 2 MCP／多代理藍圖
+│   └── verification/        真實失敗案例的報告分析
+├── product/                 產品概念與長期路線圖
+└── archive/
+    └── phases/              舊 Phase brief 與測試紀錄
 ```
 
-## 專案文件
+| 我想找… | 要看哪裡 |
+| --- | --- |
+| 本週要做什麼、誰改哪裡 | [team](team/README.md) |
+| A / UI 的必讀文件與工作區 | [development/a-ui](development/a-ui/README.md) |
+| B / Server 的必讀文件與工作區 | [development/b-server](development/b-server/README.md) |
+| C / Planner 的必讀文件與工作區 | [development/c-planner](development/c-planner/README.md) |
+| D / Verifier 的必讀文件與工作區 | [development/d-verifier](development/d-verifier/README.md) |
+| 老師要求、報告與未來 MCP | [school](school/README.md) |
+| 長期產品方向 | [product](product/README.md) |
+| 舊功能開發與驗證紀錄 | [archive](archive/README.md) |
 
-- [輸入、Mapping 與 Controller Profile](input-mapping-controller-profile.md)
-- [Sound、Sample 與 DAW Output](sound-sample-daw-output.md)
-- [Practice、MIDI Import 與 Gameplay](practice-midi-import-gameplay.md)
-- [低延遲與 Timing 原則](latency-and-timing.md)
-- [MVP、技術方向與待決策](mvp-and-roadmap.md)
-- [Phase 0 — 核心技術驗證](progress/phase-0-core-validation.md)
-- [Phase 1 — Layout Core](progress/phase-1-layout-core.md)
-- [Phase 2 — Mapping + Sample + Play](progress/phase-2-mapping-sample-play.md)
-- [Phase 2 測試紀錄](progress/phase-2-test-record.md)
-- [Phase 2.5 — DAW Routing 實作 Brief](progress/phase-2-5-daw-routing.md)
-- [Phase 2.5 測試紀錄](progress/phase-2-5-test-record.md)
+## 不放在 docs 的共用資料
 
-這份首頁保留產品總覽；目前程式模組、資料與事件流程見[實作架構](architecture.md)，功能細節和後續規劃見對應文件。
+- [contracts](../contracts/README.md)：唯一共用 Schema、型別、API、規則與人工範例；docs 只引用，不複製。
+- [evaluation](../evaluation/README.md)：測試資料、真實模型原始執行紀錄與評估腳本；報告摘要放 school/verification。
+- src/、server/：實際程式與各工作區任務 README；development 的角色入口連回這些位置。
 
-原始來源：[Notion「MiDiD 產品概念雛形」](https://app.notion.com/p/3d488ed3e931816bba04cebfcdcd3d63)。後續以 `docs/` 內文件維護規劃。
-
-## 團隊協作
-
-四人期中工作範圍、目錄擁有者與 Git 規則見 [協作指南](team/README.md)；新增目錄僅為開發骨架，實作狀態仍以程式與驗證紀錄為準。
+新增文件放對應類別並從該資料夾 README 連入。規劃與歷史紀錄不能當成已完成實作；人工範例不能當成真實 AI 失敗證據。

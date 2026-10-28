@@ -1,5 +1,8 @@
 # B / D：System 2 MCP 與多代理藍圖
 
+[學校報告導覽](../README.md) · [API 契約](../../../contracts/API.md) · [驗證規則](../../../contracts/RULES.md) · [失敗分析](../verification/README.md)
+
+
 期中主要交付設計，本目錄不代表已有 MCP Client/Server。B 主筆 tools-and-server.md，D 主筆 verifier-agent.md，避免兩人同改一份大文件。
 
 B：說明 AI Host / MCP Client / MCP Server 邊界，規劃 get_song_excerpt、analyze_pattern、validate_practice、score_performance 等工具的輸入、輸出、錯誤及資料來源。一般 API 不能直接宣稱是 MCP。瀏覽器現有資料須經明確橋接，Server 無法直接讀瀏覽器 localStorage/IndexedDB。

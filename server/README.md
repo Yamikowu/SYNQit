@@ -1,5 +1,14 @@
 # B：Server / 歌曲資料與流程整合
 
+## 先讀與開始開發
+
+[總覽](../docs/README.md) · [團隊分工](../docs/team/README.md)
+
+[共用契約](../contracts/README.md) → [API 與交接](../contracts/API.md) → [評分規則](../contracts/RULES.md)
+
+先用 contracts/examples 的人工資料平行開發，再接真實流程；規則以 contracts 為準。
+
+
 目前只有協作骨架，沒有可啟動後端；npm run dev 仍只啟動 Vite。B/C/D 先確認後端語言、啟動與測試方式，B 再補可執行入口與命令。
 
 ## 責任

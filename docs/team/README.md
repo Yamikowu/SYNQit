@@ -1,8 +1,13 @@
 # 四人協作與期中交付
 
+[文件導覽](../README.md) · [Contract v1](../../contracts/README.md)
+
+本頁是工作分工、範圍與 Git 規則的共同依據；資料與驗證規則以 Contract 為準。
+
+
 ## 目前狀態
 
-本次建立協作目錄與工作規格；未實作 AI API、Planner、Verifier、Practice 或 MCP。現有 React + Vite 的 Layout、Bind、Play、Phase 0 保持原位置與啟動方式。`npm run dev` 仍只啟動前端，`npm test`、`npm run build` 仍驗證既有程式。
+目前已建立協作目錄、工作規格，以及 Contract v1 的 Schema、TypeScript 型別、API/規則與人工範例；未實作 AI API、Planner、Verifier、Practice 或 MCP。現有 React + Vite 的 Layout、Bind、Play、Phase 0 保持原位置與啟動方式。`npm run dev` 仍只啟動前端，`npm test`、`npm run build` 仍驗證既有程式。
 
 ## 共同目標與範圍
 
@@ -49,7 +54,7 @@ flowchart LR
 
 ## 一週里程碑
 
-1. Day 1：確認範圍、模型帳號與費用上限、契約、來源與有效/無效範例。
+1. Day 1：確認範圍、模型帳號與費用上限、確認現有 Contract v1 與人工範例、準備正式來源資料。
 2. Day 2：四人用共用範例平行開發；Planner 完成第一次真實模型呼叫。
 3. Day 3：第一次串通來源 → LLM → 檢查 → UI → 播放；尚未串通就縮小範圍。
 4. Day 4：跟練、基本評分、邊界測試與原始模型紀錄。

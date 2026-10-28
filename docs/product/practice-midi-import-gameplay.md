@@ -1,5 +1,8 @@
 # Practice、MIDI Import 與 Gameplay
 
+> 長期產品背景；期中工作以 [團隊範圍](../team/README.md) 與 [Contract v1](../../contracts/README.md) 為準。返回 [規劃導覽](README.md)。
+
+
 > Practice Engine 是旁邊的「裁判」，不是聲音 Output。它只需要知道使用者在什麼時間 Trigger 了什麼，因此不管聲音來自 MiDiD、DAW 或外部硬體，都可以共用練習系統。
 
 ## MIDI File Import

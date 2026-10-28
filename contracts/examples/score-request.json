@@ -1,0 +1,451 @@
+{
+  "version": 1,
+  "pattern": {
+    "version": 1,
+    "bpm": 80,
+    "timeSignature": [
+      4,
+      4
+    ],
+    "bars": 4,
+    "events": [
+      {
+        "beat": 0.0,
+        "instrumentId": "kick",
+        "velocity": 90
+      },
+      {
+        "beat": 0.0,
+        "instrumentId": "hihat",
+        "velocity": 90
+      },
+      {
+        "beat": 0.5,
+        "instrumentId": "hihat",
+        "velocity": 90
+      },
+      {
+        "beat": 1.0,
+        "instrumentId": "snare",
+        "velocity": 90
+      },
+      {
+        "beat": 1.0,
+        "instrumentId": "hihat",
+        "velocity": 90
+      },
+      {
+        "beat": 1.5,
+        "instrumentId": "hihat",
+        "velocity": 90
+      },
+      {
+        "beat": 2.0,
+        "instrumentId": "kick",
+        "velocity": 90
+      },
+      {
+        "beat": 2.0,
+        "instrumentId": "hihat",
+        "velocity": 90
+      },
+      {
+        "beat": 2.5,
+        "instrumentId": "hihat",
+        "velocity": 90
+      },
+      {
+        "beat": 3.0,
+        "instrumentId": "snare",
+        "velocity": 90
+      },
+      {
+        "beat": 3.0,
+        "instrumentId": "hihat",
+        "velocity": 90
+      },
+      {
+        "beat": 3.5,
+        "instrumentId": "hihat",
+        "velocity": 90
+      },
+      {
+        "beat": 4.0,
+        "instrumentId": "kick",
+        "velocity": 90
+      },
+      {
+        "beat": 4.0,
+        "instrumentId": "hihat",
+        "velocity": 90
+      },
+      {
+        "beat": 4.5,
+        "instrumentId": "hihat",
+        "velocity": 90
+      },
+      {
+        "beat": 5.0,
+        "instrumentId": "snare",
+        "velocity": 90
+      },
+      {
+        "beat": 5.0,
+        "instrumentId": "hihat",
+        "velocity": 90
+      },
+      {
+        "beat": 5.5,
+        "instrumentId": "hihat",
+        "velocity": 90
+      },
+      {
+        "beat": 6.0,
+        "instrumentId": "kick",
+        "velocity": 90
+      },
+      {
+        "beat": 6.0,
+        "instrumentId": "hihat",
+        "velocity": 90
+      },
+      {
+        "beat": 6.5,
+        "instrumentId": "hihat",
+        "velocity": 90
+      },
+      {
+        "beat": 7.0,
+        "instrumentId": "snare",
+        "velocity": 90
+      },
+      {
+        "beat": 7.0,
+        "instrumentId": "hihat",
+        "velocity": 90
+      },
+      {
+        "beat": 7.5,
+        "instrumentId": "hihat",
+        "velocity": 90
+      },
+      {
+        "beat": 8.0,
+        "instrumentId": "kick",
+        "velocity": 90
+      },
+      {
+        "beat": 8.0,
+        "instrumentId": "hihat",
+        "velocity": 90
+      },
+      {
+        "beat": 8.5,
+        "instrumentId": "hihat",
+        "velocity": 90
+      },
+      {
+        "beat": 9.0,
+        "instrumentId": "snare",
+        "velocity": 90
+      },
+      {
+        "beat": 9.0,
+        "instrumentId": "hihat",
+        "velocity": 90
+      },
+      {
+        "beat": 9.5,
+        "instrumentId": "hihat",
+        "velocity": 90
+      },
+      {
+        "beat": 10.0,
+        "instrumentId": "kick",
+        "velocity": 90
+      },
+      {
+        "beat": 10.0,
+        "instrumentId": "hihat",
+        "velocity": 90
+      },
+      {
+        "beat": 10.5,
+        "instrumentId": "hihat",
+        "velocity": 90
+      },
+      {
+        "beat": 11.0,
+        "instrumentId": "snare",
+        "velocity": 90
+      },
+      {
+        "beat": 11.0,
+        "instrumentId": "hihat",
+        "velocity": 90
+      },
+      {
+        "beat": 11.5,
+        "instrumentId": "hihat",
+        "velocity": 90
+      },
+      {
+        "beat": 12.0,
+        "instrumentId": "kick",
+        "velocity": 90
+      },
+      {
+        "beat": 12.0,
+        "instrumentId": "hihat",
+        "velocity": 90
+      },
+      {
+        "beat": 12.5,
+        "instrumentId": "hihat",
+        "velocity": 90
+      },
+      {
+        "beat": 13.0,
+        "instrumentId": "snare",
+        "velocity": 90
+      },
+      {
+        "beat": 13.0,
+        "instrumentId": "hihat",
+        "velocity": 90
+      },
+      {
+        "beat": 13.5,
+        "instrumentId": "hihat",
+        "velocity": 90
+      },
+      {
+        "beat": 14.0,
+        "instrumentId": "kick",
+        "velocity": 90
+      },
+      {
+        "beat": 14.0,
+        "instrumentId": "hihat",
+        "velocity": 90
+      },
+      {
+        "beat": 14.5,
+        "instrumentId": "hihat",
+        "velocity": 90
+      },
+      {
+        "beat": 15.0,
+        "instrumentId": "snare",
+        "velocity": 90
+      },
+      {
+        "beat": 15.0,
+        "instrumentId": "hihat",
+        "velocity": 90
+      },
+      {
+        "beat": 15.5,
+        "instrumentId": "hihat",
+        "velocity": 90
+      }
+    ]
+  },
+  "performance": [
+    {
+      "instrumentId": "kick",
+      "timeMs": 20.0
+    },
+    {
+      "instrumentId": "hihat",
+      "timeMs": 20.0
+    },
+    {
+      "instrumentId": "hihat",
+      "timeMs": 395.0
+    },
+    {
+      "instrumentId": "snare",
+      "timeMs": 770.0
+    },
+    {
+      "instrumentId": "hihat",
+      "timeMs": 770.0
+    },
+    {
+      "instrumentId": "hihat",
+      "timeMs": 1145.0
+    },
+    {
+      "instrumentId": "kick",
+      "timeMs": 1520.0
+    },
+    {
+      "instrumentId": "hihat",
+      "timeMs": 1520.0
+    },
+    {
+      "instrumentId": "hihat",
+      "timeMs": 1895.0
+    },
+    {
+      "instrumentId": "snare",
+      "timeMs": 2270.0
+    },
+    {
+      "instrumentId": "hihat",
+      "timeMs": 2270.0
+    },
+    {
+      "instrumentId": "hihat",
+      "timeMs": 2645.0
+    },
+    {
+      "instrumentId": "kick",
+      "timeMs": 3020.0
+    },
+    {
+      "instrumentId": "hihat",
+      "timeMs": 3020.0
+    },
+    {
+      "instrumentId": "hihat",
+      "timeMs": 3395.0
+    },
+    {
+      "instrumentId": "snare",
+      "timeMs": 3770.0
+    },
+    {
+      "instrumentId": "hihat",
+      "timeMs": 3770.0
+    },
+    {
+      "instrumentId": "hihat",
+      "timeMs": 4145.0
+    },
+    {
+      "instrumentId": "kick",
+      "timeMs": 4520.0
+    },
+    {
+      "instrumentId": "hihat",
+      "timeMs": 4520.0
+    },
+    {
+      "instrumentId": "hihat",
+      "timeMs": 4895.0
+    },
+    {
+      "instrumentId": "snare",
+      "timeMs": 5270.0
+    },
+    {
+      "instrumentId": "hihat",
+      "timeMs": 5270.0
+    },
+    {
+      "instrumentId": "hihat",
+      "timeMs": 5645.0
+    },
+    {
+      "instrumentId": "kick",
+      "timeMs": 6020.0
+    },
+    {
+      "instrumentId": "hihat",
+      "timeMs": 6020.0
+    },
+    {
+      "instrumentId": "hihat",
+      "timeMs": 6395.0
+    },
+    {
+      "instrumentId": "snare",
+      "timeMs": 6770.0
+    },
+    {
+      "instrumentId": "hihat",
+      "timeMs": 6770.0
+    },
+    {
+      "instrumentId": "hihat",
+      "timeMs": 7145.0
+    },
+    {
+      "instrumentId": "kick",
+      "timeMs": 7520.0
+    },
+    {
+      "instrumentId": "hihat",
+      "timeMs": 7520.0
+    },
+    {
+      "instrumentId": "hihat",
+      "timeMs": 7895.0
+    },
+    {
+      "instrumentId": "snare",
+      "timeMs": 8270.0
+    },
+    {
+      "instrumentId": "hihat",
+      "timeMs": 8270.0
+    },
+    {
+      "instrumentId": "hihat",
+      "timeMs": 8645.0
+    },
+    {
+      "instrumentId": "kick",
+      "timeMs": 9020.0
+    },
+    {
+      "instrumentId": "hihat",
+      "timeMs": 9020.0
+    },
+    {
+      "instrumentId": "hihat",
+      "timeMs": 9395.0
+    },
+    {
+      "instrumentId": "snare",
+      "timeMs": 9770.0
+    },
+    {
+      "instrumentId": "hihat",
+      "timeMs": 9770.0
+    },
+    {
+      "instrumentId": "hihat",
+      "timeMs": 10145.0
+    },
+    {
+      "instrumentId": "kick",
+      "timeMs": 10520.0
+    },
+    {
+      "instrumentId": "hihat",
+      "timeMs": 10520.0
+    },
+    {
+      "instrumentId": "hihat",
+      "timeMs": 10895.0
+    },
+    {
+      "instrumentId": "snare",
+      "timeMs": 11270.0
+    },
+    {
+      "instrumentId": "hihat",
+      "timeMs": 11270.0
+    },
+    {
+      "instrumentId": "kick",
+      "timeMs": 11900
+    }
+  ],
+  "options": {
+    "hitWindowMs": 100
+  }
+}
