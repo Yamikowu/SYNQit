@@ -44,11 +44,11 @@ function valid(s, value) {
     && (s.multipleOf === undefined || Math.abs(value / s.multipleOf - Math.round(value / s.multipleOf)) < 1e-9);
   throw new Error(`Unsupported type: ${s.type}`);
 }
-const source = read('examples/song-excerpt.json');
 const request = read('examples/practice-request.json');
 const order = { kick: 0, snare: 1, hihat: 2 };
 // Reference assertions for fixtures, not exported as application validation logic.
-function semanticCodes(candidate) {
+function semanticCodes(candidate, requestOverride = request) {
+  const request = requestOverride;
   if (!valid(schema.$defs.PlannerCandidate, candidate)) return ['SCHEMA_INVALID'];
   const codes = new Set();
   const { pattern } = candidate;
@@ -60,14 +60,20 @@ function semanticCodes(candidate) {
     if (previous && (previous.beat > event.beat || (previous.beat === event.beat && order[previous.instrumentId] > order[event.instrumentId]))) codes.add('EVENTS_NOT_SORTED');
     const key = `${event.beat}:${event.instrumentId}`;
     if (seen.has(key)) codes.add('DUPLICATE_EVENT');
+    if (!request.allowedInstruments.includes(event.instrumentId)) codes.add('INSTRUMENT_NOT_ALLOWED');
     seen.add(key);
     if (request.difficulty === 'beginner' && !Number.isInteger(event.beat / .5)) codes.add('OFF_DIFFICULTY_GRID');
     const instruments = atBeat.get(event.beat) ?? new Set();
     instruments.add(event.instrumentId); atBeat.set(event.beat, instruments);
   });
   if ([...atBeat.values()].some((s) => s.size > (request.difficulty === 'beginner' ? 2 : 3))) codes.add('TOO_MANY_SIMULTANEOUS');
-  for (const beat of [0, 4, 8, 12]) {
-    if (source.pattern.events.some((e) => e.beat === beat && e.instrumentId === 'kick') && !seen.has(`${beat}:kick`)) codes.add('MISSING_REQUIRED_BEAT');
+  for (const base of [0, 4, 8, 12]) {
+    const focusOk = request.focus === 'steady_backbeat'
+      ? [base + 1, base + 3].every((beat) => seen.has(`${beat}:snare`))
+      : request.focus === 'kick_coordination'
+        ? [base, base + 2].every((beat) => seen.has(`${beat}:kick`))
+        : pattern.events.some((e) => e.instrumentId === 'hihat' && e.beat >= base && e.beat < base + 4 && e.beat % 1 === .5);
+    if (!focusOk) codes.add('FOCUS_REQUIREMENT_MISSING');
   }
   return [...codes];
 }
@@ -75,13 +81,22 @@ const manifest = read('examples/manifest.json');
 for (const entry of manifest) {
   const value = read(`examples/${entry.file}`);
   assert.equal(valid(schema.$defs[entry.definition], value), entry.schemaValid, entry.file);
-  if (entry.expectedValidationCode) assert(semanticCodes(value).includes(entry.expectedValidationCode), entry.file);
+  if (entry.expectedValidationCode) assert(semanticCodes(value, entry.requestFile ? read(`examples/${entry.requestFile}`) : request).includes(entry.expectedValidationCode), entry.file);
+  if (entry.expectedRequestError) {
+    const required = { steady_backbeat: 'snare', offbeat_hihat: 'hihat', kick_coordination: 'kick' };
+    assert(!value.allowedInstruments.includes(required[value.focus]), entry.file);
+  }
 }
 assert.deepEqual(semanticCodes(read('examples/planner-candidate.json')), []);
 const response = read('examples/generation-success.json');
 assert.deepEqual(response.pattern, read('examples/planner-candidate.json').pattern);
-for (const key of ['songId', 'sourceVersion', 'difficulty', 'clientRequestId']) assert.equal(response[key], request[key]);
-assert.equal(source.songId, request.songId); assert.equal(source.sourceVersion, request.sourceVersion);
+assert.deepEqual(response.request, request);
+assert.equal(response.clientRequestId, request.clientRequestId);
+const options = read('examples/options-response.json');
+for (const [key, definition] of [['styles', 'Style'], ['difficulties', 'Difficulty'], ['focuses', 'Focus']]) {
+  assert.deepEqual(options[key].map((option) => option.id).sort(), [...schema.$defs[definition].enum].sort());
+}
+assert(!valid(schema.$defs.PracticeRequest, { ...request, songId: 'old-song' }));
 // Exercise boundaries and extra-field rejection independently of the fixtures.
 for (const bpm of [39, 201, 80.5]) assert(!valid(schema.$defs.PracticeRequest, { ...request, targetBpm: bpm }));
 for (const bpm of [40, 200]) assert(valid(schema.$defs.PracticeRequest, { ...request, targetBpm: bpm }));
@@ -112,4 +127,4 @@ assert.equal(expected.missCount, expected.expectedCount - matches.length);
 assert.equal(expected.extraCount, expected.performedCount - matches.length);
 assert.equal(expected.accuracy, matches.length / expected.expectedCount);
 assert.equal(expected.meanAbsoluteOffsetMs, matches.length ? matches.reduce((sum, p) => sum + Math.abs(p.offsetMs), 0) / matches.length : null);
-console.log(`Contract v1: ${Object.keys(schema.$defs).length} definitions, ${manifest.length} fixtures, boundaries, semantic expectations and score fixture passed.`);
+console.log(`Contract v2: ${Object.keys(schema.$defs).length} definitions, ${manifest.length} fixtures, boundaries, semantic expectations and score fixture passed.`);

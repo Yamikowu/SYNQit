@@ -1,19 +1,24 @@
 # SYNQit
 
+> 必讀：[共同技術規則](docs/team/TECH_RULES.md)。A 使用 TypeScript；B/C/D 使用 Python 3.12。各組遵守共同契約，不自行切換語言或另建執行環境。
+
+
 可編輯 Pad Layout、綁定 MIDI／鍵盤、播放 Sample 與輸出 MIDI 的 React + TypeScript 原型。現有程式與部分文件仍使用 MiDiD 名稱。
 
-本次期中目標：選擇歌曲片段，由 AI 生成簡化鼓譜，再播放與跟練。目前已完成共用 Contract v1 與工作區規格；AI API、Planner、Verifier、Practice 與 MCP 尚未實作。
+你負責 B／Server；A、C、D 依角色任務書各自開分支。前兩天交付獨立模組，後三天一起整合測試。
+
+本次期中目標：指定 Rock／Funk／Hip-hop、程度、BPM、練習重點與可用鼓聲，由 AI 直接生成四小節練習鼓譜，再播放與跟練。目前已完成共用 Contract v2、Python 後端介面骨架與工作區規格；AI API、Planner、Verifier、Practice 與 MCP 尚未實作。
 
 ## 新組員從這裡開始
 
-1. 先讀 [團隊分工與一週範圍](docs/team/README.md)。
-2. 再讀 [Contract v1](contracts/README.md)，確認 API、資料格式與範例。
+1. 先讀 [五天計畫：兩天開發＋三天整合](docs/team/README.md)。
+2. 再讀 [Contract v2](contracts/README.md)，確認 API、資料格式與範例。
 3. 打開自己工作區的 README，依責任與驗收標準開發。
 
 | 角色 | 工作入口 | 主要修改位置 |
 | --- | --- | --- |
 | A：UI／Practice | [工作說明](src/practice/README.md) | src/practice/、前端入口 |
-| B：Server／歌曲資料／評分 | [工作說明](server/README.md) | server/api/、data/、scoring/ |
+| B：Server／曲風與練習設定／評分 | [工作說明](server/README.md) | server/api/、data/、scoring/ |
 | C：Planner／LLM | [工作說明](server/planner/README.md) | server/planner/ |
 | D：Verifier／評估 | [工作說明](server/verifier/README.md)、[評估紀錄](evaluation/README.md) | server/verifier/、evaluation/ |
 
@@ -43,3 +48,5 @@ npm run build
 - [現有程式架構](docs/development/architecture.md)：修改既有模組前閱讀。
 - [產品長期規劃](docs/product/README.md)：背景參考，不是本週工作清單。
 - [學校報告入口](docs/school/README.md)：原始需求與 MCP 改造藍圖。
+
+Python 環境與後端檢查方式見 [Server README](server/README.md)。前端 Node/npm 與後端 Python 各自管理依賴，透過 HTTP/JSON 串接。

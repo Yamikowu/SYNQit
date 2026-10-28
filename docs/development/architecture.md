@@ -1,6 +1,6 @@
 # MiDiD 目前實作架構
 
-> 協作結構補充：目前已加入 [四人工作區與責任規格](../team/README.md)，以及 contracts、server、evaluation、src/practice 目錄。contracts 已提供 Schema、型別、範例與檢查命令，其餘工作區仍為 README 骨架；沒有新增執行中的後端、AI、Practice 或 MCP；下文描述既有實作。
+> 協作結構補充：目前已加入 [四人工作區與責任規格](../team/README.md)，以及 contracts、server、evaluation、src/practice 目錄。contracts 已提供 Schema、型別、範例與檢查命令，server 已補 Python 介面骨架、契約檢查與測試；尚無執行中的 HTTP 服務、AI、Practice 或 MCP；下文描述既有實作。
 
 > 截至 2026-10-03 的程式現況。這頁說明**已實作**的 Build → Bind → Play 與 Phase 2.5 網頁 MIDI Out；Logic Pro 實機路由仍待驗收。Practice、MCP 等仍屬[路線圖](../product/mvp-and-roadmap.md)。
 
@@ -72,3 +72,7 @@ MIDI Controller 提供的是**輸入訊號**；網頁 Sample 由 Web Audio 播�
 `npm test` 覆蓋 Phase 0 MIDI 解析、Phase 1 Layout 幾何／驗證、Phase 2 Mapping／播放器，以及 Phase 2.5 Profile 遷移與 MIDI 輸出協調；`npm run build` 檢查 TypeScript 與 Vite 建置。瀏覽器操作與尚待補記的實機條件列於 [Phase 2 測試紀錄](../archive/phases/phase-2-test-record.md)及[Phase 2.5 測試紀錄](../archive/phases/phase-2-5-test-record.md)。Logic Pro 虛擬 MIDI 路由和輸入到出聲延遲尚未實機驗收。
 
 目前 Play 的事件協調仍在 React 元件 `Phase2.tsx`；純 Mapping 核心、音檔儲存、播放器與 MIDI 輸出協調已拆開。後續若加入 Practice 或 MCP，應使用相同的 Trigger ID 與核心資料，不從畫面位置或固定 Note 36–51 推導行為。
+
+## 本輪開發方向
+
+本輪規格已改為 [Contract v2](../../contracts/README.md) 的曲風節奏生成；不依賴來源歌曲或 MIDI 匯入。此頁上方仍描述既有 Layout/Bind/Play 實作，新增 Practice/LLM/API 的完成狀態由各角色工作區驗收。

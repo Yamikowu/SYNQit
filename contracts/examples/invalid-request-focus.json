@@ -1,0 +1,12 @@
+{
+  "version": 2,
+  "clientRequestId": "client-demo-001",
+  "style": "rock",
+  "difficulty": "beginner",
+  "targetBpm": 80,
+  "focus": "steady_backbeat",
+  "allowedInstruments": [
+    "kick",
+    "hihat"
+  ]
+}

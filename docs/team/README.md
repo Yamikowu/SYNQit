@@ -1,66 +1,85 @@
-# 四人協作與期中交付
+# 五天協作計畫：兩天各自完成，三天整合測試
 
-[文件導覽](../README.md) · [Contract v1](../../contracts/README.md)
+[共同技術規則](TECH_RULES.md) · [整合驗收清單](INTEGRATION.md) · [Contract v2](../../contracts/README.md) · [文件總覽](../README.md)
 
-本頁是工作分工、範圍與 Git 規則的共同依據；資料與驗證規則以 Contract 為準。
+## 人員與交付目標
 
+**專案負責人是 B / Server。** A、C、D 在各自分支開發，前兩天交付可獨立執行、可測試的完整模組；Day 3–5 由 B 協調整合，原負責人持續修自己的模組。不是把四份未測試程式在最後交給 B 重寫。
 
-## 目前狀態
+共同主線：選曲風/難度/BPM/focus/可用鼓聲 → 真實 LLM 直接生成四小節練習鼓譜 → 程式驗證 → UI 顯示、播放，使用者以鍵盤跟練。固定四小節 4/4、kick/snare/hihat。JSON、難度及時序規則以 contracts 為唯一依據。
 
-目前已建立協作目錄、工作規格，以及 Contract v1 的 Schema、TypeScript 型別、API/規則與人工範例；未實作 AI API、Planner、Verifier、Practice 或 MCP。現有 React + Vite 的 Layout、Bind、Play、Phase 0 保持原位置與啟動方式。`npm run dev` 仍只啟動前端，`npm test`、`npm run build` 仍驗證既有程式。
+## 優先順序與「完整」定義
 
-## 共同目標與範圍
+- **P0 必交**：曲風/難度/BPM/focus/可用鼓聲輸入、真實生成、有效/無效結果顯示、節奏格與音效播放、鍵盤跟練、可停止/重播、Verifier 確定性檢查、原始模型證據與至少兩個真實失敗分析、MCP/多代理設計、英文展示。
+- **P1 有餘裕再接**：Python 評分 API、UI 演奏結果、MIDI 實體設備驗收。評分介面已定義，可各自準備，但不能阻擋 P0。
+- **不在本輪**：任意歌名扒譜、音訊/YouTube 匯入、完整 MIDI 匯入、多樂器、落下式動畫、帳號/雲端同步、完整 MCP transport、AI 自選工具、多代理自動修正循環。
 
-選擇一首預先整理的四小節鼓組片段，輸入難度與目標 BPM，真實呼叫 LLM 產生練習譜，顯示、播放並基本跟練。固定 4/4、Kick / Snare / Hi-Hat；先不做任意歌名扒譜、音訊轉譜、完整 MIDI 匯入、多樂器或自動修正循環。
+「自己的部分完成」指：能用共用 fixture 獨立執行、有實際實作與測試、有接入真實依賴的入口、沒有把 P0 留成 NotImplementedError、提供可照做的操作與交接紀錄。只有畫面圖、Prompt 文字、假成功或 README 不能算完成。
 
-期中交付：可操作的 System 1、至少兩個真實 AI 失敗案例與 Verification Log、MCP 與多代理改造藍圖、英文 8 分鐘簡報及問答準備。完整 MCP 與 Verifier Agent 留待後續。
+## 唯一任務入口
 
-## 分工與目錄
+| 人員 | 詳細操作手冊（可直接交 AI） | 程式所有權 | 分支 |
+| --- | --- | --- | --- |
+| A / UI | [A 任務書](../development/a-ui/README.md) | src/practice/、必要前端入口 | codex/practice-ui |
+| **B / 你** | [B 任務書](../development/b-server/README.md) | server/api/、data/、scoring/、後端入口與共用配置 | codex/server-data |
+| C / Planner | [C 任務書](../development/c-planner/README.md) | server/planner/ | codex/planner |
+| D / Verifier | [D 任務書](../development/d-verifier/README.md) | server/verifier/、evaluation/、失敗分析 | codex/verifier |
 
-| 成員 | 責任 | 主要目錄 |
-| --- | --- | --- |
-| A / UI | 輸入、節奏格、播放排程、跟練與結果顯示 | [src/practice](../../src/practice/README.md) |
-| B / Server | 歌曲資料、API、流程串接、評分與 MCP 工具規劃 | [server](../../server/README.md) |
-| C / Planner | 模型串接、Prompt、結構化生成、品質調整 | [server/planner](../../server/planner/README.md) |
-| D / Verifier | 驗證規則、測試、實測失敗紀錄與架構設計 | [server/verifier](../../server/verifier/README.md)、[evaluation](../../evaluation/README.md) |
+各角色詳細任務只在上表的文件更新；工作區 README 是模組索引與執行狀態。不要另造不一致的期限或資料契約。
 
-共用契約見 [contracts](../../contracts/README.md)。B 維護、四人共同確認。每人負責自己模組的測試與串接，不能全部留給 A 或 B。
+## 開工前（B 協調，第一小時完成）
 
-## 執行流程
+1. 把這份文件、Contract 和 Python 骨架提交並推到共同 main，告知起始 commit；所有人從同一版本開分支。不得假設別人能取得你未推送的修改。
+2. A 確認 npm 環境，B/C/D 各自在自己的 clone 建 Python 3.12 .venv（不共用電腦上的虛擬環境）。
+3. B 與 C 確認可用 LLM 供應商、模型、金鑰取得方式、費用上限及 timeout。沒有金鑰仍可寫解析/測試，但不能把 fixture 說成真實生成。
+4. 先使用 contracts/examples/options-response.json 作選項、practice-request.json 作共同請求；三曲風/兩程度/三 focus 與規則依 Contract v2。移除舊來源資料與參數，兩天內不任意變更契約。
+5. B 宣告本機後端目標 127.0.0.1:8000，A 以 Vite /api proxy 對接；前端網址以 Vite 終端為準。實際啟動入口完成前，不把這個目標當成現成服務。
 
-```mermaid
-flowchart LR
-  UI[UI] --> API[Server API]
-  DATA[歌曲資料] --> API
-  API --> PLAN[Planner / LLM]
-  PLAN --> CHECK[Verifier 規則檢查]
-  CHECK --> API
-  API --> RESULT[UI 顯示結果或錯誤]
-  RESULT --> PLAY[瀏覽器播放與跟練]
-  PLAY --> SCORE[評分工具]
+## 五天安排
+
+| 日期 | A | B（你） | C | D |
+| --- | --- | --- | --- | --- |
+| Day 1 | fixture 生成結果、節奏格與播放 | 選項載入、HTTP 基本入口、依賴協調 | 真實模型第一次生成、解析與紀錄 | Schema/語意驗證、fixture 測試；立即與 C 合作測模型 |
+| Day 2 | UI 全流程可用 fixture 操作；完成真實 API adapter | 路由/錯誤/請求相容性與模組接線；P0 endpoint 可測 | 完整 async 生成函式、CLI、錯誤與測試 | 全規則驗證器、CLI、無修改輸入測試、評估紀錄初稿 |
+| Day 3 | 接真實 API、修畫面和時間問題 | 協調合併、串 LLM + Verifier，完成第一條真實流程 | 修真實接線與生成問題 | 跑整合測試、追查差異、累積真實失敗 |
+| Day 4 | 驗收播放/停止/鍵盤；P0 穩定才接評分 | 真實錯誤情境與 P1 取捨；整理 MCP 藍圖 | 依測試改善 Prompt，保留原版證據 | 至少兩個真實失敗分析、驗證結果與簡報素材 |
+| Day 5 | 操作彩排、備援錄影 | 功能凍結、整體啟動檢查與架構問答 | 生成流程說明與模型問題問答 | 失敗診斷說明、結果檢查；全員英文 8 分鐘彩排 |
+
+Day 2 結束必須提交 PR 與交接；Day 3 中段須串通一次真實 UI → Python → LLM → Verifier → UI。若落後，先砍 P1 與視覺裝飾，不取消真實模型證據與失敗分析。Day 5 不再加功能。
+
+## 不互相等待的方式
+
+- A：本機 fixture adapter 和 HTTP adapter 使用同一個介面；fixture 模式明顯標示，正式展示切回真實 API。
+- B：路由測試可注入 fake Planner/Verifier，不在正式路由默默用 fixture 掩蓋未實作模組。
+- C：直接用請求檔呼叫自己的 async 函式，不等 HTTP/UI。
+- D：直接用有效/無效候選做驗證，不等 Planner；真實失敗測試可直接接 C 的函式，不等完整 UI。
+- 真實模型失敗證據要保存「驗證前」候選；不為展示而繞過正式 UI 的驗證。
+
+## Git 與衝突邊界
+
+各自 clone/分支。每天至少一次同步 main；只合併自己能說明與測過的小 PR。工作未提交或未備份時，不直接切分支或合併。
+
+A 管理 App.tsx、Phase2.tsx、前端全域樣式、package.json/lock、vite.config.ts、tsconfig.json。B 管理 Python requirements、mypy.ini、共用 contracts 與後端入口。C/D 的測試放自己模組 tests/，不全擠進 server/tests/test_contracts.py；B 管共享整合測試。跨組修改先交需求給負責人，不自行重寫別人的程式。
+
+```sh
+# 在乾淨的個人分支同步
+ git fetch origin
+ git merge origin/main
+
+# 提交時明確選自己修改的檔案
+ git add <自己的檔案>
+ git commit -m "描述可驗收的成果"
+ git push -u origin <自己的分支>
 ```
 
-期中失敗先顯示錯誤並允許手動重新生成；不把基本規則檢查稱作已完成的 Verifier Agent。未來由 Server 協調 Planner 修正與再次驗證，設定重試上限。
+禁止金鑰/.env/.venv/錄製個資入版控，不任意 force push。契約修改須 B 協調四人，先合併契約再改各模組。
 
-## Git 邊界
+## 交接格式（每人 Day 2 必交，Day 3–5 持續更新）
 
-- 各自 clone，從共同可建置的 main 開 `codex/practice-ui`、`codex/server-data`、`codex/planner`、`codex/verifier`。
-- A 統一修改 `src/App.tsx`、`src/phase2/Phase2.tsx` 與前端全域樣式；其他人透過介面交付，不直接修改這些入口。
-- B 維護後端啟動入口；C、D 各自交付模組供 B 匯入。
-- 根目錄 package.json、package-lock.json、vite.config.ts、tsconfig.json 由 A 統一修改；B 提出後端需求。不要各自安裝後同時提交 lockfile。
-- contracts 變更先共同確認並合併，再修改依賴模組。不要建立四份不同資料格式。
-- 小 PR、每天同步 main；合併前執行相關測試。前端及共用邏輯變更執行 `npm test`、`npm run build`，後端加入後補自己的檢查。README 不代表功能已完成。
-- 不提交 API 金鑰、個人環境檔、node_modules、dist 或含敏感資訊的模型紀錄。不對共同分支任意 force push。
+使用 [交接模板](HANDOFF_TEMPLATE.md)，填入自己角色的 HANDOFF.md。PR 附：功能清單、改動檔案、啟動/測試命令與真實結果、fixture/真實模式切換、輸入輸出、環境變數名稱、未完成/阻塞、示範步驟。不要包含秘密值。
 
-## 一週里程碑
+若缺金鑰/依賴/共用介面，立即回報具體缺項與負責人，同時完成不依賴它的工作；不停止在「等 B 整合」。
 
-1. Day 1：確認範圍、模型帳號與費用上限、確認現有 Contract v1 與人工範例、準備正式來源資料。
-2. Day 2：四人用共用範例平行開發；Planner 完成第一次真實模型呼叫。
-3. Day 3：第一次串通來源 → LLM → 檢查 → UI → 播放；尚未串通就縮小範圍。
-4. Day 4：跟練、基本評分、邊界測試與原始模型紀錄。
-5. Day 5：凍結功能、完成兩筆失敗分析與 System 2 藍圖。
-6. Day 6–7：英文簡報、備援錄影、計時彩排與必要修正。
+## 報告
 
-## 報告分工
-
-A：問題與 KPI（1.5 分鐘）；C 主講、A 操作：System 1（2.5 分鐘）；D：失敗分析（2 分鐘）；B：MCP 與多代理藍圖（2 分鐘）。每人負責自己部分的素材、說明與問答。
+A：問題與 KPI（1.5 分鐘）；C 主講、A 操作：System 1（2.5 分鐘）；D：兩個失敗案例（2 分鐘）；B：MCP/多代理藍圖（2 分鐘）。全員準備 3 分鐘問答。React 介面沿用是本次團隊方向，老師另建議 Python UI，B 應確認接受度；不得為此擅自重寫 A 的介面。

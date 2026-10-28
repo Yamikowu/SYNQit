@@ -1,36 +1,50 @@
-# SYNQit Contract v1
+# SYNQit Contract v2：曲風節奏練習
 
-狀態：可供四組參考與平行開發的資料契約；不代表後端、生成器、驗證器或評分器已實作。B 維護，四人共同確認。JSON Schema 是跨語言 wire format 的來源，TypeScript 是前端/Node 開發參考；後端仍可選 Python。
+A 維持 TypeScript；B/C/D 使用 Python 3.12。這裡提供共享格式、人工範例與介面骨架，HTTP/LLM/音樂語意驗證尚未實作。[技術規則](../docs/team/TECH_RULES.md) · [五天分工](../docs/team/README.md)
 
-## 從哪裡開始
+## 共同產品流程
 
-- [schema.json](schema.json)：JSON Schema draft 2020-12；使用 `$defs` 中指定定義驗證，不是直接驗證整份容器。外部工具可引用 `schema.json#/$defs/PracticeRequest`。
-- [index.ts](index.ts)：所有資料型別與三個內部函式介面。型別不取代執行期驗證，未知模型輸出一律從 unknown 開始。
-- [API.md](API.md)：HTTP、錯誤、組員交接與執行流程。
-- [RULES.md](RULES.md)：難度、時序、Verifier 與評分規則。
-- [examples](examples/README.md)：來源、有效/無效候選、API 與評分範例。
+使用者指定曲風、程度、BPM、練習重點與可用鼓聲 → Planner 直接生成符合限制的四小節鼓譜 → Verifier → UI 播放/鍵盤跟練。無歌曲來源、MIDI 匯入或原曲簡化步驟，不先生成複雜版本再轉換。
 
-## 各組使用方式
+第一版曲風 rock / funk / hiphop，程度 beginner / standard，重點 steady_backbeat / offbeat_hihat / kick_coordination。v2 為直拍量化，尚無 swing/microtiming，不能宣稱還原所有曲風特徵。
 
-| 分工 | 使用內容 | 交付 |
+## 必讀與檔案
+
+- [schema.json](schema.json)：跨組 JSON 來源；用 `$defs` 指定定義，例如 `#/$defs/PracticeRequest`，不要只驗最外層容器。
+- [index.ts](index.ts)：A 的 HTTP 型別。
+- [models.py](models.py)：B/C/D 的 TypedDict 與三個 Protocol；未知候選是 object。
+- [validation.py](validation.py)：正式 JSON Schema 形狀檢查；不是完整音樂 Verifier。
+- [API.md](API.md)：HTTP、錯誤與 Python 交接。
+- [RULES.md](RULES.md)：難度、練習重點、時間與評分規則。
+- [examples](examples/README.md)：生成選項、請求、候選、成功/失敗與評分資料。
+
+## 各組開發起點
+
+| 組別 | 先使用的資料 | 交付 |
 | --- | --- | --- |
-| A / UI | PracticeRequest、GenerationResponse、PracticePattern、PerformanceEvent、ScoreResult | 需求介面、播放/跟練與結果顯示 |
-| B / Server | SongExcerpt、SongListResponse、API 格式與三個函式 | 來源資料、API 串接、評分 |
-| C / Planner | SongExcerpt、PracticeRequest、PlannerCandidate、GenerationMetadata | generatePractice |
-| D / Verifier | 未知 candidate、ValidationResult、規則與無效範例 | validatePractice、實測與失敗紀錄 |
+| A | options-response、generation-success/failure | 選項表單、節奏格、播放與跟練，HTTP adapter |
+| B | OptionsResponse、PracticeRequest、API | 選項清單、請求驗證、生成流程、P1 評分 |
+| C | practice-request、PlannerCandidate | async generate_practice(request) |
+| D | request + 候選、無效 fixtures、RULES | validate_practice(request, candidate)、評估 |
 
-TypeScript 可用 `import type { PracticePattern } from '../../contracts/index'`（依檔案位置調整）；不得將 API 金鑰或模型 SDK 引入前端。JSON Schema 不依賴 TypeScript。
+A 以 import type 引用 index.ts，Python 從 contracts.models 引用；HTTP key 保持 camelCase。型別不會自動驗證輸入。
 
-## 定案的 v1 範圍
+## 版本與舊版遷移
 
-四小節 4/4、40–200 整數 BPM、kick/snare/hihat；difficulty 為 beginner 或 standard。beat 是從 0 起算的四分音符，不是秒或小節內位置。生成無效時回傳錯誤、由 UI 手動重試，沒有自動 Planner/Verifier 循環。先不接受任意自然語言需求欄位，避免驗證器無法明確判定；說明可由 UI 依選項呈現。
+這是破壞性改版，HTTP PracticeRequest、OptionsResponse、GenerationSuccess、ApiFailure、ScoreRequest、ScoreSuccess 的 version=2。既有 PracticePattern 與 ScoreResult 的資料結構不變，內層 version 仍為 1；不要全域把所有 version 改成 2。
 
-這些為團隊開工預設，不是學校指定的難度標準。改規則需四人確認並同步範例/測試；不相容資料變更需升 version 或提供遷移。來源資料的 sourceVersion 與契約 version 分開。
+v1 的 SongExcerpt、SongSummary、SongListResponse、songId/sourceVersion、GET /api/songs、來源保留 Kick 規則已移除。後端函式移除 source 參數。所有組員須從包含 v2 的同一個 main commit 開始，不保留靜默 v1 fallback。generation-success 會回傳完整 request，作為條件回顯與對帳。
 
-## 檢查
+## 檢查與更新
 
 ```sh
+# A / 前端與共用 fixture 參考檢查
 npm run contracts:check
+
+# 已啟用 Python 3.12 .venv
+python scripts/generate-contract-types.py --check
+python -m unittest discover -s server/tests -t . -v
+python -m mypy
 ```
 
-檢查 Contract TypeScript、目前 Schema 使用的關鍵字、全部範例預期、代表性語意規則及評分範例。檢查器是本契約的無依賴測試工具，不是完整 JSON Schema 引擎，也不是正式 Verifier；B/D 應在實際服務選用支援 draft 2020-12 的驗證器並實作語意規則。既有 build/test 不代表後端已通過檢查。
+修改 schema 後先 `python scripts/generate-contract-types.py` 產生 Python/TS 型別，再同步 API、規則、範例和測試。scripts/check-contracts.mjs 只是無依賴的 fixture 參考檢查器，不是完整 Schema 引擎或正式 Verifier；server 的三個業務函式仍待各組實作。

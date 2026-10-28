@@ -1,11 +1,21 @@
 {
-  "version": 1,
+  "version": 2,
   "ok": true,
   "requestId": "server-demo-001",
   "clientRequestId": "client-demo-001",
-  "songId": "demo-original-01",
-  "sourceVersion": "1",
-  "difficulty": "beginner",
+  "request": {
+    "version": 2,
+    "clientRequestId": "client-demo-001",
+    "style": "rock",
+    "difficulty": "beginner",
+    "targetBpm": 80,
+    "focus": "steady_backbeat",
+    "allowedInstruments": [
+      "kick",
+      "snare",
+      "hihat"
+    ]
+  },
   "pattern": {
     "version": 1,
     "bpm": 80,
@@ -257,11 +267,11 @@
       }
     ]
   },
-  "explanation": "保留每小節第一拍 Kick，使用八分音符格線與最多兩種同時鼓聲。人工範例，非模型輸出。",
+  "explanation": "Rock 入門開發範例：每小節第 2、4 拍 Snare、八分音符 Hi-Hat，80 BPM。人工資料，非真實 AI 生成。",
   "generation": {
     "provider": "fixture",
     "model": "not-a-live-model",
-    "promptVersion": "fixture-v1"
+    "promptVersion": "genre-fixture-v2"
   },
   "validation": {
     "passed": true,

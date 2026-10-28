@@ -1,7 +1,9 @@
-# B：來源歌曲片段
+# B：曲風與練習選項設定
 
-準備一份可使用、能解釋來源的四小節 4/4 鼓譜，統一轉成 contracts 格式，包含 songId、名稱、來源/使用依據、BPM 與事件。可優先使用自創或有適當授權的素材。
+[完整 B 任務書](../../docs/development/b-server/README.md) · [OptionsResponse](../../contracts/examples/options-response.json)
 
-人工核對拍點、樂器與片段長度。輸入給 LLM 的來源須和 UI/Verifier 使用的版本一致。先不做任意歌名查詢、音訊扒譜或通用 MIDI 匯入。測試用有效/無效資料由 D 放 evaluation/fixtures，避免混入歌曲清單。
+本資料夾改放 style/difficulty/focus 選項、label/description、必要樂器與 Prompt 可用的風格參考。不是歌曲資料庫，不讀 MIDI，不需要 SongExcerpt。
 
-驗收：能列出片段、依 songId 讀取、來源通過基本格式檢查，四人使用同一版本。
+B 提供 GET /api/practice-options。固定三曲風 rock/funk/hiphop、兩難度、三 focus；ID 與 Schema enums 一致，不重複漏項。先驗請求形狀與 focus/allowedInstruments 相容，無效組合回 400，不呼叫模型。
+
+JSON 範例可作為初始設定，實際端點與載入邏輯尚未實作。所有組員共用 contracts/RULES.md，不在設定中另造相反的難度規則。

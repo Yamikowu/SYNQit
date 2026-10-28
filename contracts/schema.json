@@ -1,7 +1,38 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "SYNQit Contract v1",
+  "title": "SYNQit Contract v2 — Style-Based Practice",
   "$defs": {
+    "Style": {
+      "type": "string",
+      "enum": [
+        "rock",
+        "funk",
+        "hiphop"
+      ]
+    },
+    "Difficulty": {
+      "type": "string",
+      "enum": [
+        "beginner",
+        "standard"
+      ]
+    },
+    "Focus": {
+      "type": "string",
+      "enum": [
+        "steady_backbeat",
+        "offbeat_hihat",
+        "kick_coordination"
+      ]
+    },
+    "InstrumentId": {
+      "type": "string",
+      "enum": [
+        "kick",
+        "snare",
+        "hihat"
+      ]
+    },
     "PatternEvent": {
       "type": "object",
       "additionalProperties": false,
@@ -70,131 +101,50 @@
         "events"
       ]
     },
-    "SongExcerpt": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "version": {
-          "const": 1
-        },
-        "songId": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 128
-        },
-        "sourceVersion": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 128
-        },
-        "title": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 200
-        },
-        "attribution": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 2000
-        },
-        "pattern": {
-          "$ref": "#/$defs/PracticePattern"
-        }
-      },
-      "required": [
-        "version",
-        "songId",
-        "sourceVersion",
-        "title",
-        "attribution",
-        "pattern"
-      ]
-    },
-    "SongSummary": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "songId": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 128
-        },
-        "sourceVersion": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 128
-        },
-        "title": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 200
-        },
-        "bpm": {
-          "type": "integer",
-          "minimum": 40,
-          "maximum": 200
-        },
-        "bars": {
-          "const": 4
-        },
-        "timeSignature": {
-          "const": [
-            4,
-            4
-          ]
-        }
-      },
-      "required": [
-        "songId",
-        "sourceVersion",
-        "title",
-        "bpm",
-        "bars",
-        "timeSignature"
-      ]
-    },
     "PracticeRequest": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
         "version": {
-          "const": 1
+          "const": 2
         },
         "clientRequestId": {
           "type": "string",
           "minLength": 1,
           "maxLength": 128
         },
-        "songId": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 128
-        },
-        "sourceVersion": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 128
+        "style": {
+          "$ref": "#/$defs/Style"
         },
         "difficulty": {
-          "type": "string",
-          "enum": [
-            "beginner",
-            "standard"
-          ]
+          "$ref": "#/$defs/Difficulty"
         },
         "targetBpm": {
           "type": "integer",
           "minimum": 40,
           "maximum": 200
+        },
+        "focus": {
+          "$ref": "#/$defs/Focus"
+        },
+        "allowedInstruments": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/InstrumentId"
+          },
+          "minItems": 1,
+          "maxItems": 3,
+          "uniqueItems": true
         }
       },
       "required": [
         "version",
         "clientRequestId",
-        "songId",
-        "sourceVersion",
+        "style",
         "difficulty",
-        "targetBpm"
+        "targetBpm",
+        "focus",
+        "allowedInstruments"
       ]
     },
     "PlannerCandidate": {
@@ -254,7 +204,8 @@
             "DUPLICATE_EVENT",
             "OFF_DIFFICULTY_GRID",
             "TOO_MANY_SIMULTANEOUS",
-            "MISSING_REQUIRED_BEAT"
+            "INSTRUMENT_NOT_ALLOWED",
+            "FOCUS_REQUIREMENT_MISSING"
           ]
         },
         "path": {
@@ -322,7 +273,7 @@
       "additionalProperties": false,
       "properties": {
         "version": {
-          "const": 1
+          "const": 2
         },
         "ok": {
           "const": true
@@ -336,23 +287,6 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 128
-        },
-        "songId": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 128
-        },
-        "sourceVersion": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 128
-        },
-        "difficulty": {
-          "type": "string",
-          "enum": [
-            "beginner",
-            "standard"
-          ]
         },
         "pattern": {
           "$ref": "#/$defs/PracticePattern"
@@ -384,6 +318,9 @@
             "passed",
             "errors"
           ]
+        },
+        "request": {
+          "$ref": "#/$defs/PracticeRequest"
         }
       },
       "required": [
@@ -391,13 +328,11 @@
         "ok",
         "requestId",
         "clientRequestId",
-        "songId",
-        "sourceVersion",
-        "difficulty",
         "pattern",
         "explanation",
         "generation",
-        "validation"
+        "validation",
+        "request"
       ]
     },
     "ApiError": {
@@ -408,8 +343,6 @@
           "type": "string",
           "enum": [
             "INVALID_REQUEST",
-            "SONG_NOT_FOUND",
-            "SOURCE_VERSION_MISMATCH",
             "LLM_UNAVAILABLE",
             "LLM_TIMEOUT",
             "LLM_OUTPUT_INVALID",
@@ -436,7 +369,7 @@
       "additionalProperties": false,
       "properties": {
         "version": {
-          "const": 1
+          "const": 2
         },
         "ok": {
           "const": false
@@ -472,23 +405,148 @@
         }
       ]
     },
-    "SongListResponse": {
+    "StyleOption": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Style"
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        }
+      },
+      "required": [
+        "id",
+        "label",
+        "description"
+      ]
+    },
+    "DifficultyOption": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Difficulty"
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        }
+      },
+      "required": [
+        "id",
+        "label",
+        "description"
+      ]
+    },
+    "FocusOption": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Focus"
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "requiredInstrument": {
+          "$ref": "#/$defs/InstrumentId"
+        }
+      },
+      "required": [
+        "id",
+        "label",
+        "description",
+        "requiredInstrument"
+      ]
+    },
+    "OptionsResponse": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
         "version": {
-          "const": 1
+          "const": 2
         },
-        "songs": {
+        "styles": {
           "type": "array",
           "items": {
-            "$ref": "#/$defs/SongSummary"
-          }
+            "$ref": "#/$defs/StyleOption"
+          },
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "difficulties": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/DifficultyOption"
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "focuses": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/FocusOption"
+          },
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "allowedInstruments": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/InstrumentId"
+          },
+          "minItems": 3,
+          "maxItems": 3,
+          "uniqueItems": true
+        },
+        "minBpm": {
+          "const": 40
+        },
+        "maxBpm": {
+          "const": 200
+        },
+        "bars": {
+          "const": 4
+        },
+        "timeSignature": {
+          "const": [
+            4,
+            4
+          ]
         }
       },
       "required": [
         "version",
-        "songs"
+        "styles",
+        "difficulties",
+        "focuses",
+        "allowedInstruments",
+        "minBpm",
+        "maxBpm",
+        "bars",
+        "timeSignature"
       ]
     },
     "PerformanceEvent": {
@@ -532,7 +590,7 @@
       "additionalProperties": false,
       "properties": {
         "version": {
-          "const": 1
+          "const": 2
         },
         "pattern": {
           "$ref": "#/$defs/PracticePattern"
@@ -655,6 +713,42 @@
         "matches",
         "missedPatternEventIndices",
         "extraPerformanceEventIndices"
+      ]
+    },
+    "ScoreSuccess": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "version": {
+          "const": 2
+        },
+        "ok": {
+          "const": true
+        },
+        "requestId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "result": {
+          "$ref": "#/$defs/ScoreResult"
+        }
+      },
+      "required": [
+        "version",
+        "ok",
+        "requestId",
+        "result"
+      ]
+    },
+    "ScoreResponse": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/ScoreSuccess"
+        },
+        {
+          "$ref": "#/$defs/ApiFailure"
+        }
       ]
     }
   }

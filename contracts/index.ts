@@ -1,5 +1,13 @@
-// Contract v1. JSON Schema is the cross-language wire-format source of truth.
-// TypeScript types do not validate untrusted input or encode numeric constraints.
+// Generated Contract v2 HTTP wire types. Do not edit by hand.
+// Source: schema.json; numeric and semantic constraints require runtime validation.
+
+export type Style = "rock" | "funk" | "hiphop";
+
+export type Difficulty = "beginner" | "standard";
+
+export type Focus = "steady_backbeat" | "offbeat_hihat" | "kick_coordination";
+
+export type InstrumentId = "kick" | "snare" | "hihat";
 
 export type PatternEvent = {
   beat: number;
@@ -15,31 +23,14 @@ export type PracticePattern = {
   events: Array<PatternEvent>;
 };
 
-export type SongExcerpt = {
-  version: 1;
-  songId: string;
-  sourceVersion: string;
-  title: string;
-  attribution: string;
-  pattern: PracticePattern;
-};
-
-export type SongSummary = {
-  songId: string;
-  sourceVersion: string;
-  title: string;
-  bpm: number;
-  bars: 4;
-  timeSignature: readonly [4, 4];
-};
-
 export type PracticeRequest = {
-  version: 1;
+  version: 2;
   clientRequestId: string;
-  songId: string;
-  sourceVersion: string;
-  difficulty: "beginner" | "standard";
+  style: Style;
+  difficulty: Difficulty;
   targetBpm: number;
+  focus: Focus;
+  allowedInstruments: Array<InstrumentId>;
 };
 
 export type PlannerCandidate = {
@@ -54,7 +45,7 @@ export type GenerationMetadata = {
 };
 
 export type ValidationIssue = {
-  code: "SCHEMA_INVALID" | "BPM_MISMATCH" | "EVENTS_NOT_SORTED" | "DUPLICATE_EVENT" | "OFF_DIFFICULTY_GRID" | "TOO_MANY_SIMULTANEOUS" | "MISSING_REQUIRED_BEAT";
+  code: "SCHEMA_INVALID" | "BPM_MISMATCH" | "EVENTS_NOT_SORTED" | "DUPLICATE_EVENT" | "OFF_DIFFICULTY_GRID" | "TOO_MANY_SIMULTANEOUS" | "INSTRUMENT_NOT_ALLOWED" | "FOCUS_REQUIREMENT_MISSING";
   path: string;
   message: string;
 };
@@ -68,13 +59,10 @@ export type ValidationResult = ({
 });
 
 export type GenerationSuccess = {
-  version: 1;
+  version: 2;
   ok: true;
   requestId: string;
   clientRequestId: string;
-  songId: string;
-  sourceVersion: string;
-  difficulty: "beginner" | "standard";
   pattern: PracticePattern;
   explanation: string;
   generation: GenerationMetadata;
@@ -82,16 +70,17 @@ export type GenerationSuccess = {
   passed: true;
   errors: Array<ValidationIssue>;
 };
+  request: PracticeRequest;
 };
 
 export type ApiError = {
-  code: "INVALID_REQUEST" | "SONG_NOT_FOUND" | "SOURCE_VERSION_MISMATCH" | "LLM_UNAVAILABLE" | "LLM_TIMEOUT" | "LLM_OUTPUT_INVALID" | "VALIDATION_FAILED" | "INTERNAL_ERROR";
+  code: "INVALID_REQUEST" | "LLM_UNAVAILABLE" | "LLM_TIMEOUT" | "LLM_OUTPUT_INVALID" | "VALIDATION_FAILED" | "INTERNAL_ERROR";
   message: string;
   validation?: ValidationResult;
 };
 
 export type ApiFailure = {
-  version: 1;
+  version: 2;
   ok: false;
   requestId: string;
   clientRequestId?: string;
@@ -100,9 +89,35 @@ export type ApiFailure = {
 
 export type GenerationResponse = (GenerationSuccess) | (ApiFailure);
 
-export type SongListResponse = {
-  version: 1;
-  songs: Array<SongSummary>;
+export type StyleOption = {
+  id: Style;
+  label: string;
+  description: string;
+};
+
+export type DifficultyOption = {
+  id: Difficulty;
+  label: string;
+  description: string;
+};
+
+export type FocusOption = {
+  id: Focus;
+  label: string;
+  description: string;
+  requiredInstrument: InstrumentId;
+};
+
+export type OptionsResponse = {
+  version: 2;
+  styles: Array<StyleOption>;
+  difficulties: Array<DifficultyOption>;
+  focuses: Array<FocusOption>;
+  allowedInstruments: Array<InstrumentId>;
+  minBpm: 40;
+  maxBpm: 200;
+  bars: 4;
+  timeSignature: readonly [4, 4];
 };
 
 export type PerformanceEvent = {
@@ -115,7 +130,7 @@ export type ScoreOptions = {
 };
 
 export type ScoreRequest = {
-  version: 1;
+  version: 2;
   pattern: PracticePattern;
   performance: Array<PerformanceEvent>;
   options: ScoreOptions;
@@ -141,6 +156,11 @@ export type ScoreResult = {
   extraPerformanceEventIndices: Array<number>;
 };
 
-export type GeneratePractice = (source: SongExcerpt, request: PracticeRequest) => Promise<{ candidate: unknown; generation: GenerationMetadata }>;
-export type ValidatePractice = (source: SongExcerpt, request: PracticeRequest, candidate: unknown) => ValidationResult;
-export type ScorePerformance = (pattern: PracticePattern, performance: PerformanceEvent[], options: ScoreOptions) => ScoreResult;
+export type ScoreSuccess = {
+  version: 2;
+  ok: true;
+  requestId: string;
+  result: ScoreResult;
+};
+
+export type ScoreResponse = (ScoreSuccess) | (ApiFailure);

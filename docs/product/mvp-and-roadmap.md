@@ -1,6 +1,6 @@
 # MVP、技術方向與待決策
 
-> 長期產品背景；期中工作以 [團隊範圍](../team/README.md) 與 [Contract v1](../../contracts/README.md) 為準。返回 [規劃導覽](README.md)。
+> 長期產品背景；期中工作以 [團隊範圍](../team/README.md) 與 [Contract v2](../../contracts/README.md) 為準。返回 [規劃導覽](README.md)。
 
 
 > 這頁只放「還沒決定」以及第一版範圍，避免把討論中的想法誤寫成產品承諾。

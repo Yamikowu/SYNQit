@@ -1,5 +1,11 @@
 # A：UI / Practice
 
+> **本輪交付依據：[角色詳細任務書](../../docs/development/a-ui/README.md)。前兩天開發、後三天整合；B 是負責人。以下為模組參考，驗收優先級以角色任務書為準。**
+
+
+> 必讀：[共同技術規則](../../docs/team/TECH_RULES.md)。A 使用 TypeScript；B/C/D 使用 Python 3.12。各組遵守共同契約，不自行切換語言或另建執行環境。
+
+
 ## 先讀與開始開發
 
 [總覽](../../docs/README.md) · [團隊分工](../../docs/team/README.md)
@@ -15,11 +21,11 @@
 
 ## 要做什麼
 
-- 歌曲片段清單、難度、目標 BPM、生成按鈕；提供 loading、失敗與手動重試。
+- 曲風、難度、目標 BPM、focus、allowedInstruments、生成按鈕；提供 loading、失敗與手動重試。
 - 先用 contracts 的固定範例實作四小節節奏格、倒數、播放線、開始/停止。
 - 在瀏覽器以 Web Audio 時鐘排程音效；不要用網路或 LLM 決定即時播放時機。
 - 明確將 kick/snare/hihat 對應到現有 Sample 與 Trigger，接用鍵盤/MIDI。
-- 記錄 instrumentId、相對起點 timeMs，交給 B 的評分工具並顯示結果。
+- 記錄 instrumentId、相對起點 timeMs，跟練結束後 POST /api/score 交給 B 的 Python 評分工具並顯示結果。
 - 停止、切頁、失焦時清除播放/輸入狀態；避免重複註冊事件和殘留音符。
 - 處理多次生成的過期回應；無效譜不得啟動播放。
 
@@ -29,7 +35,7 @@
 
 ## 輸入 / 輸出
 
-依 contracts 接 API 與 PracticePattern；輸出 PerformanceEvent。B 提供 API/評分，C 提供候選譜，D 提供驗證結果。UI 不保管模型金鑰、不實作 Prompt、不另寫一份評分規則。
+依 contracts 接 API 與 PracticePattern；輸出 PerformanceEvent。B 提供選項/生成 API 與 P1 評分，C 提供候選譜，D 提供驗證結果。UI 不保管模型金鑰、不實作 Prompt、不另寫一份評分規則。
 
 ## 完成標準
 

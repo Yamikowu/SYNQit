@@ -1,6 +1,6 @@
 # 低延遲與 Timing 原則
 
-> 長期產品背景；期中工作以 [團隊範圍](../team/README.md) 與 [Contract v1](../../contracts/README.md) 為準。返回 [規劃導覽](README.md)。
+> 長期產品背景；期中工作以 [團隊範圍](../team/README.md) 與 [Contract v2](../../contracts/README.md) 為準。返回 [規劃導覽](README.md)。
 
 
 > 低延遲是 MiDiD 的核心品質要求。目標不是讓使用者看到「延遲很低」，而是讓敲擊感覺自然、跟手。

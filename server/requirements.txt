@@ -1,0 +1,2 @@
+# Python backend runtime: JSON Schema draft 2020-12 validation
+jsonschema>=4.23,<5

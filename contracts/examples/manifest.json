@@ -1,12 +1,12 @@
 [
   {
-    "file": "song-excerpt.json",
-    "definition": "SongExcerpt",
+    "file": "practice-request.json",
+    "definition": "PracticeRequest",
     "schemaValid": true
   },
   {
-    "file": "practice-request.json",
-    "definition": "PracticeRequest",
+    "file": "options-response.json",
+    "definition": "OptionsResponse",
     "schemaValid": true
   },
   {
@@ -25,11 +25,6 @@
     "schemaValid": true
   },
   {
-    "file": "songs-response.json",
-    "definition": "SongListResponse",
-    "schemaValid": true
-  },
-  {
     "file": "score-request.json",
     "definition": "ScoreRequest",
     "schemaValid": true
@@ -37,6 +32,11 @@
   {
     "file": "score-result.json",
     "definition": "ScoreResult",
+    "schemaValid": true
+  },
+  {
+    "file": "score-success.json",
+    "definition": "ScoreResponse",
     "schemaValid": true
   },
   {
@@ -58,15 +58,33 @@
     "expectedValidationCode": "OFF_DIFFICULTY_GRID"
   },
   {
-    "file": "invalid-missing-kick.json",
+    "file": "invalid-focus.json",
     "definition": "PlannerCandidate",
     "schemaValid": true,
-    "expectedValidationCode": "MISSING_REQUIRED_BEAT"
+    "expectedValidationCode": "FOCUS_REQUIREMENT_MISSING"
   },
   {
     "file": "invalid-duplicate.json",
     "definition": "PlannerCandidate",
     "schemaValid": true,
     "expectedValidationCode": "DUPLICATE_EVENT"
+  },
+  {
+    "file": "invalid-request-focus.json",
+    "definition": "PracticeRequest",
+    "schemaValid": true,
+    "expectedRequestError": "INVALID_REQUEST"
+  },
+  {
+    "file": "request-snare-only.json",
+    "definition": "PracticeRequest",
+    "schemaValid": true
+  },
+  {
+    "file": "invalid-not-allowed.json",
+    "definition": "PlannerCandidate",
+    "schemaValid": true,
+    "requestFile": "request-snare-only.json",
+    "expectedValidationCode": "INSTRUMENT_NOT_ALLOWED"
   }
 ]

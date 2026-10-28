@@ -1,0 +1,64 @@
+{
+  "version": 2,
+  "styles": [
+    {
+      "id": "rock",
+      "label": "Rock",
+      "description": "生成具清楚律動的 Rock 風格練習；曲風適切性需人工評估。"
+    },
+    {
+      "id": "funk",
+      "label": "Funk",
+      "description": "生成帶切分感的 Funk 風格練習，仍遵守所選難度與重點。"
+    },
+    {
+      "id": "hiphop",
+      "label": "Hip-hop",
+      "description": "生成 Hip-hop 風格律動練習；v2 為直拍量化，不支援 swing。"
+    }
+  ],
+  "difficulties": [
+    {
+      "id": "beginner",
+      "label": "初學",
+      "description": "八分音符格線、同拍最多兩種鼓聲。"
+    },
+    {
+      "id": "standard",
+      "label": "標準",
+      "description": "十六分音符格線、同拍最多三種鼓聲。"
+    }
+  ],
+  "focuses": [
+    {
+      "id": "steady_backbeat",
+      "label": "穩定反拍",
+      "description": "每小節第 2、4 拍必須有 Snare。",
+      "requiredInstrument": "snare"
+    },
+    {
+      "id": "offbeat_hihat",
+      "label": "Hi-Hat 反拍",
+      "description": "每小節至少一次 Hi-Hat 在半拍反拍位置。",
+      "requiredInstrument": "hihat"
+    },
+    {
+      "id": "kick_coordination",
+      "label": "Kick 協調",
+      "description": "每小節第 1、3 拍必須有 Kick。",
+      "requiredInstrument": "kick"
+    }
+  ],
+  "allowedInstruments": [
+    "kick",
+    "snare",
+    "hihat"
+  ],
+  "minBpm": 40,
+  "maxBpm": 200,
+  "bars": 4,
+  "timeSignature": [
+    4,
+    4
+  ]
+}

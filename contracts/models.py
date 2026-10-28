@@ -1,0 +1,172 @@
+"""Generated Contract v2 wire types; do not edit by hand.
+Run scripts/generate-contract-types.py after changing schema.json.
+HTTP keys stay camelCase; TypedDict does not validate runtime values.
+"""
+from __future__ import annotations
+
+from typing import Literal, NotRequired, Protocol, TypedDict, TypeAlias
+
+Style: TypeAlias = Literal['rock', 'funk', 'hiphop']
+
+Difficulty: TypeAlias = Literal['beginner', 'standard']
+
+Focus: TypeAlias = Literal['steady_backbeat', 'offbeat_hihat', 'kick_coordination']
+
+InstrumentId: TypeAlias = Literal['kick', 'snare', 'hihat']
+
+class PatternEvent(TypedDict):
+    beat: float
+    instrumentId: Literal['kick', 'snare', 'hihat']
+    velocity: int
+
+class PracticePattern(TypedDict):
+    version: Literal[1]
+    bpm: int
+    timeSignature: list[Literal[4]]
+    bars: Literal[4]
+    events: list[PatternEvent]
+
+class PracticeRequest(TypedDict):
+    version: Literal[2]
+    clientRequestId: str
+    style: Style
+    difficulty: Difficulty
+    targetBpm: int
+    focus: Focus
+    allowedInstruments: list[InstrumentId]
+
+class PlannerCandidate(TypedDict):
+    pattern: PracticePattern
+    explanation: str
+
+class GenerationMetadata(TypedDict):
+    provider: str
+    model: str
+    promptVersion: str
+
+class ValidationIssue(TypedDict):
+    code: Literal['SCHEMA_INVALID', 'BPM_MISMATCH', 'EVENTS_NOT_SORTED', 'DUPLICATE_EVENT', 'OFF_DIFFICULTY_GRID', 'TOO_MANY_SIMULTANEOUS', 'INSTRUMENT_NOT_ALLOWED', 'FOCUS_REQUIREMENT_MISSING']
+    path: str
+    message: str
+
+class ValidationResultValue1(TypedDict):
+    passed: Literal[True]
+    errors: list[ValidationIssue]
+
+class ValidationResultValue2(TypedDict):
+    passed: Literal[False]
+    errors: list[ValidationIssue]
+
+ValidationResult: TypeAlias = ValidationResultValue1 | ValidationResultValue2
+
+class GenerationSuccessValidation(TypedDict):
+    passed: Literal[True]
+    errors: list[ValidationIssue]
+
+class GenerationSuccess(TypedDict):
+    version: Literal[2]
+    ok: Literal[True]
+    requestId: str
+    clientRequestId: str
+    pattern: PracticePattern
+    explanation: str
+    generation: GenerationMetadata
+    validation: GenerationSuccessValidation
+    request: PracticeRequest
+
+class ApiError(TypedDict):
+    code: Literal['INVALID_REQUEST', 'LLM_UNAVAILABLE', 'LLM_TIMEOUT', 'LLM_OUTPUT_INVALID', 'VALIDATION_FAILED', 'INTERNAL_ERROR']
+    message: str
+    validation: NotRequired[ValidationResult]
+
+class ApiFailure(TypedDict):
+    version: Literal[2]
+    ok: Literal[False]
+    requestId: str
+    clientRequestId: NotRequired[str]
+    error: ApiError
+
+GenerationResponse: TypeAlias = GenerationSuccess | ApiFailure
+
+class StyleOption(TypedDict):
+    id: Style
+    label: str
+    description: str
+
+class DifficultyOption(TypedDict):
+    id: Difficulty
+    label: str
+    description: str
+
+class FocusOption(TypedDict):
+    id: Focus
+    label: str
+    description: str
+    requiredInstrument: InstrumentId
+
+class OptionsResponse(TypedDict):
+    version: Literal[2]
+    styles: list[StyleOption]
+    difficulties: list[DifficultyOption]
+    focuses: list[FocusOption]
+    allowedInstruments: list[InstrumentId]
+    minBpm: Literal[40]
+    maxBpm: Literal[200]
+    bars: Literal[4]
+    timeSignature: list[Literal[4]]
+
+class PerformanceEvent(TypedDict):
+    instrumentId: Literal['kick', 'snare', 'hihat']
+    timeMs: float
+
+class ScoreOptions(TypedDict):
+    hitWindowMs: float
+
+class ScoreRequest(TypedDict):
+    version: Literal[2]
+    pattern: PracticePattern
+    performance: list[PerformanceEvent]
+    options: ScoreOptions
+
+class ScoreMatch(TypedDict):
+    patternEventIndex: int
+    performanceEventIndex: int
+    offsetMs: float
+
+ScoreResultMeanAbsoluteOffsetMs1: TypeAlias = float
+
+ScoreResultMeanAbsoluteOffsetMs2: TypeAlias = None
+
+class ScoreResult(TypedDict):
+    version: Literal[1]
+    expectedCount: int
+    performedCount: int
+    hitCount: int
+    missCount: int
+    extraCount: int
+    accuracy: float
+    meanAbsoluteOffsetMs: ScoreResultMeanAbsoluteOffsetMs1 | ScoreResultMeanAbsoluteOffsetMs2
+    matches: list[ScoreMatch]
+    missedPatternEventIndices: list[int]
+    extraPerformanceEventIndices: list[int]
+
+class ScoreSuccess(TypedDict):
+    version: Literal[2]
+    ok: Literal[True]
+    requestId: str
+    result: ScoreResult
+
+ScoreResponse: TypeAlias = ScoreSuccess | ApiFailure
+
+class PlannerResult(TypedDict):
+    candidate: object
+    generation: GenerationMetadata
+
+class GeneratePractice(Protocol):
+    async def __call__(self, request: PracticeRequest) -> PlannerResult: ...
+
+class ValidatePractice(Protocol):
+    def __call__(self, request: PracticeRequest, candidate: object) -> ValidationResult: ...
+
+class ScorePerformance(Protocol):
+    def __call__(self, pattern: PracticePattern, performance: list[PerformanceEvent], options: ScoreOptions) -> ScoreResult: ...

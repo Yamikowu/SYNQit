@@ -1,6 +1,6 @@
 # 輸入、Mapping 與 Controller Profile
 
-> 長期產品背景；期中工作以 [團隊範圍](../team/README.md) 與 [Contract v1](../../contracts/README.md) 為準。返回 [規劃導覽](README.md)。
+> 長期產品背景；期中工作以 [團隊範圍](../team/README.md) 與 [Contract v2](../../contracts/README.md) 為準。返回 [規劃導覽](README.md)。
 
 
 > 這一頁記錄 MiDiD 如何把各種實體輸入統一成可玩的虛擬 Controller。核心原則：**Input ≠ Layout ≠ Output**。

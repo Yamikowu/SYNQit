@@ -1,22 +1,27 @@
 # docs 文件總覽
 
+> 必讀：[共同技術規則](team/TECH_RULES.md)。A 使用 TypeScript；B/C/D 使用 Python 3.12。各組遵守共同契約，不自行切換語言或另建執行環境。
+
+
 [專案首頁](../README.md)
 
 ## 先讀什麼
 
-所有人：[團隊範圍與 Git 分工](team/README.md) → [Contract v1](../contracts/README.md) → [自己的開發文件](development/README.md)。
+目前時程：**前兩天獨立開發，後三天整合測試；B 是專案負責人**。四份角色任務書內含可直接貼給 AI 的指令、工作清單與交付標準。
+
+所有人：[團隊範圍與 Git 分工](team/README.md) → [Contract v2](../contracts/README.md) → [自己的開發文件](development/README.md)。
 
 ## 資料夾分類
 
 ```text
 docs/
 ├── README.md                文件入口
-├── team/                    共同開發規則、分工與一週里程碑
+├── team/                    共同開發規則、分工與五天里程碑
 ├── development/             開發參考與各角色入口
 │   ├── architecture.md      現有程式架構
 │   ├── usage.md             啟動與現有功能操作
 │   ├── a-ui/                  A：前端與跟練
-│   ├── b-server/              B：API、歌曲資料、評分
+│   ├── b-server/              B：API、曲風與練習設定、評分
 │   ├── c-planner/             C：LLM、Prompt、生成
 │   └── d-verifier/            D：驗證與評估
 ├── school/                  學校原始要求與報告文件

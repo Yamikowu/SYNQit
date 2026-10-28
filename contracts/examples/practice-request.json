@@ -1,8 +1,13 @@
 {
-  "version": 1,
+  "version": 2,
   "clientRequestId": "client-demo-001",
-  "songId": "demo-original-01",
-  "sourceVersion": "1",
+  "style": "rock",
   "difficulty": "beginner",
-  "targetBpm": 80
+  "targetBpm": 80,
+  "focus": "steady_backbeat",
+  "allowedInstruments": [
+    "kick",
+    "snare",
+    "hihat"
+  ]
 }

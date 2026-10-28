@@ -1,18 +1,18 @@
 {
-  "version": 1,
+  "version": 2,
   "ok": false,
   "requestId": "server-demo-002",
   "clientRequestId": "client-demo-001",
   "error": {
     "code": "VALIDATION_FAILED",
-    "message": "候選練習譜未通過驗證。",
+    "message": "候選練習譜不符合練習重點。",
     "validation": {
       "passed": false,
       "errors": [
         {
-          "code": "MISSING_REQUIRED_BEAT",
+          "code": "FOCUS_REQUIREMENT_MISSING",
           "path": "/pattern/events",
-          "message": "第 3 小節第一拍缺少來源所含的 Kick。"
+          "message": "steady_backbeat 缺少 beat=9 的 Snare。"
         }
       ]
     }

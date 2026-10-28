@@ -1,39 +1,53 @@
-# 確定性規則 v1
+# 曲風練習確定性規則（Contract v2）
 
 ## 基本譜與時間
 
-- 固定 version=1、bars=4、timeSignature=[4,4]，BPM 為 40–200 整數。
-- events 非空，最多 192 筆；beat 為 0 到 16（不含 16）之間的 0.25 倍數。
-- 樂器僅 kick、snare、hihat，力度整數 1–127；不代表內部 Trigger 或 Sample ID。
-- 事件必須依 beat 升冪，同拍依 kick、snare、hihat 順序；相同 beat + instrumentId 不得重複。固定排序才能讓索引與評估紀錄可追溯。
-- 模型 pattern.bpm 必須等於 request.targetBpm；來源 BPM 可以不同。來源 songId/sourceVersion 必須匹配請求，由 B 在呼叫模型前確認。
-- 以 `beat * 60000 / bpm` 轉成毫秒。輸入時間採瀏覽器單調時鐘並對齊音訊起點；倒數不計入 timeMs。v1 只收起點後 timeMs >= 0 的敲擊，倒數期間忽略；不宣稱量測硬體端到端延遲。
+- PracticePattern 結構未改，version=1、bars=4、timeSignature=[4,4]；HTTP 請求/回應為 version=2。
+- BPM 40–200 整數，pattern.bpm 必須等於 request.targetBpm。
+- events 非空，最多 192 筆；beat 從片段起點 0 起算，範圍 [0,16)，是 0.25 的倍數。每小節四拍，起點 0/4/8/12。
+- 全域樂器 kick/snare/hihat，velocity 為整數 1–127；事件樂器還必須在 request.allowedInstruments 中。全域未知樂器屬 SCHEMA_INVALID，合法但未允許的樂器屬 INSTRUMENT_NOT_ALLOWED。
+- 依 beat 升冪，同拍依 kick/snare/hihat 排序；同 beat+instrumentId 不得重複。
+- beat * 60000 / bpm 轉毫秒；performance.timeMs 相對演奏起點，倒數期間不記錄。使用瀏覽器單調時鐘對齊音訊時鐘，不宣稱硬體端到端延遲。
 
-## 難度預設（團隊可協議修改）
+## 難度
 
 | 規則 | beginner | standard |
 | --- | --- | --- |
-| beat 格線 | 0.5 倍數 | 0.25 倍數 |
+| 事件 beat 格線 | 0.5 倍數 | 0.25 倍數 |
 | 同拍最多不同鼓聲 | 2 | 3 |
-| 必要保留拍點 | 來源在 beat 0、4、8、12 有 Kick 時，生成必須保留 | 相同 |
 
-未定義的「好聽」「像原曲」不當成程式驗證成功條件。資料僅鼓聲與拍點，不做和弦、旋律或音訊相似度驗證。
+## 練習重點（團隊操作性定義，不是曲風理論）
 
-## Verifier 執行順序與錯誤
+| focus | 請求必須允許 | 每個小節的驗收規則 |
+| --- | --- | --- |
+| steady_backbeat | snare | 小節第 2、4 拍有 Snare，即 base+1、base+3 |
+| offbeat_hihat | hihat | 至少一個 Hi-Hat 在 base+0.5/1.5/2.5/3.5 任一位置 |
+| kick_coordination | kick | 小節第 1、3 拍有 Kick，即 base、base+2 |
 
-先做 PlannerCandidate Schema，失敗回 SCHEMA_INVALID；不可對未知形狀繼續遍歷。Schema 通過後收集所有語意錯誤，依 code、path 排序，重複錯誤去重。passed 當且僅當 errors 為空。
+base=0/4/8/12。符合 focus 不代表只能出現必要拍點，仍可在允許難度/鼓聲內生成其他事件。沒有來源保留拍點規則。
+
+B 在付費生成前檢查 focus/鼓聲相容，衝突回 INVALID_REQUEST；D 假設 request 已驗證，仍須驗生成譜滿足該 request。
+
+## 曲風與品質
+
+style 固定 rock/funk/hiphop，C 在 Prompt 提供風格方向並遵守難度/focus；不要求另一個模型自評後當作通過。v2 只支援 straight grid，沒有 swing、微時序或完整樂曲/旋律，應據實描述為「曲風節奏練習」。
+
+程式不能只看 style 字串就宣稱曲風正確。D 人工評估律動是否呼應要求、是否可練與說明是否符合實際事件；保留評估人與理由。硬規則通過與人工曲風評估分開報告。
+
+## Verifier 順序與錯誤
+
+先 PlannerCandidate Schema；失敗回 SCHEMA_INVALID，不繼續對未知 object 遍歷。通過後收集全部語意錯誤，依 code、path 排序並去重。passed 當且僅當 errors 為空。path 是相對候選的 JSON Pointer，message 供人讀，程式不解析 message。
 
 | code | 意義 / path 範例 |
 | --- | --- |
-| SCHEMA_INVALID | 結構、數值、樂器不合法；/pattern/events/0/beat |
+| SCHEMA_INVALID | 結構/有限數值/拍數/全域樂器不合法；/pattern/events/0/beat |
 | BPM_MISMATCH | 目標速度不符；/pattern/bpm |
-| EVENTS_NOT_SORTED | beat 或同拍樂器順序不符；/pattern/events/3 |
+| EVENTS_NOT_SORTED | beat 或同拍順序不符；/pattern/events/3 |
 | DUPLICATE_EVENT | 同拍同樂器重複；指向後出現事件 |
-| OFF_DIFFICULTY_GRID | 不符合難度格線；/pattern/events/2/beat |
-| TOO_MANY_SIMULTANEOUS | 同拍超出不同鼓聲數；/pattern/events |
-| MISSING_REQUIRED_BEAT | 必要 Kick 遺失；/pattern/events，message 說明 beat |
-
-path 使用 JSON Pointer，相對於候選 PlannerCandidate。Schema 的結構錯誤可以回多筆；訊息供人閱讀，呼叫端依 code/path 處理，不解析 message。來源是已檢查可信資料，不是讓候選修改的內容。
+| OFF_DIFFICULTY_GRID | 超出難度格線；/pattern/events/2/beat |
+| TOO_MANY_SIMULTANEOUS | 同拍超出鼓聲數；/pattern/events |
+| INSTRUMENT_NOT_ALLOWED | 超出 request 子集合；/pattern/events/0/instrumentId |
+| FOCUS_REQUIREMENT_MISSING | 任一小節未達 focus；/pattern/events，message 指明小節/拍點 |
 
 ## 評分 v1
 
@@ -48,4 +62,4 @@ path 使用 JSON Pointer，相對於候選 PlannerCandidate。Schema 的結構�
 
 expectedCount=pattern.events.length，performedCount=performance.length；hitCount=matches.length，missCount=expectedCount-hitCount，extraCount=performedCount-hitCount。accuracy=hitCount/expectedCount（0–1，不乘 100），meanAbsoluteOffsetMs 為命中配對絕對偏差平均，沒有命中時為 null。額外敲擊獨立顯示，不暗中扣 accuracy；v1 不評力度或計算綜合分數。索引唯一、未越界，matches/missed 與 matches/extra 各自完整覆蓋原事件。
 
-ScoreRequest 是可供函式測試的封裝，不代表已提供 HTTP endpoint。Schema 驗證形狀；跨欄位計數、來源保留規則與上述配對必須由實作另外驗證。
+ScoreRequest 同時是 POST /api/score 的請求格式；路由尚未實作。Schema 驗證形狀；跨欄位計數與上述配對必須由實作另外驗證。
