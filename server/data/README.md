@@ -1,9 +1,17 @@
-# B：曲風與練習選項設定
+# B 子工作區：曲風與練習設定
 
-[完整 B 任務書](../../docs/development/b-server/README.md) · [OptionsResponse](../../contracts/examples/options-response.json)
+[任務書](../../docs/development/b-server/README.md) · [共同分級](../../docs/team/SCOPE.md) · [Contract 選項範例](../../contracts/examples/options-response.json)
 
-本資料夾改放 style/difficulty/focus 選項、label/description、必要樂器與 Prompt 可用的風格參考。不是歌曲資料庫，不讀 MIDI，不需要 SongExcerpt。
+## 期中必做
 
-B 提供 GET /api/practice-options。固定三曲風 rock/funk/hiphop、兩難度、三 focus；ID 與 Schema enums 一致，不重複漏項。先驗請求形狀與 focus/allowedInstruments 相容，無效組合回 400，不呼叫模型。
+受控選項設定、依既有 OptionsResponse 提供清單、請求條件相容性支援。所有 ID/數值/必要樂器定義只引用 contracts，不在此重寫規則。
 
-JSON 範例可作為初始設定，實際端點與載入邏輯尚未實作。所有組員共用 contracts/RULES.md，不在設定中另造相反的難度規則。
+## 期中加分
+
+設定與診斷管理的便利工具，不改現有契約格式。
+
+## 未來／期末
+
+更多曲風/樂器/來源與 MCP 設定讀取工具；期中說明設計即可，不先做 MIDI/歌曲匯入。
+
+目前無已完成的資料載入服務；範例是人工資料。前兩天與整合交付依 B 任務書，保留本目錄與現有設計。

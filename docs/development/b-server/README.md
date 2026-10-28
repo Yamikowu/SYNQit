@@ -1,58 +1,54 @@
-# B 任務書：你負責的 Server、資料與整合
+# B 任務書：Server、API、設定與工具、流程串接
 
-[共同五天計畫](../../team/README.md) · [技術規則](../../team/TECH_RULES.md) · [工作區](../../../server/README.md)
+[共同分級（先讀）](../../team/SCOPE.md) · [五天分工](../../team/README.md) · [技術/環境](../../team/TECH_RULES.md) · [工作區](../../../server/README.md)
 
-## 你的責任
-
-你是 B，也是整合協調人。前兩天完成可接線的 Python API、曲風/重點選項、錯誤映射與模組注入；後三天協調接上 A/C/D。不要把 C 的 Prompt 或 D 的語意驗證全部接手。
-
-## 必讀
-
-[API](../../../contracts/API.md)、[Python 型別](../../../contracts/models.py)、[Schema 驗證](../../../contracts/validation.py)、[規則](../../../contracts/RULES.md)、[範例](../../../contracts/examples/README.md)、[現有架構](../architecture.md)。
+你是 B，也是專案負責人。協調整合但不替 C/D 重寫其模組。讀 [API](../../../contracts/API.md)、[Python 型別](../../../contracts/models.py)、[形狀驗證](../../../contracts/validation.py)、[規則](../../../contracts/RULES.md)、[範例](../../../contracts/examples/README.md)。
 
 ## 修改範圍
 
-server/api/、server/data/、server/scoring/、server/__main__.py（建議入口）、server/tests/ 共享整合測試、Python requirements、mypy.ini。維護 contracts，不改 C/D 內部邏輯或 A 元件；新增 npm proxy 需求交 A。共用例外需求先與 C 協議。
+server/api/、data/、scoring/、後端入口、Python 共用依賴與整合測試；按共同 Git 邊界協調，不自行改 A/C/D 模組。本次分級不要求新增/修改 Contract 格式；若必要先列理由和影響，不為減工作量偷改 validation。
 
-## Day 1：先讓模組有地方接
+## 期中必做：實作並展示
 
-1. 選一套 Python HTTP 框架，登記依賴與啟動方式。只建立一個服務，目標 127.0.0.1:8000；入口建議 python -m server，實作前這不是現成命令。
-2. 選項載入獨立函式：從受控設定讀三曲風、兩程度、三 focus，驗證 OptionsResponse、ID 完整不重複，requiredInstrument 與 RULES 一致。不再需要歌曲資料或檔案路徑。
-3. GET /api/practice-options 真實列出選項；先沿用 options-response fixture 作設定，不需要任意歌曲搜尋或 MIDI 解析。
-4. POST /api/generate-practice 驗證 v2 請求、選項 ID 與 focus/allowedInstruments 相容，再 await generate_practice(request)、呼叫 validate_practice(request, candidate)、封裝回應。無效組合在付費前回 400。
-5. 依賴注入讓 route 測試能使用 fake Planner/Verifier，不在正式服務隱藏換成假生成。未接上的 NotImplementedError 回安全失敗，不能回人工成功。
-6. 和 C 訂模型/環境變數，及早處理金鑰；和 A 確認 /api proxy。不要等 Day 3 才告知連接方法。
+- 提供選項 API 與生成 API，讀受控設定；請求形狀、選項組合與欄位依既有契約檢查。
+- 唯一 Python HTTP 入口，將請求交 C 的生成函式；候選交 D 的確定性工具，依契約回有效譜或錯誤。這是一般函式串接，不需要 Agent orchestration 框架。
+- requestId、原請求回顯、timeout/解析/驗證錯誤、去敏與手動重試行為遵守 API 文件。
+- 配合 C/D 保存真實原始模型輸出與 requestId，不能只留「已攔截」而丟掉診斷證據。
+- 提供真實啟動與依賴方式、少量關鍵路由測試（成功、無效請求、模型/候選失敗）；替身只在明確測試模式使用，正式路由不假成功。
+- 協調 Day 3 主線整合與 KPI 量測；負責 MCP 工具/服務與未來協作藍圖、英文架構段落。藍圖必交，不要求 MCP 服務跑起來。
 
-## Day 2：穩定交接
+## 期中加分：必做完成後才實作
 
-- POST 路由映射 400/422/503/504/500，帶 requestId、合法的 clientRequestId；錯誤不洩漏秘密或 stack trace。
-- 成功必須經 D passed=true，candidate 的 pattern/explanation 合法才可回傳；原請求回顯與中繼資料由服務填，不信任模型自報。
-- 請求大小、timeout、同步 SDK 不阻塞 async、日誌/原始模型證據保存方式都要明確。
-- 補 server/README 真實環境、啟動命令、供 A 使用的 URL、模型變數名稱及未完成項目。
-- 提交 API/整合測試與 HANDOFF.md。C/D 未合併時提供可注入的測試替身，不修改其模組代填假邏輯。
+- 現有 score_performance 與 score API 的實作/測試，供 A 跟練結果使用。
+- 更完整錯誤矩陣、批次回歸/統計、可視化診斷工具。
+- 保留所有已存在評分/工具能力，不因加分分級移除。
 
-## 最低路由測試矩陣
+## 未來／期末：期中提出設計
 
-列選項；合法生成；無效 JSON/欄位；未知曲風/focus；focus/鼓聲衝突；v1 舊請求；C timeout/unavailable/output invalid；D Schema/語意失敗；真實成功不含原始供應商秘密；驗證失敗不能變成功。測試使用注入替身，不需付費 API；真實 LLM 接線另作整合紀錄。
+完整 MCP Client/Server/transport、自主工具選擇、Planner/Verifier 多代理執行、自動修正與終止策略。把工具輸入/輸出、設定/資料來源、錯誤與授權邊界說清楚，對應 D 真實失敗案例。不是本輪再造一個框架或重建專案。
 
-## P1：評分
+## 前兩天交付
 
-依 RULES 的一對一 greedy 配對實作 server/scoring/service.py 與 POST /api/score，測完全正確、全漏、額外敲擊、錯樂器、同拍多樂器與窗邊界。沒有命中 meanAbsoluteOffsetMs=null。先穩定 P0；若 Day 4 評分拖累展示，由你明確延後 P1，不要求 A 寫第二套評分。
+| 時間 | 可驗收成果 |
+| --- | --- |
+| Day 1 | 選定一次共用 Python HTTP 套件、設定載入與 API 入口；和 C 確認模型/憑證/費用，告知 A URL/proxy |
+| Day 2 | 依契約接 generate_practice/validate_practice 介面、關鍵錯誤/測試、啟動文件與交接；不等待評分或 MCP |
 
-## Day 3–5 整合
+C/D 未完成時可用注入替身驗路由；正式主線未接好就明確寫未整合，不回人工成功。B/A 約定端口為目標設定，實際命令完成前不假稱可執行。
 
-Day 3 合併小 PR，逐項串接真實 API→Planner→Verifier→UI；各組修自己問題。Day 4 跑錯誤與重播測試、確認至少兩筆真實失敗證據、決定 P1 是否展示。Day 5 凍結、全流程啟動、英文架構簡報與備援。
+## 後三天整合與測試
 
-MCP 交付是 docs/school/mcp 的工具/資料來源/錯誤藍圖，不是另開完整 MCP Server。你提供 2 分鐘架構說明，與 D 核對工具如何攔截真實問題。
+Day 3 合併小 PR，由內向外串一次真實 LLM→檢查→API→UI 播放，問題交原作者。Day 4 修主線錯誤、協助兩個案例、決定加分是否展示；Day 5 凍結、重現啟動、藍圖與問答。共同逐項清單見 [INTEGRATION](../../team/INTEGRATION.md)，不在本頁複製驗收門檻。
 
-## 直接貼給 AI
+共享檢查依 TECH_RULES，新增路由測試執行方式補於工作區。已保留但非必做的 stub 不阻擋期中；不能用測試替身的成功冒充真實模型證據。交接依 [模板](../../team/HANDOFF_TEMPLATE.md) 放本目錄 HANDOFF.md。
+
+## 可直接貼給 AI
 
 ```text
-我負責 B/Server，也是專案負責人。在 codex/server-data 分支。
-請依 docs/team/README.md 的「兩天開發、三天整合」計畫及 docs/development/b-server/README.md 實作 Python P0。
-先讀 TECH_RULES、contracts/API.md、models.py、validation.py、RULES.md，檢查現有骨架。
-完成曲風/練習選項、請求相容性檢查、唯一 HTTP 入口、生成路由、錯誤映射、可注入 Planner/Verifier 與路由測試。
-C/D 未完成時只能在測試明確注入替身，不在正式路由假成功；不要改寫 C/D 的模組或 A 的 UI。
-同步維護共用依賴、啟動命令與 API 文件，提出跨組需求。P0 通過後才做評分 P1。
-執行 Python unittest/mypy 及受影響契約檢查，交付 docs/development/b-server/HANDOFF.md，清楚區分測試替身、真實模型與尚未完成的接線。
+我負責 B/Server 與整合，在 codex/server-data 分支。
+先讀 docs/team/SCOPE.md、docs/team/README.md、docs/team/TECH_RULES.md、docs/development/b-server/README.md，再讀相關 Contract 與骨架。
+只完成期中必做：Python 選項/生成 API、既有基本工具接線、真實 LLM 流程、契約錯誤/證據與必要測試。不要為了完整架構先實作 MCP、Agent、自主工具選擇或自動修正。
+保留 C/D 介面、評分與未來規劃；不改 Contract 資料格式，不刪除未來程式。契約通過語意不能放水，必要變更先列原因/影響。
+C/D 未完成可在測試明確注入替身，正式路由不可假成功。遵守各組邊界、保留前端 React 和 Python 技術決策。
+執行相關檢查，更新真實啟動方式，依模板交付 docs/development/b-server/HANDOFF.md；區分實作、測試替身、真實模型與未完成項目。
 ```

@@ -7,20 +7,20 @@
 
 你負責 B／Server；A、C、D 依角色任務書各自開分支。前兩天交付獨立模組，後三天一起整合測試。
 
-本次期中目標：指定 Rock／Funk／Hip-hop、程度、BPM、練習重點與可用鼓聲，由 AI 直接生成四小節練習鼓譜，再播放與跟練。目前已完成共用 Contract v2、Python 後端介面骨架與工作區規格；AI API、Planner、Verifier、Practice 與 MCP 尚未實作。
+本次期中目標：指定 Rock／Funk／Hip-hop、程度、BPM、練習重點與可用鼓聲，由 AI 直接生成四小節練習鼓譜，由 UI 顯示並播放。跟練、評分等加分與未來 Agent/MCP 實作依共同範圍分級；既有程式/介面保留。目前已完成共用 Contract v2、Python 後端介面骨架與工作區規格；AI API、Planner、Verifier、Practice 與 MCP 尚未實作。
 
 ## 新組員從這裡開始
 
-1. 先讀 [五天計畫：兩天開發＋三天整合](docs/team/README.md)。
+1. 先讀 [期中必做／加分／未來的唯一範圍規則](docs/team/SCOPE.md)，再讀 [五天計畫：兩天開發＋三天整合](docs/team/README.md)。
 2. 再讀 [Contract v2](contracts/README.md)，確認 API、資料格式與範例。
 3. 打開自己工作區的 README，依責任與驗收標準開發。
 
 | 角色 | 工作入口 | 主要修改位置 |
 | --- | --- | --- |
 | A：UI／Practice | [工作說明](src/practice/README.md) | src/practice/、前端入口 |
-| B：Server／曲風與練習設定／評分 | [工作說明](server/README.md) | server/api/、data/、scoring/ |
-| C：Planner／LLM | [工作說明](server/planner/README.md) | server/planner/ |
-| D：Verifier／評估 | [工作說明](server/verifier/README.md)、[評估紀錄](evaluation/README.md) | server/verifier/、evaluation/ |
+| B：Server／API／設定與工具 | [工作說明](server/README.md) | server/api/、data/、scoring/ |
+| C：LLM 生成（未來 Planner Agent） | [工作說明](server/planner/README.md) | server/planner/ |
+| D：測試／診斷／Log（未來 Verifier Agent） | [工作說明](server/verifier/README.md)、[評估紀錄](evaluation/README.md) | server/verifier/、evaluation/ |
 
 ## 啟動與檢查
 

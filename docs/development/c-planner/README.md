@@ -1,71 +1,53 @@
-# C 任務書：Python Planner / LLM（前兩天交付）
+# C 任務書：LLM、Prompt、生成與解析
 
-[共同五天計畫](../../team/README.md) · [技術規則](../../team/TECH_RULES.md) · [工作區](../../../server/planner/README.md)
+[共同分級（先讀）](../../team/SCOPE.md) · [五天分工](../../team/README.md) · [技術/環境](../../team/TECH_RULES.md) · [工作區](../../../server/planner/README.md)
 
-## 你在做什麼
+server/planner 名稱與未來 Planner Agent 設計保留。**本輪主責是一般 LLM 生成模組，不是先做完整 Agent。**
 
-把 request 的 style、difficulty、targetBpm、focus、allowedInstruments 交給一家真實 LLM，直接產生四小節練習譜與教學說明，不需要來源或先複雜後簡化。你負責模型連線、Prompt、解析和失敗分類，不負責 HTTP、UI、評分或最後音樂規則驗證。
+## 讀取與修改範圍
 
-## 必讀
+讀 [Python 型別](../../../contracts/models.py)、[API/錯誤](../../../contracts/API.md)、[規則](../../../contracts/RULES.md)、[請求](../../../contracts/examples/practice-request.json)、[候選](../../../contracts/examples/planner-candidate.json)。只改 server/planner/ 與本角色文件；共用依賴/配置需求交 B，不另外開 HTTP。
 
-[models.py](../../../contracts/models.py) 的 PracticeRequest、PlannerResult、GenerationMetadata；[API](../../../contracts/API.md)、[規則](../../../contracts/RULES.md)、[請求](../../../contracts/examples/practice-request.json)、[候選](../../../contracts/examples/planner-candidate.json)。
+## 期中必做：實作並展示
 
-## 只改這些位置
+- 實作既有 async generate_practice(request) -> PlannerResult，一家真實 LLM 可用；不讀歌曲來源，不改 Contract。
+- Prompt 傳入使用者條件與契約限制，輸出候選譜/說明；保留可追蹤 Prompt 版本。曲風建議不等於已證明曲風正確。
+- 解析模型輸出，區分不可解析/模型拒絕/timeout/供應商失敗，依既有 API 約定交 B 處理。可解析但不合法候選交檢查工具，不自行補音符掩蓋失敗。
+- generation 中繼資料由程式填，不讓模型編造；金鑰只在後端環境。
+- 提供 B/D 能直接呼叫的入口與必要離線測試，至少一次真實模型生成紀錄。入口可為測試/簡短操作腳本，不必先完成通用 CLI。
+- 保存檢查前原始模型回應、解析候選或錯誤，和 D 建立真實失敗案例。改善 Prompt 後另存版本，不覆蓋原始失敗。
 
-server/planner/ 與 docs/development/c-planner/。建議 service.py、prompts/、errors.py、demo.py、tests/。新增依賴/環境變數需求交 B，由 B 管 requirements 與共用配置。測試放 server/planner/tests/（加 __init__.py），不要和 D 搶共享 test_contracts.py。
+## 期中加分：必做完成後才實作
 
-## 必須維持的介面
+- 方便使用的獨立 CLI（沿用既有 demo.py 規劃）、自動批次實驗、不同 Prompt 的比較與更完整解析測試。
+- 在必做流程穩定後改善生成品質與說明；保留版本以評估，不把模型自查當外部驗證。
 
-```python
-async def generate_practice(request: PracticeRequest) -> PlannerResult:
-    ...
-```
+## 未來／期末：期中提出設計
 
-回傳 candidate 是解析後的 object，預期包含 pattern/explanation；generation 由你的服務填 provider/model/promptVersion，不讓模型自報。requestId 由 B 填。JSON key 保留 camelCase；Python 函式用 snake_case。
+Planner Agent 的自主規劃、MCP 工具選擇、多步生成、接收 Verifier Agent 回饋與自動修正。期中提交你在協作藍圖中的輸入/輸出/錯誤與終止需求，不實作整個 Agent 迴圈。既有規劃/介面不刪。
 
-## Day 1
+## 前兩天交付
 
-1. 建好 Python 環境，從共用 JSON 直接呼叫函式，不等 Server/UI。
-2. 和 B 確認一家模型、可用金鑰、timeout 與費用；有依賴需求立即提出。
-3. Prompt 包含曲風方向、程度、BPM、練習重點、允許鼓聲、固定四小節/4拍、量化、同拍限制與 focus 必要拍點；明確要求只輸出 PlannerCandidate JSON。
-4. 完成第一次真實呼叫與解析。保留原始文字證據及 promptVersion，但不保存金鑰；無金鑰先做解析測試，不能宣稱真實連線完成。
-5. 當天把可用呼叫方式交 D，開始找真實失敗，不等 Day 3。
+| 時間 | 可驗收成果 |
+| --- | --- |
+| Day 1 | 和 B 確認模型/環境，使用共用 request 直接呼叫，完成第一次真實輸出並交 D 測試 |
+| Day 2 | async 函式、Prompt/解析、關鍵錯誤/測試、原始證據與交接；沒有金鑰明列阻塞，仍完成離線部分 |
 
-## Day 2
+現有 service.py 是 stub，完成後更新工作區 README 的真實入口/命令。若未建立 CLI，不列作已存在命令。缺金鑰不得 fixture fallback 假成功。
 
-- 解析正常 JSON，對非 JSON、缺少回應、拒絕、timeout、供應商錯誤分類。若支援去除 Markdown code fence，要固定規則並測試，不能任意補寫模型缺失的音符。
-- 候選是 object，不用強制 cast 假裝有效；交 D 檢查。直接生成條件限定的練習，不編造歌曲來源、Sample 或工具成功。曲風品質不靠 Prompt 自查就算證明；與 D 另做人工評估。
-- 使用 async provider client，或把同步阻塞呼叫移出事件迴圈；給 B 可辨識的錯誤而非所有錯誤都回空譜。
-- 在 errors.py 定義 PlannerError，提供 code/message；code 僅 LLM_TIMEOUT、LLM_UNAVAILABLE、LLM_OUTPUT_INVALID，B 可依它映射。message 去除秘密，原始供應商資料不進 UI。具體類別變更先告知 B。
-- 提供獨立 CLI、離線測試、真實執行紀錄及交接。
+## 後三天整合與測試
 
-## CLI 交付要求（以下命令需你實作後才存在）
+Day 3 與 B 修真正模型接線；Day 4 與 D 測限制/邊界，保留原始失敗後改善 Prompt；Day 5 配合 A 展示與英文流程說明。CLI/批次/Agent 不得阻擋真實生成主線。
 
-```sh
-python -m server.planner.demo --request contracts/examples/practice-request.json --output /tmp/planner-result.json
-```
+測試覆蓋成功解析、非 JSON、模型/網路失敗與候選交接，使用離線替身與真實呼叫證據分開說明。環境與共享檢查依 TECH_RULES，模組測試命令在完成後補於工作區；依 [模板](../../team/HANDOFF_TEMPLATE.md) 交本目錄 HANDOFF.md。
 
-CLI 呼叫同一個 generate_practice，不另寫第二套生成邏輯。成功 JSON 含 candidate/generation；原始文字證據另保存到不含秘密的紀錄位置並在 HANDOFF 說明。預設真實模型；缺憑證應明確失敗，不能自動回 fixture。給 B/D 確定的環境變數名稱與執行方法。
-
-## 必要測試與驗收
-
-- 離線替身測正常回應解析、非 JSON、缺欄位/錯誤形狀交接、provider error、timeout、模型拒絕，不能測一次付費模型就當完整測試。
-- 建立 tests/__init__.py 後執行 `python -m unittest discover -s server/planner/tests -t . -v`，共享測試 `python -m unittest discover -s server/tests -t . -v`，以及 `python -m mypy`。
-- 一筆真實 CLI 成功與實際模型/Prompt 版本；離線測試不當成真實模型證據。
-- D 要研究的原始無效候選不可被你偷偷修成有效後覆蓋；保留前版，Prompt 改版另建紀錄。
-- 函式 P0 不再拋 NotImplementedError，B 能直接 await；你不需要寫 MCP、自主挑工具或自動修正迴圈。
-
-## Day 3–5
-
-與 B 修接線、與 D 跑邊界案例，保留 System 1 原始失敗，再改善 Prompt。準備 2.5 分鐘生成流程說明；正式 UI 不展示未通過候選，但診斷可以引用保存的原始結果。
-
-## 直接貼給 AI
+## 可直接貼給 AI
 
 ```text
-我負責 C/Planner，在自己的 codex/planner 分支，B 是專案負責人。
-請讀 docs/team/README.md、docs/team/TECH_RULES.md、docs/development/c-planner/README.md 及其契約/範例，檢查 server/planner/service.py 骨架。
-在我的範圍完整實作 async generate_practice、Prompt、模型串接、解析、PlannerError、CLI 和必要離線測試，不只寫建議。
-先用固定選項/請求獨立開發，不等 HTTP/UI。依賴與模型設定需求交 B，不改共用契約或別組模組。
-有可用憑證才執行真實模型；沒有則完成其餘工作並明確列出缺項，不造假成功。保留原始候選供 D 評估，不以 Prompt 自查取代 Verifier。
-實際執行測試/mypy，交付 docs/development/c-planner/HANDOFF.md，填啟動、變數名稱、CLI、錯誤介面、真實與離線測試證據、未完成項目。
+我負責 C/LLM 生成（未來 Planner Agent），在 codex/planner 分支，B 是負責人。
+先讀 docs/team/SCOPE.md、docs/team/README.md、docs/team/TECH_RULES.md、docs/development/c-planner/README.md，與連結契約及現有 service.py。
+只完成期中必做：真實 LLM 串接、Prompt、async generate_practice、解析/錯誤、中繼資料、必要測試與可供 B/D 呼叫的入口。
+不要先做自主規劃、工具選擇、完整 Planner Agent 或自動修正；CLI/批次是加分，不阻擋主線。保留所有已存在程式與未來介面。
+不改 Contract 格式；若必要先列原因/影響。無金鑰先完成離線工作並回報缺項，不能捏造生成成功或真實紀錄。
+配合 D 保存原始回應與版本，不以自動修補覆蓋失敗。實際執行相關檢查，依模板寫 docs/development/c-planner/HANDOFF.md，分級標示完成與限制。
 ```

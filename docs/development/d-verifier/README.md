@@ -1,74 +1,52 @@
-# D 任務書：Python Verifier 與實測評估（前兩天交付）
+# D 任務書：測試、失敗診斷、Verification Log
 
-[共同五天計畫](../../team/README.md) · [技術規則](../../team/TECH_RULES.md) · [工作區](../../../server/verifier/README.md) · [評估](../../../evaluation/README.md)
+[共同分級（先讀）](../../team/SCOPE.md) · [五天分工](../../team/README.md) · [技術/環境](../../team/TECH_RULES.md) · [工作區](../../../server/verifier/README.md) · [評估資料](../../../evaluation/README.md)
 
-## 你在做什麼
+你的主要產出是可重現的測試與真實失敗證據。server/verifier 與未來 Verifier Agent 規劃保留；**確定性檢查工具、基本格式驗證、人工評估都不能命名成已完成 Verifier Agent。**
 
-實作一個確定性的檢查函式，判斷 AI 候選是否可用，回傳具體錯誤。你也負責建立實測證據、診斷模型失敗，讓期中有至少兩個具體案例。不是只幫其他人按測試，也不用等 C 完成才能寫程式。
+## 讀取與修改範圍
 
-## 必讀與修改範圍
+讀 [規則](../../../contracts/RULES.md)、[Schema](../../../contracts/schema.json)、[Python 型別](../../../contracts/models.py)、[形狀驗證](../../../contracts/validation.py)、[manifest](../../../contracts/examples/manifest.json)。修改 server/verifier/、evaluation/、docs/school/verification/ 與本角色文件，不改 C Prompt/B 路由/A UI；工具接線與 B 協調。
 
-讀 [Schema](../../../contracts/schema.json)、[Python 型別](../../../contracts/models.py)、[現成形狀驗證](../../../contracts/validation.py)、[全部規則](../../../contracts/RULES.md)、[範例 manifest](../../../contracts/examples/manifest.json)。
+## 期中必做：實作並展示
 
-修改 server/verifier/、evaluation/、docs/school/verification/、本角色文件。建議 service.py、tests/（加 __init__.py）、evaluation/run.py。不改 C Prompt、B 路由或 A UI；共用規則變更找 B 協調。
+- 先列測試需求、預期與判定方法：正常生成、限制/邊界、實際失敗；覆蓋實際展示流程，不要求先完成全部組合批次框架。
+- 支援既有 validate_practice(request,candidate) 確定性工具與測試。沿用 contracts/validation 做形狀檢查，既定規則查 RULES，不另寫一份不同數值。
+- 因現有 Contract 的 passed 語意，工具回成功前須符合既定硬規則，不能只有 JSON 可解析就算通過；這是專案工程基線，不是要求完整 Agent。未知輸入不崩潰、不修改候選、不呼叫 LLM。
+- 與 C 從 Day 1 開始測真實模型，保存檢查前原始回應；至少兩筆真實失敗與 Verification Log/診斷是最後期中必交。
+- 區分生成錯誤、工具檢出、UI 處理與人工曲風品質；來源證據/紀錄欄位依 SCOPE，不在這裡另訂。
+- 與 B 完成 MCP/Verifier Agent 改造藍圖，說明每個真實問題將由哪個工具/角色抓出與修正；英文失敗分析段落。
 
-## 必須維持的介面
+## 期中加分：必做完成後才實作
 
-```python
-def validate_practice(request: PracticeRequest, candidate: object) -> ValidationResult:
-    ...
-```
+獨立 evaluation CLI、全參數矩陣批次、報表、統計比較、更完整音樂性評估工具或測試自動化。可以先用可重現 Python 測試/簡單呼叫取得必做結果，不必為此先造一套測試平台。已有工具與測試保留。
 
-request 由 B 先驗證，candidate 是未知 object。不要直接存取 candidate 的鍵。用 contracts.validation.validate_contract('PlannerCandidate', candidate) 先做形狀檢查，失敗轉 SCHEMA_INVALID；通過後再做語意。jsonschema 不是整個 Verifier。
+## 未來／期末：期中提出設計
 
-## Day 1：先做 fixture 驗證
+Verifier Agent 自主挑稽核工具、LLM 輔助診斷與證據追溯、回傳 Planner Agent 修正、自動反覆驗證與 MCP 協作。規劃重試/終止策略與人工介入，不必本輪寫完整執行系統。
 
-- 實作 Schema 形狀、有限數值、BPM 對 request、排序、重複事件、難度格線、最大同拍樂器數、request 樂器子集合與三種 focus 必要拍點。
-- code/path/message 完全依 RULES；passed 與 errors 一致。Schema 失敗不繼續處理未知結構。
-- request/candidate 不可被修改、不默默補譜、不呼叫 LLM、不做 HTTP。
-- contracts/examples 的有效候選通過；manifest 裡每個無效候選至少包含 expectedValidationCode。人工候選只能證明驗證器運作，不是 AI 失敗案例。
-- 和 C 索取直接呼叫方式，當天開始建立真實邊界測試，不等整合完成。
+## 前兩天交付
 
-## Day 2：測試、CLI 與評估交接
+| 時間 | 可驗收成果 |
+| --- | --- |
+| Day 1 | 測試清單、fixture 工具基線、和 C 開始真實邊界測試；人工 fixture 只測工具 |
+| Day 2 | 契約內確定性工具/必要測試、已有真實紀錄與診斷初稿、交接；沒找到兩例就列缺口，Day 3–4 繼續，不能造假 |
 
-- 補所有錯誤 code 的獨立測試：有效 beginner/standard、Schema 無效、錯 BPM、同拍順序、重複、beginner 0.25、過多同拍、三種 focus 缺拍、合法但未允許的樂器、subset 有效請求。不再做來源保留 Kick 檢查。
-- 同時測多種語意錯誤、錯誤穩定排序/去重、JSON Pointer 正確、兩個輸入完全未修改。測未知 None/list/字串等輸入不崩潰。
-- 補 CLI，讀檔後呼叫同一個 validate_practice，輸出 ValidationResult；有效 exit 0、候選無效 exit 1、CLI/請求輸入錯誤 exit 2，錯誤說明送 stderr。
-- 建立三曲風 × 兩程度 × 三 focus 的測試矩陣（每格記未執行/通過/失敗，另測樂器子集合）；依實際金鑰/費用與 C 排真實呼叫，不能把未執行格子算通過。和 C 跑模型；若尚無兩例失敗，列通過結果與下一步，不杜撰紀錄。
+有效/無效 fixture 應依 manifest 預期；不把人工修改候選當成模型結果。所有既定規則需有合理覆蓋，但不要求為每種曲風組合都跑付費模型。執行過/未執行/通過/失敗分開記。
 
-## CLI 交付要求（需你實作後才存在）
+## 後三天整合與測試
 
-```sh
-python -m evaluation.run --request contracts/examples/practice-request.json --candidate contracts/examples/planner-candidate.json --output /tmp/validation-result.json
-```
+Day 3 與 B 驗證真實端到端，UI/模型問題交原作者；Day 4 完成兩個真實案例、Log 與藍圖改善對照；Day 5 英文診斷與問答彩排。D 不包辦其他人的模組測試。
 
-此 CLI 不呼叫模型，只驗證指定候選；真實候選由 C 產生。生成和驗證的 run/case/request 識別要在紀錄中連結，每筆候選連結其完整 v2 request，不混用測試條件。
+共享命令依 TECH_RULES，模組測試與實際案例重現方式寫工作區；CLI 若未做，不寫成可用。原始紀錄在 evaluation/records，報告分析在 docs/school/verification，互相連結而不複製規則。交接依 [模板](../../team/HANDOFF_TEMPLATE.md) 放本目錄 HANDOFF.md。
 
-## 真實失敗證據的流程
-
-1. 先定需求與預期，取得 C 的真實原始模型輸出（在 Verifier 攔截前保存）。
-2. 保存請求、模型/Prompt 版本、時間、原始文字、解析候選、Verifier 結果、人工預期與差異，去除秘密。
-3. 區分「生成失敗」「驗證是否檢出」「UI 是否拒絕播放」；攔截成功不是生成成功。
-4. 嘗試初學者限制、focus 拍點、樂器子集合、速度/拍數限制等案例；都通過就如實記通過並擴充情境。測試分布和限制寫清楚，不故意捏造輸出。
-5. Rock/Funk/Hip-hop 的曲風適切性不靠格式或另一個模型自評就算通過；另列人工評估人、理由與限制，說明 v2 沒有 swing/microtiming。
-
-實際紀錄在 evaluation/records，人工 fixtures 在 evaluation/fixtures，共用原件不隨意改。docs/school/verification 寫報告分析與證據連結，不複製偽造執行結果。
-
-## 驗收
-
-提供完整 validate_practice、模組測試、可用 CLI、評估清單、已有真實紀錄、HANDOFF.md。建立 tests/__init__.py 後執行 `python -m unittest discover -s server/verifier/tests -t . -v`、`python -m unittest discover -s server/tests -t . -v`、`python -m mypy`。Day 2 模組可交付，即使模型尚無兩例失敗也要明確回報；Day 3–4 持續和 C 完成真實案例，不能壓到最後。
-
-## Day 3–5
-
-你負責診斷真實接線/邊界差異、協助模組原作者修正，不包辦四人的測試。Day 4 整理至少兩個真實失敗與 MCP/Verifier 改善對照；Day 5 準備英文 2 分鐘診斷及問答。期中不需實作 LLM Verifier Agent 或自動修正循環。
-
-## 直接貼給 AI
+## 可直接貼給 AI
 
 ```text
-我負責 D/Verifier，在 codex/verifier 分支，B 是專案負責人。
-請讀 docs/team/README.md、docs/team/TECH_RULES.md、docs/development/d-verifier/README.md、contracts/RULES.md、Schema、models.py 和 validation.py。
-在我的範圍完整實作純函式 validate_practice、全部確定性規則、必要測試、evaluation.run CLI 與評估紀錄格式，不只寫報告。
-先用共用有效/無效 fixtures 開發，不等 Planner。未知候選先驗 Schema，不修改輸入、不呼叫 LLM、不替模型補譜。
-執行 unittest/mypy 與 CLI；真實失敗必須來自 C 的實際模型執行。缺證據就如實記錄，不能用人工 fixture 假冒。
-交付 docs/development/d-verifier/HANDOFF.md，附命令、驗證結果、已有真實證據、缺項及需要 C/B 配合的具體事項。
+我負責 D/測試、失敗診斷與 Verification Log（未來 Verifier Agent），在 codex/verifier 分支，B 是負責人。
+先讀 docs/team/SCOPE.md、docs/team/README.md、docs/team/TECH_RULES.md、docs/development/d-verifier/README.md，與連結契約及現有驗證工具骨架。
+只完成期中必做：測試計畫、既有契約內確定性工具/必要測試、真實模型失敗紀錄與分析、未來 MCP/多代理藍圖。不要把格式檢查當 Verifier Agent，不先實作自主稽核/自動修正迴圈。
+人工 fixtures 只能驗工具；至少兩個模型失敗必須有 C 的真實原始回應。缺資料就記缺口並與 C 配合，不能捏造或改輸出假冒。
+保留現有程式/介面/未來規劃，不改 Contract 格式或默默縮減 passed 的語意；必要變更先列原因/影響。CLI/批次框架是加分。
+執行相關檢查，原始證據與報告分開保存，依模板寫 docs/development/d-verifier/HANDOFF.md，清楚分級、標示實際完成及未執行檢查。
 ```

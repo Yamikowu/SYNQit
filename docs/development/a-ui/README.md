@@ -1,67 +1,54 @@
-# A 任務書：UI 與 Practice（前兩天交付）
+# A 任務書：UI 與播放
 
-[共同五天計畫](../../team/README.md) · [技術規則](../../team/TECH_RULES.md) · [工作區](../../../src/practice/README.md)
+[共同分級（先讀）](../../team/SCOPE.md) · [五天分工](../../team/README.md) · [技術/環境](../../team/TECH_RULES.md) · [工作區](../../../src/practice/README.md)
 
-## 你在做什麼
+## 開工讀取與修改範圍
 
-使用者輸入三曲風/兩程度/三 focus、BPM 與可用鼓聲；你把 AI 直接產生的四小節鼓譜變成能看、能聽、能用鍵盤跟練的介面。使用 React + TypeScript；B 是專案負責人，負責 Python API。你不需要懂模型或替 C/D 寫後端。
+讀 [前端型別](../../../contracts/index.ts)、[API](../../../contracts/API.md)、[規則](../../../contracts/RULES.md)、[範例](../../../contracts/examples/README.md)、[現有架構](../architecture.md)。再檢查 App.tsx、Phase2.tsx、現有 player/samples，確認實際可沿用能力。
 
-## 必讀（依順序）
+主要修改 src/practice/ 與必要前端入口；A 統一管理前端共用設定，邊界見五天分工。不搬動/刪除既有 Layout、Bind、Play，不改後端或 Contract。
 
-1. 上方共同計畫與技術規則。
-2. [前端型別](../../../contracts/index.ts)、[HTTP](../../../contracts/API.md)、[時間/譜規則](../../../contracts/RULES.md)。
-3. [共用範例導覽](../../../contracts/examples/README.md)，特別是 options-response、generation-success、generation-failure、score-success。
-4. [現有架構](../architecture.md)、src/App.tsx、src/phase2/Phase2.tsx、src/phase2/player.ts、src/phase2/samples.ts。先理解可重用能力，不複製整套 Play。
+## 期中必做：實作並展示
 
-## 可以修改什麼
+- 使用既有 Contract 的選項表單，呼叫選項與生成 API；輸入正確、loading/錯誤/手動重試可用。
+- 顯示四小節事件與生成說明，清楚讓觀眾看懂不同鼓聲/拍點；不要求重新設計複雜遊戲 UI。
+- 使用者手勢啟用音訊後，依譜的 BPM/beat 播放正確內建音色，支援停止與重播；不用等使用者有 MIDI 硬體。
+- 不播放失敗/無效回應；忽略過期生成結果、避免重疊播放，切頁/失焦做必要清理。
+- 有 HTTP adapter；開發時可用 fixture adapter，但人工模式明顯標示，不能在真實 API 失敗時默默切換假成功。固定 fixture 的 request 不冒充任意條件的生成。
+- 和 B/C 完成至少一次真實生成→顯示→播放操作，提供可照做的展示步驟與實際檢查紀錄。
 
-主工作區 src/practice/；可為接入口修改 App.tsx、Phase2.tsx、必要前端設定。不要重寫既有 Layout/Bind/Play，不改 server/、contracts/ 或 D 的測試資料。若需要契約欄位先找 B。
+## 期中加分：必做完成後才實作
 
-## 實作清單與建議檔案（名稱可調整，責任不可混）
+- 鍵盤/MIDI 跟練、倒數/播放線、按鍵提示與時間紀錄。
+- 接既有評分契約/API 顯示演奏結果；不在前端另寫與 Python 不同的演算法。
+- 播放互動與視覺精緻化。已有的相關能力保留，不為這次分級刪除。
 
-- Practice.tsx：從既有導覽進入；由 GET /api/practice-options 顯示 style/difficulty/focus、BPM 與 allowedInstruments。預設三種鼓聲全選；focus 所需樂器不得被取消，或明確禁止提交並說明原因。顯示生成按鈕與練習說明。
-- api.ts：單一前端 adapter，提供練習選項、生成與 P1 評分；fixture/http 使用相同輸入輸出型別，不把資料寫死在元件。
-- fixture-api.ts：載入共用 JSON 範例。只能明確開啟的開發模式，畫面標「人工範例」，不可在 API 失敗時自動冒充真實回應。
-- timeline.ts / player.ts：依 BPM、beat 算時間與 Web Audio 排程；四小節節奏格、目前播放位置、倒數、開始/停止/重播。使用已解碼音色，使用者手勢啟用音訊。
-- input.ts：至少鍵盤可跟練，固定 kick=KeyA、snare=KeyS、hihat=KeyD，畫面顯示對照；文字欄位聚焦/按鍵重複不演奏。未開始或倒數時不記錄。
-- performance：記錄 instrumentId/timeMs，時間對齊練習起點；音訊排程與 performance 時鐘要明確轉換。BPM 改變只影響新請求，演奏中不偷偷改曲。
-- practice.css：可清楚辨識節奏即可，不做落下式遊戲或重新設計整個網站。
+## 未來／期末：期中提出設計
 
-## Day 1
+個人化回饋/長期練習畫面、更多樂器或來源匯入、Agent 操作介面。前端如何送需求、預覽/套用未來 Agent 結果可參與藍圖；本輪不實作完整代理與 MCP。
 
-先用 options-response / generation-success 顯示完整選項、鼓譜與播放；手動開啟聲音後可聽到四小節。提供固定按鍵跟練與停止，先不等後端。完成實際 HTTP adapter 的請求/回應處理，不需要 API 已上線。
+## 前兩天交付
 
-## Day 2
+| 時間 | 可驗收成果 |
+| --- | --- |
+| Day 1 | 用共用 options-response/generation-success 做表單、鼓譜顯示與音效播放；寫 HTTP adapter，不等後端 |
+| Day 2 | 補錯誤/停止/重播/過期回應，提供接 B 的方法，提交 PR 與 HANDOFF；不以跟練或評分未完成阻擋交付 |
 
-接 fixture 成功/失敗切換、錯誤與手動重試；加入過期請求保護、停止/切頁/失焦清理。提供 Vite /api proxy 對應 http://127.0.0.1:8000（目標，由 B 建服務）；HTTP 模式不得回落到 fixture。人工 fixture 只對應其自帶 request；若切換到沒有對應範例的條件，要明確提示或限制 fixture 選項，不能假裝固定範例是動態生成。提交能獨立操作的 PR 與 HANDOFF.md。
+建議模組：Practice.tsx、api.ts、fixture-api.ts、player/timeline、必要樣式；名稱可調整。先做必做，不因任務書提及輸入/評分介面就一併實作加分功能。
 
-## 狀態與錯誤必須完整
+## 後三天整合與測試
 
-選項載入、生成中、成功、失敗、音訊未啟用、播放中、停止/完成。重複生成須取消或忽略舊結果；新條件/新結果不能與舊播放重疊。只允許通過契約/驗證的結果播放；顯示錯誤 code/message，不播錯誤候選。Python 回錯顯示錯誤，不由 UI 自行補譜。
+Day 3 由你接 B 的真實 API 並修前端；Day 4 重播/切條件/逾時/錯誤檢查，核心穩定才加功能；Day 5 提供英文 Demo 操作與備援錄影。執行受影響前端/契約檢查（命令只在 TECH_RULES 維護），實際瀏覽器確認聲音/停止/重播；做不到的檢查寫未執行，不宣稱實機 MIDI 或端到端延遲已驗收。
 
-## P1（P0 完成才做）
+交接依 [模板](../../team/HANDOFF_TEMPLATE.md)，寫入本目錄 HANDOFF.md；目前此文件是任務，不是已完成紀錄。
 
-跟練結束 POST /api/score，顯示 hit/miss/extra/accuracy/偏差；分數只能來自 Python API。評分失敗不刪除演奏紀錄、不阻止重播。MIDI 跟練若沿用容易可加入，無實體設備時明確標示未驗收，不影響鍵盤 Demo。
-
-## 驗收與測試
-
-- npm run contracts:check、npm test、npm run build 通過。
-- 針對有風險的時間轉換、過期回應、事件清理做必要測試，不只測固定常數。
-- 實際瀏覽器操作：選曲風→生成→啟用聲音→倒數→播放→A/S/D 跟練→停止→重播；切頁/失焦不殘留聲音或事件。
-- 無 API 可用時 fixture 模式仍可展示，但明確標示人工資料；正式 HTTP 模式要由 Day 3 與 B 實測。
-- 不宣稱已驗證真實 MIDI 硬體或端到端延遲，除非真的測過。
-
-## Day 3–5 接線責任
-
-你自己接 B API 並修前端問題，不只交畫面等 B 改。Day 4 P0 穩定才接評分，Day 5 提供示範操作與備援錄影。
-
-## 直接貼給 AI
+## 可直接貼給 AI
 
 ```text
 我負責 A/UI，在自己的 codex/practice-ui 分支，B 是專案負責人。
-請讀 docs/team/README.md、docs/team/TECH_RULES.md、docs/development/a-ui/README.md，以及文件連結的v2 契約和現有程式。
-依任務書完成 A 的 P0，不只提出計畫；先用共用 JSON fixture 做可操作畫面/播放/鍵盤跟練，同時提供 HTTP adapter。
-fixture 模式必須標示，API 失敗不能冒充真實生成。只修改 A 範圍，契約或後端需求記入交接，不擅自改別組。
-完成必要測試、建置與可用的瀏覽器操作檢查；未能執行的檢查如實寫明。
-交付 docs/development/a-ui/HANDOFF.md，說明啟動、模式切換、測試結果、待接線項目和實際完成範圍。
+先讀 docs/team/SCOPE.md、README.md、TECH_RULES.md（這三份都在 docs/team/），再讀 docs/development/a-ui/README.md 與連結的契約/現有程式。
+只實作 A 的「期中必做」：表單、真實 HTTP adapter、四小節譜顯示、音效播放/停止/重播與必要錯誤處理。先用清楚標示的 fixture 平行開發，再對接真實 API；不可假成功。
+不要一開始就做跟練/評分/完整 Agent/MCP，不刪除已有相關程式、介面或未來規劃。Contract 格式不得更改，必要變更先列原因/影響交 B。
+保留既有 React/TypeScript 與功能，只修改 A 範圍。執行相關檢查並記錄實際瀏覽器結果，不能執行的如實列出。
+依模板交付 docs/development/a-ui/HANDOFF.md，分別標示必做、加分與未來狀態，不把規劃或 fixture 說成已完成真實流程。
 ```

@@ -1,61 +1,35 @@
-# B：Server / 曲風與練習設定與流程整合
+# B 工作區：Server、API、設定與工具、串接
 
-> **本輪交付依據：[角色詳細任務書](../docs/development/b-server/README.md)。前兩天開發、後三天整合；B 是負責人。以下為模組參考，驗收優先級以角色任務書為準。**
+[完整 B 任務書與 AI 指令](../docs/development/b-server/README.md) · [共同分級](../docs/team/SCOPE.md) · [技術/環境與檢查](../docs/team/TECH_RULES.md) · [API](../contracts/API.md)
 
+## 目前狀態
 
-> 必讀：[共同技術規則](../docs/team/TECH_RULES.md)。A 使用 TypeScript；B/C/D 使用 Python 3.12。各組遵守共同契約，不自行切換語言或另建執行環境。
+目前有 Python 型別/Protocol、Schema 形狀檢查、契約測試，以及生成/驗證/評分的 service.py 骨架。三個 service 仍拋 NotImplementedError；沒有已完成 HTTP、LLM、Practice 或完整 MCP。npm run dev 只啟動前端。這次文件整理不改程式，不把骨架描述為成品。
 
+## 期中必做
 
-## 先讀與開始開發
+選項/生成 API、受控設定/基本工具、C/D 函式串接、契約輸入/輸出與錯誤、必要路由測試、真實模型主線與證據串接。B 為負責人，協調而不包辦別組。MCP/多代理架構文件必交，服務實作不列本輪前置條件。
 
-[總覽](../docs/README.md) · [團隊分工](../docs/team/README.md)
+## 期中加分
 
-[共用契約](../contracts/README.md) → [API 與交接](../contracts/API.md) → [評分規則](../contracts/RULES.md)
+既有 score_performance、score API 的實作/測試，進階診斷/批次工具。若仍是 stub，保留並標未完成，不阻擋必做驗收。
 
-先用 contracts/examples 的人工資料平行開發，再接真實流程；規則以 contracts 為準。
+## 未來／期末
 
+完整 MCP/Agent orchestration、自主工具選擇、自動修正與終止策略等；保留全部介面/規劃，期中交藍圖。
 
-目前只有協作骨架，沒有可啟動後端；npm run dev 仍只啟動 Vite。B/C/D 已統一 Python 3.12；B 負責唯一 HTTP 入口與共用依賴，C/D 提供 Python 模組。目前已有型別與介面骨架，但 HTTP/LLM/業務邏輯尚未實作，詳見 [共同技術規則](../docs/team/TECH_RULES.md)。
+## 子工作區
 
-## 責任
+| 位置 | 負責人 / 用途 |
+| --- | --- |
+| [api](api/README.md) | B：HTTP 與流程 |
+| [data](data/README.md) | B：曲風/程度/重點設定 |
+| [planner](planner/README.md) | C：當期 LLM 模組，未來 Planner Agent |
+| [verifier](verifier/README.md) | D：當期確定性工具與測試，未來 Verifier Agent |
+| [scoring](scoring/README.md) | B：加分評分能力 |
 
-- 維護 contracts 與後端入口，提供練習選項清單和生成 API。
-- 讀取練習設定 → 呼叫 C 的 Planner → 呼叫 D 的驗證器 → 回傳有效結果或明確錯誤。
-- 定義 timeout、請求大小限制、錯誤格式；確保金鑰只在後端且不進日誌。
-- 整理選項設定、基本評分與 MCP 工具規劃，見各子目錄。
-- 接受各組員模組，不代寫所有 Prompt、驗證器或前端功能。
+[Python 型別](../contracts/models.py)、[形狀驗證](../contracts/validation.py)、[契約測試](tests/test_contracts.py) 保留，分別不是業務/音樂語意完成的證據。依 TECH_RULES 建環境與檢查，不在各 README 複製另一套命令。B 完成 HTTP 後補本頁真實啟動/測試入口。
 
-## 子目錄與擁有者
+## 交付
 
-- [api](api/README.md)：B，HTTP 路由與協調。
-- [data](data/README.md)：B，曲風/程度/focus 選項與必要樂器設定。
-- [scoring](scoring/README.md)：B，確定性評分。
-- [planner](planner/README.md)：C，模型生成。
-- [verifier](verifier/README.md)：D，譜檢查。
-
-## 期中邊界與驗收
-
-固定選項設定、單一模型、手動重試；先不做 MCP transport、帳號、雲端部署或多代理自動循環。根目錄套件及 Vite proxy 等設定交 A 統一修改。完成後補後端測試與啟動文件，證明真實 API 可被前端呼叫，模型失敗/無效輸出可安全回傳。一般 HTTP API 不等於 MCP Server。
-
-## Python 環境與檢查（從專案根目錄執行）
-
-```sh
-python3.12 -m venv .venv
-source .venv/bin/activate
-python -m pip install -r server/requirements-dev.txt
-python -m unittest discover -s server/tests -t . -v
-python -m mypy
-```
-
-Windows 啟用方式見共同技術規則。Python 依賴與 mypy.ini 由 B 管理，不需要新增 npm 後端套件。
-
-## 已建立的 Python 骨架
-
-- [共用型別與 Protocol](../contracts/models.py)：保持 HTTP camelCase 欄位。
-- [Schema 形狀驗證](../contracts/validation.py)：使用 jsonschema，不能替代 D 的語意驗證。
-- [Planner 介面](planner/service.py)：C 實作 async generate_practice。
-- [Verifier 介面](verifier/service.py)：D 實作 validate_practice。
-- [評分介面](scoring/service.py)：B 實作 score_performance，經 POST /api/score 給 UI 使用。
-- [契約測試](tests/test_contracts.py)：共享 JSON 範例、邊界值與 Protocol 型別相容性。
-
-三個業務函式目前明確拋出 NotImplementedError；沒有 LLM、HTTP 路由或完整評分流程。B 仍須實作唯一 Python HTTP 服務並更新啟動文件，不能把骨架測試通過寫成 Demo 已完成。
+前兩天交可接線的必做 API/工具/測試與交接；後三天按 [整合清單](../docs/team/INTEGRATION.md) 協調主線、錯誤、報告。詳細交付以 B 任務書為準。
