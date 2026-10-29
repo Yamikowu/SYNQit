@@ -1,23 +1,50 @@
 # C 工作區：LLM 生成（未來 Planner Agent）
 
-[完整 C 任務書與 AI 指令](../../docs/development/c-planner/README.md) · [共同分級](../../docs/team/SCOPE.md) · [技術/命令](../../docs/team/TECH_RULES.md) · [Contract](../../contracts/README.md)
+[C 任務書](../../docs/development/c-planner/README.md) · [交接紀錄](../../docs/development/c-planner/HANDOFF.md) · [共同分級](../../docs/team/SCOPE.md) · [技術/命令](../../docs/team/TECH_RULES.md) · [Contract](../../contracts/README.md)
 
 ## 目前狀態
 
-service.py 提供既有 async generate_practice(request) 介面，仍是 NotImplementedError；Planner 名稱/介面與未來規劃保留，不代表已有 Agent。
+`service.py` 已實作 `async generate_practice(request)`，這是一般 LLM 生成模組，**不是 Planner Agent**。
 
-## 期中必做
+- 真實呼叫 Gemini（預設 `gemini-3.6-flash`）；OpenAI 路徑已實作，只有離線測試，尚未用真實金鑰驗證。
+- Prompt 版本：`planner-v2.1-strict`（對齊 `contracts/RULES.md`）與 `planner-v2.0-baseline`（對照版，刻意不寫細節規則）。
+- 錯誤分三類：`LLM_UNAVAILABLE`、`LLM_TIMEOUT`、`LLM_OUTPUT_INVALID`，由 `errors.py` 匯出 `PlannerError`。
+- 可解析但不合法的候選原樣回傳，交 D 檢查，C 不修補。
+- `generation`（provider／model／promptVersion）由程式填寫，不採用模型自報。
+- 設定 `SYNQIT_RAW_RECORD_DIR` 時，每次呼叫存檢查前的原始紀錄。
 
-一家真實 LLM、Prompt、生成與解析、契約錯誤/中繼資料、必要測試及可直接呼叫入口；配合 D 保存真實原始回應與診斷證據。具體規則只引用 contracts，依賴交 B 統一管理。
+## 環境變數
 
-## 期中加分
+| 名稱 | 說明 |
+| --- | --- |
+| `GEMINI_API_KEY` / `OPENAI_API_KEY` | 金鑰，只放後端環境，不入版控 |
+| `SYNQIT_LLM_PROVIDER` | `gemini`（預設）或 `openai` |
+| `SYNQIT_LLM_MODEL` | 覆蓋預設模型 |
+| `SYNQIT_PROMPT_VERSION` | 預設 `planner-v2.1-strict` |
+| `SYNQIT_LLM_TIMEOUT` | 逾時秒數，預設 30 |
+| `SYNQIT_RAW_RECORD_DIR` | 例如 `evaluation/records` |
 
-便利 CLI、批次/Prompt 比較、更多解析/品質實驗。已有功能保留，未建立 CLI 不當作必做缺陷。
+## 命令
 
-## 未來／期末
+從專案根目錄，並先啟用 Python 3.12 環境：
 
-Planner Agent 自主規劃/選工具、多步任務、與 Verifier Agent 自動修正及 MCP 協作；期中只交相關設計，不先建框架。
+```sh
+# 離線測試（不需金鑰；測試用替身，不是真實模型證據）
+python -m unittest discover -s server/planner -t . -v
 
-## 交付
+# 真實呼叫一次並保存原始紀錄（會消耗 API 額度）
+SYNQIT_RAW_RECORD_DIR=evaluation/records python -c '
+import asyncio, json
+from pathlib import Path
+from server.planner import generate_practice
+req = json.loads(Path("contracts/examples/practice-request.json").read_text())
+print(json.dumps(asyncio.run(generate_practice(req)), ensure_ascii=False, indent=2))
+'
+```
 
-交付可呼叫函式、測試、原始證據與說明給 B；B 整合，C 修回報的個人模組問題並和 D 配合真實案例。詳細文件、驗收與 AI 指令見任務書。完成後補這裡真實入口/命令，不把人工 fixture 當模型結果。
+注意：Gemini 免費層每個模型每天只有 20 次請求，與 B、D 共用金鑰時要先確認額度。
+
+## 期中加分、未來
+
+- 加分：獨立 CLI、批次與 Prompt 比較。尚未建立，不列為現成命令。
+- 未來：Planner Agent 自主規劃、MCP 工具選擇、與 Verifier Agent 自動修正。期中只交設計（見 HANDOFF），不實作。

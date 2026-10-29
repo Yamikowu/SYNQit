@@ -1,0 +1,205 @@
+{
+  "timestamp": "2026-10-29T07:14:51.550392+00:00",
+  "contractVersion": 2,
+  "clientRequestId": "batch-baseline-standard-offbeat_hihat",
+  "request": {
+    "version": 2,
+    "clientRequestId": "batch-baseline-standard-offbeat_hihat",
+    "style": "rock",
+    "difficulty": "standard",
+    "targetBpm": 80,
+    "focus": "offbeat_hihat",
+    "allowedInstruments": [
+      "kick",
+      "snare",
+      "hihat"
+    ]
+  },
+  "generation": {
+    "provider": "gemini",
+    "model": "gemini-3.6-flash",
+    "promptVersion": "planner-v2.0-baseline"
+  },
+  "rawResponse": "{\"pattern\":{\"version\":1,\"bpm\":80,\"timeSignature\":[4,4],\"bars\":4,\"events\":[{\"beat\":1,\"instrumentId\":\"kick\",\"velocity\":0.95},{\"beat\":1.5,\"instrumentId\":\"hihat\",\"velocity\":0.8},{\"beat\":2,\"instrumentId\":\"snare\",\"velocity\":0.9},{\"beat\":2.5,\"instrumentId\":\"hihat\",\"velocity\":0.8},{\"beat\":3,\"instrumentId\":\"kick\",\"velocity\":0.9},{\"beat\":3.5,\"instrumentId\":\"hihat\",\"velocity\":0.8},{\"beat\":4,\"instrumentId\":\"snare\",\"velocity\":0.9},{\"beat\":4.5,\"instrumentId\":\"hihat\",\"velocity\":0.8},{\"beat\":5,\"instrumentId\":\"kick\",\"velocity\":0.95},{\"beat\":5.5,\"instrumentId\":\"hihat\",\"velocity\":0.8},{\"beat\":6,\"instrumentId\":\"snare\",\"velocity\":0.9},{\"beat\":6.5,\"instrumentId\":\"hihat\",\"velocity\":0.8},{\"beat\":7,\"instrumentId\":\"kick\",\"velocity\":0.85},{\"beat\":7.5,\"instrumentId\":\"kick\",\"velocity\":0.9},{\"beat\":7.5,\"instrumentId\":\"hihat\",\"velocity\":0.8},{\"beat\":8,\"instrumentId\":\"snare\",\"velocity\":0.9},{\"beat\":8.5,\"instrumentId\":\"hihat\",\"velocity\":0.8},{\"beat\":9,\"instrumentId\":\"kick\",\"velocity\":0.95},{\"beat\":9.5,\"instrumentId\":\"hihat\",\"velocity\":0.8},{\"beat\":10,\"instrumentId\":\"snare\",\"velocity\":0.9},{\"beat\":10.5,\"instrumentId\":\"hihat\",\"velocity\":0.8},{\"beat\":11,\"instrumentId\":\"kick\",\"velocity\":0.9},{\"beat\":11.5,\"instrumentId\":\"hihat\",\"velocity\":0.8},{\"beat\":12,\"instrumentId\":\"snare\",\"velocity\":0.9},{\"beat\":12.5,\"instrumentId\":\"hihat\",\"velocity\":0.8},{\"beat\":13,\"instrumentId\":\"kick\",\"velocity\":0.95},{\"beat\":13.5,\"instrumentId\":\"hihat\",\"velocity\":0.8},{\"beat\":14,\"instrumentId\":\"snare\",\"velocity\":0.9},{\"beat\":14.5,\"instrumentId\":\"hihat\",\"velocity\":0.8},{\"beat\":15,\"instrumentId\":\"kick\",\"velocity\":0.9},{\"beat\":15.5,\"instrumentId\":\"hihat\",\"velocity\":0.8},{\"beat\":16,\"instrumentId\":\"snare\",\"velocity\":0.95},{\"beat\":16.5,\"instrumentId\":\"snare\",\"velocity\":0.85}]},\"explanation\":\"這是一個4小節的中級搖滾節奏練習，核心重點在於「反拍 Hi-Hat（Offbeat Hi-Hat）」的打擊。踩鈸僅在每拍的反拍（例如 1&, 2&, 3&, 4&）出現，與落在正拍的大鼓和小鼓形成對比，能有效鍛鍊四肢獨立性與穩定度。在第2與第4小節加入了微幅的大鼓與小鼓變化，增添律動推進感。\"}",
+  "parsedCandidate": {
+    "pattern": {
+      "version": 1,
+      "bpm": 80,
+      "timeSignature": [
+        4,
+        4
+      ],
+      "bars": 4,
+      "events": [
+        {
+          "beat": 1,
+          "instrumentId": "kick",
+          "velocity": 0.95
+        },
+        {
+          "beat": 1.5,
+          "instrumentId": "hihat",
+          "velocity": 0.8
+        },
+        {
+          "beat": 2,
+          "instrumentId": "snare",
+          "velocity": 0.9
+        },
+        {
+          "beat": 2.5,
+          "instrumentId": "hihat",
+          "velocity": 0.8
+        },
+        {
+          "beat": 3,
+          "instrumentId": "kick",
+          "velocity": 0.9
+        },
+        {
+          "beat": 3.5,
+          "instrumentId": "hihat",
+          "velocity": 0.8
+        },
+        {
+          "beat": 4,
+          "instrumentId": "snare",
+          "velocity": 0.9
+        },
+        {
+          "beat": 4.5,
+          "instrumentId": "hihat",
+          "velocity": 0.8
+        },
+        {
+          "beat": 5,
+          "instrumentId": "kick",
+          "velocity": 0.95
+        },
+        {
+          "beat": 5.5,
+          "instrumentId": "hihat",
+          "velocity": 0.8
+        },
+        {
+          "beat": 6,
+          "instrumentId": "snare",
+          "velocity": 0.9
+        },
+        {
+          "beat": 6.5,
+          "instrumentId": "hihat",
+          "velocity": 0.8
+        },
+        {
+          "beat": 7,
+          "instrumentId": "kick",
+          "velocity": 0.85
+        },
+        {
+          "beat": 7.5,
+          "instrumentId": "kick",
+          "velocity": 0.9
+        },
+        {
+          "beat": 7.5,
+          "instrumentId": "hihat",
+          "velocity": 0.8
+        },
+        {
+          "beat": 8,
+          "instrumentId": "snare",
+          "velocity": 0.9
+        },
+        {
+          "beat": 8.5,
+          "instrumentId": "hihat",
+          "velocity": 0.8
+        },
+        {
+          "beat": 9,
+          "instrumentId": "kick",
+          "velocity": 0.95
+        },
+        {
+          "beat": 9.5,
+          "instrumentId": "hihat",
+          "velocity": 0.8
+        },
+        {
+          "beat": 10,
+          "instrumentId": "snare",
+          "velocity": 0.9
+        },
+        {
+          "beat": 10.5,
+          "instrumentId": "hihat",
+          "velocity": 0.8
+        },
+        {
+          "beat": 11,
+          "instrumentId": "kick",
+          "velocity": 0.9
+        },
+        {
+          "beat": 11.5,
+          "instrumentId": "hihat",
+          "velocity": 0.8
+        },
+        {
+          "beat": 12,
+          "instrumentId": "snare",
+          "velocity": 0.9
+        },
+        {
+          "beat": 12.5,
+          "instrumentId": "hihat",
+          "velocity": 0.8
+        },
+        {
+          "beat": 13,
+          "instrumentId": "kick",
+          "velocity": 0.95
+        },
+        {
+          "beat": 13.5,
+          "instrumentId": "hihat",
+          "velocity": 0.8
+        },
+        {
+          "beat": 14,
+          "instrumentId": "snare",
+          "velocity": 0.9
+        },
+        {
+          "beat": 14.5,
+          "instrumentId": "hihat",
+          "velocity": 0.8
+        },
+        {
+          "beat": 15,
+          "instrumentId": "kick",
+          "velocity": 0.9
+        },
+        {
+          "beat": 15.5,
+          "instrumentId": "hihat",
+          "velocity": 0.8
+        },
+        {
+          "beat": 16,
+          "instrumentId": "snare",
+          "velocity": 0.95
+        },
+        {
+          "beat": 16.5,
+          "instrumentId": "snare",
+          "velocity": 0.85
+        }
+      ]
+    },
+    "explanation": "這是一個4小節的中級搖滾節奏練習，核心重點在於「反拍 Hi-Hat（Offbeat Hi-Hat）」的打擊。踩鈸僅在每拍的反拍（例如 1&, 2&, 3&, 4&）出現，與落在正拍的大鼓和小鼓形成對比，能有效鍛鍊四肢獨立性與穩定度。在第2與第4小節加入了微幅的大鼓與小鼓變化，增添律動推進感。"
+  },
+  "errorCode": null,
+  "errorMessage": null
+}
