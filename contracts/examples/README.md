@@ -24,3 +24,5 @@ v1 的 song-excerpt、songs-response、invalid-missing-kick 已刪除；不要�
 ## 自然語言新增範例
 
 `interpretation-request`／`ready`／`defaults`／`revision`／`extraction`／`error` 均為人工 Contract 範例，不是真實模型證據。既有 fixtures 全數保留；解讀與生成使用不同 clientRequestId，生成來源透過 API header 關聯。
+
+`generation-unverified.json` 是未驗證實驗回應的人工範例，不是真實模型紀錄；沒有 validation／passed，只有 verification.status=skipped。

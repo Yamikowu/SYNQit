@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { OptionsResponse, PracticeRequest } from '../../contracts';
 import type { PracticeApi } from './api';
 import { PracticeApiError, messageOf } from './errors';
+import ExperimentResult from './ExperimentResult';
 import RequestInput from './RequestInput';
 import PracticeForm from './PracticeForm';
 import PatternGrid from './PatternGrid';
@@ -35,8 +36,9 @@ function PracticeWorkspace({ active, api, mode, createPlayer }: {
   active: boolean; api: PracticeApi; mode: PracticeMode; createPlayer?: PlayerFactory;
 }) {
   const flow = usePractice(api, active, createPlayer, mode === 'http');
-  const { result, options } = flow;
-  const previous = result && (flow.textChanged || !sameConditions(result.request, { ...flow.draft, targetBpm: Number(flow.draft.targetBpm), clientRequestId: '' }));
+  const { result, options, experimentResult } = flow;
+  const displayed = result ?? experimentResult;
+  const previous = displayed && (flow.textChanged || !sameConditions(displayed.request, { ...flow.draft, targetBpm: Number(flow.draft.targetBpm), clientRequestId: '' }));
   const textMode = mode === 'http' && flow.inputMode === 'text';
   const readyToConfirm = flow.interpretation?.interpretation.status === 'ready';
   const canPlay = active && !!result && flow.samplesStatus === 'ready' && flow.audioEnabled;
@@ -53,6 +55,10 @@ function PracticeWorkspace({ active, api, mode, createPlayer }: {
       </header>
       <div className="practice-layout">
         <aside className="practice-sidebar" aria-label="練習設定">
+          {mode === 'http' && <section className="practice-verification-switch" aria-label="D 驗證模式">
+            <label><input type="checkbox" checked={flow.verificationEnabled} onChange={event => flow.changeVerification(event.target.checked)} /> D 確定性檢查</label>
+            <p>{flow.verificationEnabled ? '開啟：通過 D 才可播放。' : '實驗模式：D 未執行，僅觀察原始輸出與格式預覽，不播放。'}</p>
+          </section>}
           {mode === 'http' && <div className="practice-input-modes" role="group" aria-label="需求輸入方式">
             <button type="button" className="practice-secondary" aria-pressed={textMode} onClick={() => flow.changeMode('text')}>文字需求</button>
             <button type="button" className="practice-secondary" aria-pressed={!textMode} onClick={() => flow.changeMode('options')}>直接選條件</button>
@@ -73,12 +79,12 @@ function PracticeWorkspace({ active, api, mode, createPlayer }: {
         <div className="practice-content">
           <section className="practice-score-panel" aria-label="練習譜">
             <div className="practice-score-header"><div><div className="practice-section-label">02 / YOUR GROOVE</div>
-              <h2>{result ? previous ? '上次生成結果' : '你的四小節練習' : '準備好下一段律動'}</h2></div>
+              <h2>{experimentResult ? previous ? '上次未驗證結果' : '未驗證模型輸出' : result ? previous ? '上次生成結果' : '你的四小節練習' : '準備好下一段律動'}</h2></div>
               <div className="practice-tempo"><strong>{result?.pattern.bpm ?? '—'}</strong><span>BPM</span></div>
             </div>
             <p className="practice-live-status" role="status" aria-live="polite">{flow.notice}</p>
             {flow.generationError && <ErrorPanel error={flow.generationError} retry={() => void flow.generate()} label="重新生成" />}
-            {result && options ? <>
+            {experimentResult ? <ExperimentResult result={experimentResult} /> : result && options ? <>
               <ResultConditions request={result.request} options={options} />
               <PatternGrid pattern={result.pattern} />
               <div className="practice-legend"><span>格線：十六分音符</span><span>色塊深淺表示力度</span></div>
@@ -103,7 +109,7 @@ function PracticeWorkspace({ active, api, mode, createPlayer }: {
               <button type="button" className="practice-secondary" onClick={flow.stop} disabled={!flow.playing}>停止</button>
               <button type="button" className="practice-secondary" onClick={flow.play} disabled={!canPlay}>從頭重播</button>
             </div>
-            {!result && <p className="practice-field-help">先建立練習，再播放你的節奏。</p>}
+            {experimentResult ? <p className="practice-field-help">實驗結果未經 D 驗證，播放停用。</p> : !result && <p className="practice-field-help">先建立練習，再播放你的節奏。</p>}
             {flow.audioError && <div className="practice-error" role="alert"><p>{flow.audioError}</p>
               <button type="button" className="practice-secondary" onClick={() => void (flow.samplesStatus === 'error' ? flow.prepareAudio() : flow.enableAudio())}>
                 {flow.samplesStatus === 'error' ? '重新載入音檔' : '重新啟用聲音'}</button></div>}

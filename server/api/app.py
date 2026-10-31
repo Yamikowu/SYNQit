@@ -22,7 +22,7 @@ from server.api.interpretation import load_source, register_interpretation
 from server.planner.interpretation import InterpretPractice, interpret_practice
 from server.data.options import ROOT, get_practice_options
 from server.planner import PlannerError, generate_practice
-from server.records import record_directory, write_record
+from server.records import record_directory, saved_model_text, write_record
 from server.verifier.service import validate_practice
 
 STATUS = {'INVALID_REQUEST': 400, 'LLM_OUTPUT_INVALID': 422, 'VALIDATION_FAILED': 422,
@@ -73,8 +73,7 @@ def create_app(*, planner: GeneratePractice = generate_practice,
         except Exception:
             return failure('INTERNAL_ERROR', uuid.uuid4().hex)
 
-    @app.post('/api/generate-practice')
-    async def generate(http_request: Request) -> JSONResponse:
+    async def run_generation(http_request: Request, *, verify: bool) -> JSONResponse:
         request_id = uuid.uuid4().hex
         client_id: str | None = None
         try:
@@ -115,7 +114,7 @@ def create_app(*, planner: GeneratePractice = generate_practice,
         token = record_directory.set(directory)
         try:
             write_record(directory, 'request', {'requestId': request_id, 'request': request,
-                         'timestamp': datetime.now(timezone.utc).isoformat(), 'contractVersion': 2, **source})
+                         'timestamp': datetime.now(timezone.utc).isoformat(), 'contractVersion': 2, 'verificationMode': 'enforced' if verify else 'skipped', **source})
             task = asyncio.create_task(planner(request))
             pending.add(task)
             task.add_done_callback(pending.discard)
@@ -139,6 +138,19 @@ def create_app(*, planner: GeneratePractice = generate_practice,
                 raise
             # A separate B snapshot guarantees parsed evidence exists before invoking D.
             write_record(directory, 'candidate', result)
+            if not verify:
+                body_experiment = {'version': 2, 'ok': True, 'requestId': request_id,
+                                   'clientRequestId': request['clientRequestId'], 'request': request,
+                                   'generation': result['generation'],
+                                   'candidateJson': json.dumps(result['candidate'], ensure_ascii=False),
+                                   'verification': {'status': 'skipped'}}
+                raw_model_text = saved_model_text(directory)
+                if raw_model_text is not None:
+                    body_experiment['rawModelText'] = raw_model_text
+                validate_contract('ExperimentalGenerationSuccess', body_experiment)
+                write_record(directory, 'outcome', {'requestId': request_id, 'status': 200,
+                             'verification': {'status': 'skipped'}, 'elapsedMs': (time.monotonic() - started) * 1000})
+                return JSONResponse(body_experiment)
             validation = verifier(request, result['candidate'])
             validate_contract('ValidationResult', validation)
             if not validation['passed']:
@@ -171,5 +183,13 @@ def create_app(*, planner: GeneratePractice = generate_practice,
             return failure('INTERNAL_ERROR', request_id, client_id)
         finally:
             record_directory.reset(token)
+
+    @app.post('/api/generate-practice')
+    async def generate(http_request: Request) -> JSONResponse:
+        return await run_generation(http_request, verify=True)
+
+    @app.post('/api/generate-practice-experiment')
+    async def generate_experiment(http_request: Request) -> JSONResponse:
+        return await run_generation(http_request, verify=False)
 
     return app

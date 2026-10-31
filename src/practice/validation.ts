@@ -1,5 +1,5 @@
 import Ajv2020 from 'ajv/dist/2020.js';
-import type { ApiFailure, InterpretationRequest, InterpretationResponse, GenerationResponse, InstrumentId, OptionsResponse, PracticeRequest } from '../../contracts';
+import type { ExperimentalGenerationResponse, PlannerCandidate, ApiFailure, InterpretationRequest, InterpretationResponse, GenerationResponse, InstrumentId, OptionsResponse, PracticeRequest } from '../../contracts';
 import schema from '../../contracts/schema.json';
 import referenceOptions from '../../contracts/examples/options-response.json';
 import { PracticeClientError } from './errors';
@@ -113,4 +113,27 @@ export function validateInterpretation(value: unknown, request: InterpretationRe
     }
   }
   return value;
+}
+
+
+const experimentShape = ajv.compile<ExperimentalGenerationResponse>({ ...schema, $ref: '#/$defs/ExperimentalGenerationResponse' });
+const candidateShape = ajv.compile<PlannerCandidate>({ ...schema, $ref: '#/$defs/PlannerCandidate' });
+export function validateExperiment(value: unknown, request: PracticeRequest): ExperimentalGenerationResponse {
+  if (!experimentShape(value)) invalid('實驗回應不符合 Contract。');
+  if (!value.ok) {
+    validateFailure(value);
+    if (value.error.code === 'VALIDATION_FAILED' || (value.clientRequestId !== undefined && value.clientRequestId !== request.clientRequestId)) invalid('實驗回應與請求或驗證模式不一致。');
+    return value;
+  }
+  if (value.clientRequestId !== request.clientRequestId || value.request.clientRequestId !== request.clientRequestId ||
+      !sameConditions(value.request, request)) invalid('實驗輸出與送出的請求不一致。');
+  return value;
+}
+
+/** Shape-only preview. Never treat this as D verification or a playable result. */
+export function experimentPreview(candidateJson: string): PlannerCandidate | null {
+  try {
+    const value: unknown = JSON.parse(candidateJson);
+    return candidateShape(value) ? value : null;
+  } catch { return null; }
 }

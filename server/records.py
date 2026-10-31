@@ -22,3 +22,12 @@ def write_record(directory: Path, name: str, value: object) -> None:
     # Exclusive creation: evidence must never silently replace an earlier event.
     with (directory / f'{name}.json').open('x', encoding='utf-8') as stream:
         stream.write(sanitize(json.dumps(value, ensure_ascii=False, indent=2)) + '\n')
+
+
+def saved_model_text(directory: Path) -> str | None:
+    """Read successful C model text only; never expose provider error envelopes."""
+    for path in sorted(directory.glob('raw_*.json')):
+        record = json.loads(path.read_text(encoding='utf-8'))
+        if record.get('errorCode') is None and isinstance(record.get('rawResponse'), str):
+            return str(record['rawResponse'])
+    return None

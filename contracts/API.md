@@ -81,3 +81,17 @@ B 僅接受 32 位小寫 hex UUID，查詢受控紀錄目錄中的已保存 read
 使用者可修改理解結果；紀錄保存 interpretedRequest、confirmedRequest、changedFields。回應 request 仍是使用者最後確認的完整請求，不把模型自報當原請求，也不把新的來源資訊加進舊 JSON envelope。
 
 解讀／生成分開計時，各沿用 B 總期限；取消不保證中止供應商呼叫或免計費，晚到結果只留證據，不可作 ready 來源或更新 UI。新前端連到未實作解讀的舊後端（404／405）應明確提示不支援，舊選項／人工模式仍獨立可用，不能自動 fallback 人工成功。
+
+## D 開關與未驗證實驗端點（v2，2026-10-31）
+
+使用者要求暫時略過 D，以觀察模型原樣輸出。為保留舊成功契約，**不修改 GenerationSuccess／ValidationResult，也不把未執行寫成 passed=true**。新增 POST `/api/generate-practice-experiment`，輸入仍為 PracticeRequest，可沿用解讀來源 header。
+
+- 請求 Schema、focus／鼓聲相容性、C 生成／解析、期限、去敏與保存機制保留；這個端點只略過 D 候選檢查，不修改模型 Prompt、候選或生成品質。
+- 成功 200 `ExperimentalGenerationSuccess`：version／ok／requestId／clientRequestId／request／generation，另有 `candidateJson`（解析後候選序列化文字，未修補）及 `verification.status="skipped"`。ok 代表取得輸出，**不是符合需求或驗證通過**。
+- 可選 rawModelText 為成功生成時 C 保存的原始模型文字（已去敏）；不回傳供應商錯誤 envelope。候選不符 PlannerCandidate Schema 仍可在 candidateJson 查看，UI 不得把它轉成正式 GenerationSuccess。
+- ApiFailure 沿用原有錯誤碼；C 非 JSON／供應商／逾時仍是錯誤，原始證據留在 requestId 紀錄。實驗端點不使用 VALIDATION_FAILED，因為未呼叫 D。
+- UI 預設 D 開啟；關閉後明顯標示實驗模式。只做 PlannerCandidate 基本形狀檢查以決定是否顯示格線，不檢查 BPM 與請求相等／focus／難度等，不宣稱準確度。所有實驗結果均禁止播放。
+- 重新開啟時清除實驗結果、取消 pending 工作、停止聲音；後續生成走原 `/api/generate-practice`，D 邏輯完全保留。晚到的舊模式回應不得更新畫面。
+- 原端點永遠 enforced，不接受透過 query/body/header 把原成功條件靜默放寬。舊客戶端與原 fixtures 不變；人工 fixture 模式不提供假的 D 開關。
+
+B 的 request 紀錄標 verificationMode=enforced/skipped，實驗 outcome 記 skipped 且不含 ValidationResult。`python -m evaluation.verify_record <requestId>` 可對 B 保存的同一筆 candidate 補跑 D，另存 `d-recheck-*.json`，不呼叫模型、不修改原候選／原 skipped 紀錄。這份事後檢查不能倒改原 HTTP 結果，也不等於模型自評。

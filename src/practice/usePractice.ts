@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { InterpretationRequest, InterpretationSuccess, GenerationSuccess, OptionsResponse, PracticeRequest } from '../../contracts';
+import type { ExperimentalGenerationSuccess, InterpretationRequest, InterpretationSuccess, GenerationSuccess, OptionsResponse, PracticeRequest } from '../../contracts';
 import type { PracticeApi } from './api';
 import { PracticeApiError, messageOf } from './errors';
 import { FIXTURE_REQUEST } from './fixture-api';
 import { PracticePlayer, type PracticeAudio } from './player';
-import { validateInterpretation, validateInterpretationRequest, validateGeneration, validateOptions, validateRequest } from './validation';
+import { validateExperiment, validateInterpretation, validateInterpretationRequest, validateGeneration, validateOptions, validateRequest } from './validation';
 
 export type PracticeDraft = Omit<PracticeRequest, 'clientRequestId' | 'targetBpm'> & { targetBpm: string };
 type Status = 'idle' | 'loading' | 'ready' | 'error';
@@ -17,6 +17,8 @@ const initialDraft = (): PracticeDraft => {
 
 export function usePractice(api: PracticeApi, active: boolean, createPlayer: PlayerFactory = defaultPlayerFactory, textFirst = false) {
   const [draft, setDraft] = useState(initialDraft);
+  const [verificationEnabled, setVerificationEnabled] = useState(true);
+  const [experimentResult, setExperimentResult] = useState<ExperimentalGenerationSuccess | null>(null);
   const [inputMode, setInputMode] = useState<'text' | 'options'>(textFirst ? 'text' : 'options');
   const [inputText, setInputText] = useState('');
   const [interpretation, setInterpretation] = useState<InterpretationSuccess | null>(null);
@@ -119,12 +121,13 @@ export function usePractice(api: PracticeApi, active: boolean, createPlayer: Pla
     optionsRef.current = null;
     setOptions(null);
     setOptionsStatus('idle');
-    setResult(null);
+    setResult(null); setExperimentResult(null);
     setGenerationStatus('idle');
     setGenerationError(null);
     setDraft(initialDraft());
     setInputMode(textFirst ? 'text' : 'options');
     setTextChanged(false);
+    setVerificationEnabled(true);
     setInterpretation(null);
     setInterpretationError(null);
     setInterpretationStatus('idle');
@@ -155,6 +158,12 @@ export function usePractice(api: PracticeApi, active: boolean, createPlayer: Pla
     return () => { window.removeEventListener('blur', silence); document.removeEventListener('visibilitychange', visibility); };
   }, [stop]);
 
+  function changeVerification(enabled: boolean) {
+    cancel(); stop(); setVerificationEnabled(enabled); setResult(null); setExperimentResult(null);
+    setGenerationError(null); setGenerationStatus('idle');
+    setNotice(enabled ? 'D 已開啟，生成後必須通過確定性檢查才可播放。' : 'D 已關閉：只觀察模型原始輸出，未驗證結果不播放。');
+  }
+
   function changeMode(mode: 'text' | 'options') {
     cancel(); stop(); setInputMode(mode); setGenerationError(null);
     setInterpretation(null); setInterpretationError(null); setInterpretationStatus('idle');
@@ -178,7 +187,7 @@ export function usePractice(api: PracticeApi, active: boolean, createPlayer: Pla
     const serial = ++epoch.current;
     const controller = new AbortController(); requestController.current = controller; generating.current = true;
     setInterpretation(null); setInterpretationError(null); setGenerationError(null); setInterpretationStatus('loading');
-    setResult(null); setNotice('正在理解需求，尚未生成鼓譜…');
+    setResult(null); setExperimentResult(null); setNotice('正在理解需求，尚未生成鼓譜…');
     try {
       const raw = await api.interpret!(request, controller.signal);
       if (serial !== epoch.current || controller.signal.aborted || !activeRef.current || currentApi.current !== api) return;
@@ -211,13 +220,24 @@ export function usePractice(api: PracticeApi, active: boolean, createPlayer: Pla
     const controller = new AbortController();
     requestController.current = controller;
     generating.current = true;
-    setResult(null);
+    setResult(null); setExperimentResult(null);
     setGenerationError(null);
     setGenerationStatus('loading');
     setNotice('正在建立練習，請稍候…');
     try {
-      const raw = await api.generate(request, controller.signal, inputMode === 'text' ? interpretation?.requestId : undefined);
+      const sourceId = inputMode === 'text' ? interpretation?.requestId : undefined;
+      if (!verificationEnabled && !api.generateExperiment) throw new Error('目前服務不支援實驗模式，請重新開啟 D。');
+      const raw = verificationEnabled
+        ? await api.generate(request, controller.signal, sourceId)
+        : await api.generateExperiment!(request, controller.signal, sourceId);
       if (serial !== epoch.current || controller.signal.aborted || !activeRef.current || currentApi.current !== api) return;
+      if (!verificationEnabled) {
+        const experiment = validateExperiment(raw, request);
+        if (!experiment.ok) throw new PracticeApiError(experiment);
+        setExperimentResult(experiment); setTextChanged(false); setGenerationStatus('ready');
+        setNotice('已取得模型原始輸出；D 未執行，這是實驗觀察，不是驗證通過，播放保持停用。');
+        return;
+      }
       const value = validateGeneration(raw, request);
       if (!value.ok) throw new PracticeApiError(value);
       setResult(value);
@@ -259,7 +279,7 @@ export function usePractice(api: PracticeApi, active: boolean, createPlayer: Pla
     } catch (error) { setPlaying(false); setAudioError(messageOf(error)); }
   }
 
-  return { inputMode, changeMode, inputText, changeText, interpretation, interpretationStatus, interpretationError, interpret,
+  return { verificationEnabled, changeVerification, experimentResult, inputMode, changeMode, inputText, changeText, interpretation, interpretationStatus, interpretationError, interpret,
     textChanged, draft, setDraft, options, optionsStatus, optionsError, loadOptions, generationStatus, generationError,
     result, notice, generate, cancel, samplesStatus, audioEnabled, audioBusy, audioError, prepareAudio, enableAudio, playing, play, stop };
 }

@@ -116,5 +116,10 @@
     "file": "interpretation-error.json",
     "definition": "InterpretationResponse",
     "schemaValid": true
+  },
+  {
+    "file": "generation-unverified.json",
+    "definition": "ExperimentalGenerationResponse",
+    "schemaValid": true
   }
 ]

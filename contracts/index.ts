@@ -211,3 +211,19 @@ export type InterpretationSuccess = {
 };
 
 export type InterpretationResponse = (InterpretationSuccess) | (ApiFailure);
+
+export type ExperimentalGenerationSuccess = {
+  version: 2;
+  ok: true;
+  requestId: string;
+  clientRequestId: string;
+  generation: GenerationMetadata;
+  request: PracticeRequest;
+  candidateJson: string;
+  verification: {
+  status: "skipped";
+};
+  rawModelText?: string;
+};
+
+export type ExperimentalGenerationResponse = (ExperimentalGenerationSuccess) | (ApiFailure);

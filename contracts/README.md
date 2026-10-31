@@ -52,3 +52,7 @@ python -m mypy
 ## 自然語言入口
 
 新增解讀端點／型別，沿用 version=2；既有 PracticeRequest、GenerationSuccess、PlannerCandidate 與三個 Python Protocol 不變。先理解、顯示預設來源並由使用者確認後，才走原生成／D／播放流程，詳見 [API 擴充](API.md#自然語言解讀擴充v22026-10-31)。原始文字與解讀結果分開保存。
+
+## 未驗證實驗模式
+
+使用者要求的 D 開關另增實驗端點／兩個型別；原成功／ValidationResult 不變，不以 passed=true 表示略過。實驗結果不可播放，見 [使用與事後補驗](../docs/development/b-server/D_EXPERIMENT.md)。

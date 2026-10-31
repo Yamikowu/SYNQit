@@ -142,4 +142,10 @@ assert(!valid(schema.$defs.InterpretationExtraction, { conditions: { targetBpm: 
 assert(!valid(schema.$defs.InterpretationResult, { status: 'needs_revision', issues: [] }));
 assert(!valid(schema.$defs.InterpretationRequest, { ...interpretationInput, inputText: '' }));
 assert(!valid(schema.$defs.InterpretationRequest, { ...interpretationInput, inputText: 'x'.repeat(2001) }));
+const unverified = read('examples/generation-unverified.json');
+assert(!valid(schema.$defs.GenerationResponse, unverified));
+assert(valid(schema.$defs.ExperimentalGenerationResponse, unverified));
+assert.equal(unverified.verification.status, 'skipped');
+assert(!Object.hasOwn(unverified, 'validation'));
+assert(!valid(schema.$defs.ExperimentalGenerationSuccess, { ...unverified, validation: { passed: true, errors: [] } }));
 console.log(`Contract v2: ${Object.keys(schema.$defs).length} definitions, ${manifest.length} fixtures, boundaries, semantic expectations and score fixture passed.`);

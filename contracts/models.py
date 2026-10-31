@@ -204,6 +204,22 @@ class InterpretationSuccess(TypedDict):
 
 InterpretationResponse: TypeAlias = InterpretationSuccess | ApiFailure
 
+class ExperimentalGenerationSuccessVerification(TypedDict):
+    status: Literal['skipped']
+
+class ExperimentalGenerationSuccess(TypedDict):
+    version: Literal[2]
+    ok: Literal[True]
+    requestId: str
+    clientRequestId: str
+    generation: GenerationMetadata
+    request: PracticeRequest
+    candidateJson: str
+    verification: ExperimentalGenerationSuccessVerification
+    rawModelText: NotRequired[str]
+
+ExperimentalGenerationResponse: TypeAlias = ExperimentalGenerationSuccess | ApiFailure
+
 class PlannerResult(TypedDict):
     candidate: object
     generation: GenerationMetadata

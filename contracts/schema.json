@@ -965,6 +965,73 @@
           "$ref": "#/$defs/ApiFailure"
         }
       ]
+    },
+    "ExperimentalGenerationSuccess": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "version": {
+          "const": 2
+        },
+        "ok": {
+          "const": true
+        },
+        "requestId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "clientRequestId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "generation": {
+          "$ref": "#/$defs/GenerationMetadata"
+        },
+        "request": {
+          "$ref": "#/$defs/PracticeRequest"
+        },
+        "candidateJson": {
+          "type": "string",
+          "minLength": 1
+        },
+        "verification": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "status": {
+              "const": "skipped"
+            }
+          },
+          "required": [
+            "status"
+          ]
+        },
+        "rawModelText": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "version",
+        "ok",
+        "requestId",
+        "clientRequestId",
+        "generation",
+        "request",
+        "candidateJson",
+        "verification"
+      ]
+    },
+    "ExperimentalGenerationResponse": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/ExperimentalGenerationSuccess"
+        },
+        {
+          "$ref": "#/$defs/ApiFailure"
+        }
+      ]
     }
   }
 }

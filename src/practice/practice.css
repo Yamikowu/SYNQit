@@ -128,3 +128,12 @@
 .practice-review dt { color: #b6becb; font-size: 12px; }
 .practice-review dd { margin: 2px 0 0; overflow-wrap: anywhere; }
 .practice-review small { display: block; color: #c3f36b; }
+
+.practice-verification-switch { padding: 14px; margin-bottom: 16px; border: 1px solid #8e7950; border-radius: 12px; background: #29251c; }
+.practice-verification-switch label { display: flex; gap: 8px; align-items: center; font-weight: 600; }
+.practice-verification-switch p, .practice-experiment p { font-size: 13px; line-height: 1.6; }
+.practice-experiment { border-top: 2px solid #d8ad62; padding-top: 12px; }
+.practice-experiment h3 { color: #f0c77e; }
+.practice-raw-output { max-height: 28rem; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; padding: 12px; border: 1px solid #657080; border-radius: 8px; background: #11151b; }
+.practice-experiment dd { margin: 4px 0 12px; overflow-wrap: anywhere; }
+.practice-experiment code { display: block; overflow-wrap: anywhere; }
