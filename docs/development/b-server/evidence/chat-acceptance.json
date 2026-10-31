@@ -1,0 +1,133 @@
+{
+  "date": "2026-10-31",
+  "model": "google/gemini-2.5-flash-lite",
+  "promptVersion": "chat-practice-v1.0",
+  "callsPerSend": 1,
+  "reportedCostUsd": 0.0020815,
+  "priorPaidAcceptanceUsd": 0.0011442,
+  "combinedReportedCostUsd": 0.0032257,
+  "budgetUsd": 0.05,
+  "browserVerified": [
+    "D off: conversation and 4-bar preview, playback disabled",
+    "D on: conversation and D-passed 4-bar pattern; audio enabled, play, stop and replay UI states"
+  ],
+  "audioQualityHumanVerified": false,
+  "originalEvidence": "evaluation/records/<requestId> (local originals retained, not rewritten)",
+  "records": [
+    {
+      "requestId": "d652b45a63644508b531a3bfa55b0198",
+      "classification": "model_invalid_json_extra_closing_brace",
+      "outcome": {
+        "requestId": "d652b45a63644508b531a3bfa55b0198",
+        "errorCode": "LLM_OUTPUT_INVALID"
+      },
+      "usage": {
+        "prompt_tokens": 642,
+        "completion_tokens": 870,
+        "total_tokens": 1512,
+        "cost": 0.0004122
+      },
+      "reply": null
+    },
+    {
+      "requestId": "5ac479bc11c44a8fac3c4d2db3a96b0b",
+      "classification": "model_invalid_json_extra_closing_brace",
+      "outcome": {
+        "requestId": "5ac479bc11c44a8fac3c4d2db3a96b0b",
+        "errorCode": "LLM_OUTPUT_INVALID"
+      },
+      "usage": {
+        "prompt_tokens": 644,
+        "completion_tokens": 792,
+        "total_tokens": 1436,
+        "cost": 0.0003812
+      },
+      "reply": null
+    },
+    {
+      "requestId": "b99080a481994d65a0939ae7e5b8db47",
+      "classification": "integration_provider_grammar_too_complex",
+      "outcome": {
+        "requestId": "b99080a481994d65a0939ae7e5b8db47",
+        "errorCode": "LLM_UNAVAILABLE"
+      },
+      "usage": null,
+      "reply": null
+    },
+    {
+      "requestId": "d8598d78f3ab452fb7b0c61a5edbd677",
+      "classification": "integration_schema_conversion_removed_pattern_fixed",
+      "outcome": {
+        "requestId": "d8598d78f3ab452fb7b0c61a5edbd677",
+        "status": 200,
+        "verification": "skipped",
+        "validation": null,
+        "elapsedMs": 2675.0443749915576
+      },
+      "usage": {
+        "prompt_tokens": 645,
+        "completion_tokens": 722,
+        "total_tokens": 1367,
+        "cost": 0.0003533
+      },
+      "reply": "好的，這是一個為您準備的四小節、80 BPM 的初學 Funk 節奏，著重於練習反拍 Hi-Hat，並使用大鼓、小鼓和 Hi-Hat。"
+    },
+    {
+      "requestId": "547c289030a142799a72a02ec4d5b928",
+      "classification": "d_disabled_preview_displayed_playback_disabled",
+      "outcome": {
+        "requestId": "547c289030a142799a72a02ec4d5b928",
+        "status": 200,
+        "verification": "skipped",
+        "validation": null,
+        "elapsedMs": 3224.8714590095915
+      },
+      "usage": {
+        "prompt_tokens": 647,
+        "completion_tokens": 775,
+        "total_tokens": 1422,
+        "cost": 0.0003747
+      },
+      "reply": "好的，這是一個為您準備的四小節、80 BPM 的初學 Funk 節奏，專注於反拍 Hi-Hat 的練習，使用大鼓、小鼓和 Hi-Hat。"
+    },
+    {
+      "requestId": "593cc9f19c1e4e58a5170464c09ab5cc",
+      "classification": "d_passed_browser_play_stop_replay_verified",
+      "outcome": {
+        "requestId": "593cc9f19c1e4e58a5170464c09ab5cc",
+        "status": 200,
+        "verification": "passed",
+        "validation": {
+          "passed": true,
+          "errors": []
+        },
+        "elapsedMs": 3955.0954579899553
+      },
+      "usage": {
+        "prompt_tokens": 646,
+        "completion_tokens": 1014,
+        "total_tokens": 1660,
+        "cost": 0.0004702
+      },
+      "reply": "好的，這是一個為您準備的 4 小節、80 BPM 的初學 Funk 節奏，專注於反拍 Hi-Hat 的練習。此節奏僅使用大鼓、小鼓和 Hi-Hat。"
+    },
+    {
+      "requestId": "4da422c5f3be45aa888e967baa3adb22",
+      "classification": "unsupported_request_conversational_reply_no_pattern",
+      "outcome": {
+        "requestId": "4da422c5f3be45aa888e967baa3adb22",
+        "status": 200,
+        "verification": "none",
+        "validation": null,
+        "elapsedMs": 1656.2285419931868
+      },
+      "usage": {
+        "prompt_tokens": 623,
+        "completion_tokens": 69,
+        "total_tokens": 692,
+        "cost": 8.99e-05
+      },
+      "reply": "我無法製作八小節的鋼琴旋律，因為我只能製作四小節的鼓譜，並且支援的樂器只有底鼓、軍鼓和踩鈸。請問您需要我製作四小節的鼓譜嗎？"
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "version": 2,
+  "ok": true,
+  "requestId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "stage": "generation",
+  "rawModelText": "{\"pattern\":\"artificial contract example only\"}",
+  "candidateJson": "{\"pattern\":\"artificial contract example only\"}",
+  "generation": {
+    "provider": "fixture",
+    "model": "artificial-example",
+    "promptVersion": "test"
+  },
+  "verificationMode": "skipped"
+}

@@ -1,8 +1,10 @@
-import type { ExperimentalGenerationResponse, InterpretationRequest, InterpretationResponse, GenerationResponse, OptionsResponse, PracticeRequest } from '../../contracts';
+import type { ChatPracticeRequest, ChatPracticeResponse, ResponseInspectionSuccess, ExperimentalGenerationResponse, InterpretationRequest, InterpretationResponse, GenerationResponse, OptionsResponse, PracticeRequest } from '../../contracts';
 import { PracticeApiError, PracticeClientError, isAbort } from './errors';
-import { validateExperiment, validateInterpretation, validateInterpretationRequest, validateFailure, validateGeneration, validateOptions, validateRequest } from './validation';
+import { validateChat, validateChatRequest, validateResponseInspection, validateExperiment, validateInterpretation, validateInterpretationRequest, validateFailure, validateGeneration, validateOptions, validateRequest } from './validation';
 
 export interface PracticeApi {
+  chat?(request: ChatPracticeRequest, signal?: AbortSignal): Promise<ChatPracticeResponse>;
+  getResponse?(requestId: string, signal?: AbortSignal): Promise<ResponseInspectionSuccess>;
   getOptions(signal?: AbortSignal): Promise<OptionsResponse>;
   generateExperiment?(request: PracticeRequest, signal?: AbortSignal, interpretationId?: string): Promise<ExperimentalGenerationResponse>;
   interpret?(request: InterpretationRequest, signal?: AbortSignal): Promise<InterpretationResponse>;
@@ -32,6 +34,23 @@ export function createHttpApi(baseUrl = '', fetcher: typeof fetch = (...args) =>
     return { response, body };
   }
   return {
+    async chat(request, signal) {
+      validateChatRequest(request);
+      const {response,body}=await read('/api/chat-practice',{method:'POST',signal,headers:{Accept:'application/json','Content-Type':'application/json'},body:JSON.stringify(request)});
+      if (response.status===404 || response.status===405) throw new PracticeClientError('configuration','目前後端不支援直接對話生成，請更新並重啟後端。');
+      const value=validateChat(body,request);
+      if (response.status !== (value.ok ? 200 : errorStatus[value.error.code])) throw new PracticeClientError('contract','對話狀態與回應不一致。');
+      return value;
+    },
+    async getResponse(requestId, signal) {
+      if (!/^[0-9a-f]{32}$/.test(requestId)) throw new PracticeClientError('contract', '回應紀錄 ID 格式無效。');
+      const { response, body } = await read(`/api/practice-responses/${requestId}`, { signal, headers: { Accept: 'application/json' } });
+      if (response.status === 404 || response.status === 405) throw new PracticeClientError('configuration', '目前後端不支援保存回應查閱，請更新後端。');
+      if (response.status === 200) return validateResponseInspection(body, requestId);
+      const failure = validateFailure(body);
+      if (!((response.status === 400 && failure.error.code === 'INVALID_REQUEST') || (response.status === 500 && failure.error.code === 'INTERNAL_ERROR'))) throw new PracticeClientError('contract', '保存回應查閱的 HTTP 狀態與內容不一致。');
+      throw new PracticeApiError(failure);
+    },
     async getOptions(signal) {
       const { response, body } = await read('/api/practice-options', { signal, headers: { Accept: 'application/json' } });
       if (response.status === 200) return validateOptions(body);

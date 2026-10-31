@@ -1,0 +1,19 @@
+{
+  "version": 2,
+  "clientRequestId": "interpret-001",
+  "inputText": "80 BPM 的初學 Funk，練反拍 Hi-Hat",
+  "defaults": {
+    "version": 2,
+    "clientRequestId": "interpret-001",
+    "style": "rock",
+    "difficulty": "beginner",
+    "targetBpm": 80,
+    "focus": "steady_backbeat",
+    "allowedInstruments": [
+      "kick",
+      "snare",
+      "hihat"
+    ]
+  },
+  "verify": false
+}

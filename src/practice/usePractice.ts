@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { ExperimentalGenerationSuccess, InterpretationRequest, InterpretationSuccess, GenerationSuccess, OptionsResponse, PracticeRequest } from '../../contracts';
+import type { ChatPracticeSuccess, ExperimentalGenerationSuccess, InterpretationRequest, InterpretationSuccess, GenerationSuccess, OptionsResponse, PracticeRequest } from '../../contracts';
 import type { PracticeApi } from './api';
 import { PracticeApiError, messageOf } from './errors';
 import { FIXTURE_REQUEST } from './fixture-api';
 import { PracticePlayer, type PracticeAudio } from './player';
-import { validateExperiment, validateInterpretation, validateInterpretationRequest, validateGeneration, validateOptions, validateRequest } from './validation';
+import { validateChat, validateChatRequest, validateExperiment, validateInterpretation, validateInterpretationRequest, validateGeneration, validateOptions, validateRequest } from './validation';
 
 export type PracticeDraft = Omit<PracticeRequest, 'clientRequestId' | 'targetBpm'> & { targetBpm: string };
 type Status = 'idle' | 'loading' | 'ready' | 'error';
@@ -21,6 +21,8 @@ export function usePractice(api: PracticeApi, active: boolean, createPlayer: Pla
   const [experimentResult, setExperimentResult] = useState<ExperimentalGenerationSuccess | null>(null);
   const [inputMode, setInputMode] = useState<'text' | 'options'>(textFirst ? 'text' : 'options');
   const [inputText, setInputText] = useState('');
+  const [chatResult, setChatResult] = useState<ChatPracticeSuccess | null>(null);
+  const [chatDefaults, setChatDefaults] = useState<PracticeRequest | null>(null);
   const [interpretation, setInterpretation] = useState<InterpretationSuccess | null>(null);
   const [interpretationStatus, setInterpretationStatus] = useState<Status>('idle');
   const [interpretationError, setInterpretationError] = useState<Error | null>(null);
@@ -121,7 +123,7 @@ export function usePractice(api: PracticeApi, active: boolean, createPlayer: Pla
     optionsRef.current = null;
     setOptions(null);
     setOptionsStatus('idle');
-    setResult(null); setExperimentResult(null);
+    setResult(null); setExperimentResult(null); setChatResult(null); setChatDefaults(null);
     setGenerationStatus('idle');
     setGenerationError(null);
     setDraft(initialDraft());
@@ -159,13 +161,13 @@ export function usePractice(api: PracticeApi, active: boolean, createPlayer: Pla
   }, [stop]);
 
   function changeVerification(enabled: boolean) {
-    cancel(); stop(); setVerificationEnabled(enabled); setResult(null); setExperimentResult(null);
+    cancel(); stop(); setChatResult(null); setVerificationEnabled(enabled); setResult(null); setExperimentResult(null);
     setGenerationError(null); setGenerationStatus('idle');
     setNotice(enabled ? 'D 已開啟，生成後必須通過確定性檢查才可播放。' : 'D 已關閉：只觀察模型原始輸出，未驗證結果不播放。');
   }
 
   function changeMode(mode: 'text' | 'options') {
-    cancel(); stop(); setInputMode(mode); setGenerationError(null);
+    cancel(); stop(); setChatResult(null); setInputMode(mode); setGenerationError(null);
     setInterpretation(null); setInterpretationError(null); setInterpretationStatus('idle');
   }
 
@@ -206,6 +208,37 @@ export function usePractice(api: PracticeApi, active: boolean, createPlayer: Pla
     } finally {
       if (serial === epoch.current) { generating.current = false; requestController.current = null; }
     }
+  }
+
+  async function sendChat() {
+    if (!activeRef.current || generating.current || !options || optionsStatus !== 'ready') return;
+    let request;
+    try {
+      const clientRequestId=crypto.randomUUID();
+      request=validateChatRequest({version:2,clientRequestId,inputText:inputText.trim(),defaults:{...draft,targetBpm:Number(draft.targetBpm),clientRequestId},verify:verificationEnabled});
+      if (!api.chat) throw new Error('目前服務不支援直接對話生成，請更新後端。');
+    } catch(error) {setGenerationError(new Error(messageOf(error)));setGenerationStatus('error');return;}
+    cancel();stop();const serial=++epoch.current;const controller=new AbortController();requestController.current=controller;generating.current=true;
+    setChatResult(null);setResult(null);setExperimentResult(null);setGenerationError(null);setInterpretation(null);setInterpretationError(null);setGenerationStatus('loading');
+    setNotice('正在回覆並編排律動…');
+    try {
+      const raw=await api.chat!(request,controller.signal);
+      if(serial!==epoch.current || controller.signal.aborted || !activeRef.current || currentApi.current!==api)return;
+      const value=validateChat(raw,request);
+      if(!value.ok)throw new PracticeApiError(value);
+      if(value.verification==='passed' && value.request && value.candidateJson) {
+        const candidate=JSON.parse(value.candidateJson);
+        const accepted=validateGeneration({version:2,ok:true,requestId:value.requestId,clientRequestId:value.clientRequestId,request:value.request,
+          pattern:candidate.pattern,explanation:candidate.explanation,generation:value.generation,validation:value.validation},value.request);
+        if(!accepted.ok)throw new PracticeApiError(accepted);
+        setResult(accepted);
+      }
+      setChatResult(value);setChatDefaults(request.defaults);setGenerationStatus('ready');setTextChanged(false);
+      setNotice(value.verification==='passed'?'律動已通過 D，可啟用聲音播放。':value.verification==='skipped'?'D 未執行，僅預覽、不播放。':value.verification==='rejected'?'D 未通過；保留模型回覆與譜面預覽，不播放。':'模型已回覆；這次沒有生成鼓譜。');
+    } catch(error) {
+      if(serial!==epoch.current || controller.signal.aborted || !activeRef.current || currentApi.current!==api)return;
+      setGenerationError(error instanceof Error?error:new Error(messageOf(error)));setGenerationStatus('error');setNotice('回覆失敗，可手動重試。');
+    } finally {if(serial===epoch.current){generating.current=false;requestController.current=null;}}
   }
 
   async function generate() {
@@ -279,7 +312,7 @@ export function usePractice(api: PracticeApi, active: boolean, createPlayer: Pla
     } catch (error) { setPlaying(false); setAudioError(messageOf(error)); }
   }
 
-  return { verificationEnabled, changeVerification, experimentResult, inputMode, changeMode, inputText, changeText, interpretation, interpretationStatus, interpretationError, interpret,
+  return { chatResult, chatDefaults, sendChat, verificationEnabled, changeVerification, experimentResult, inputMode, changeMode, inputText, changeText, interpretation, interpretationStatus, interpretationError, interpret,
     textChanged, draft, setDraft, options, optionsStatus, optionsError, loadOptions, generationStatus, generationError,
     result, notice, generate, cancel, samplesStatus, audioEnabled, audioBusy, audioError, prepareAudio, enableAudio, playing, play, stop };
 }

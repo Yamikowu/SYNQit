@@ -31,3 +31,8 @@
 ## OpenRouter 供應商
 
 固定免費模型與零價格篩選、獨立 key／URL、metadata、錯誤原文保存去敏、401／402／429／HTTP 200 error、截斷／拒絕、socket timeout／同模型重試已離線驗證。Python 總計 89、前端 80 tests 通過；Postman 本機 HTTP 模擬四情境通過。官方目錄有免費端點不等於本帳號已能生成，實際解讀／生成／播放 E2E 待 OPENROUTER_API_KEY。見 [交接](../docs/development/b-server/OPENROUTER.md)。
+
+
+## 直接對話生成回歸（2026-10-31）
+
+文字入口改為 chat-practice 單次模型呼叫，舊兩階段測試僅驗舊 API／hook 相容性，主 UI 不再經理解確認。D 開／關、純文字澄清、格式／網路／期限／保存錯誤及過期回應分開驗證，見 [CHAT_ENTRY](../docs/development/b-server/CHAT_ENTRY.md) 與真實驗收索引。Fixtures 不能計入真實生成成功率。

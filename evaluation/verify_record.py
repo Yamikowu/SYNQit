@@ -24,8 +24,10 @@ def verify_saved_generation(request_id: str, records_dir: Path = Path('evaluatio
     directory = records_dir / request_id
     record = json.loads((directory / 'request.json').read_text(encoding='utf-8'))
     candidate = json.loads((directory / 'candidate.json').read_text(encoding='utf-8'))
-    validate_contract('PracticeRequest', record['request'])
-    result = validate_practice(cast(PracticeRequest, record['request']), candidate['candidate'])
+    # Chat candidates use model-resolved conditions; the original request is a defaults snapshot.
+    effective_request = candidate['resolvedRequest'] if record.get('stage') == 'chat' else record['request']
+    validate_contract('PracticeRequest', effective_request)
+    result = validate_practice(cast(PracticeRequest, effective_request), candidate['candidate'])
     write_record(directory, 'd-recheck-' + uuid.uuid4().hex, {
         'requestId': request_id, 'timestamp': datetime.now(timezone.utc).isoformat(),
         'stage': 'offline_d_recheck', 'validation': result,

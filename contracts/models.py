@@ -220,6 +220,43 @@ class ExperimentalGenerationSuccess(TypedDict):
 
 ExperimentalGenerationResponse: TypeAlias = ExperimentalGenerationSuccess | ApiFailure
 
+class ResponseInspectionSuccess(TypedDict):
+    version: Literal[2]
+    ok: Literal[True]
+    requestId: str
+    stage: Literal['interpretation', 'generation']
+    rawModelText: NotRequired[str]
+    candidateJson: NotRequired[str]
+    generation: NotRequired[GenerationMetadata]
+    validation: NotRequired[ValidationResult]
+    verificationMode: NotRequired[Literal['enforced', 'skipped']]
+    errorCode: NotRequired[Literal['INVALID_REQUEST', 'LLM_UNAVAILABLE', 'LLM_TIMEOUT', 'LLM_OUTPUT_INVALID', 'VALIDATION_FAILED', 'INTERNAL_ERROR']]
+    providerErrorCode: NotRequired[int]
+
+ResponseInspectionResponse: TypeAlias = ResponseInspectionSuccess | ApiFailure
+
+class ChatPracticeRequest(TypedDict):
+    version: Literal[2]
+    clientRequestId: str
+    inputText: str
+    defaults: PracticeRequest
+    verify: bool
+
+class ChatPracticeSuccess(TypedDict):
+    version: Literal[2]
+    ok: Literal[True]
+    requestId: str
+    clientRequestId: str
+    inputText: str
+    reply: str
+    generation: GenerationMetadata
+    request: NotRequired[PracticeRequest]
+    candidateJson: NotRequired[str]
+    verification: Literal['none', 'skipped', 'passed', 'rejected']
+    validation: NotRequired[ValidationResult]
+
+ChatPracticeResponse: TypeAlias = ChatPracticeSuccess | ApiFailure
+
 class PlannerResult(TypedDict):
     candidate: object
     generation: GenerationMetadata

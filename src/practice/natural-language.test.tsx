@@ -116,26 +116,18 @@ describe('natural-language review lifecycle',()=>{
   it('keeps fixture generation usable after switching from an HTTP workspace',async()=>{
     const {api}=apiSetup();const fixture=createFixtureApi();
     const {rerender}=render(<Practice active settings={{api,mode:'http'}} createPlayer={player}/>);
-    await screen.findByRole('button',{name:'理解需求'});
+    await screen.findByRole('button',{name:'送出'});
     rerender(<Practice active settings={{api:fixture,mode:'fixture'}} createPlayer={player}/>);
     fireEvent.click(await screen.findByRole('button',{name:/載入人工範例/}));
     await screen.findByText('你的四小節練習');
   });
-  it('shows source labels and manual changes before explicit confirmation',async()=>{
-    const {api,generate}=apiSetup();render(<Practice active settings={{api,mode:'http'}} createPlayer={player}/>);
+  it('offers direct sending instead of interpretation and confirmation gates',async()=>{
+    const {api,interpret,generate}=apiSetup();render(<Practice active settings={{api,mode:'http'}} createPlayer={player}/>);
     fireEvent.change(screen.getByLabelText('你的練習需求'),{target:{value:'Funk'}});
-    fireEvent.click(await screen.findByRole('button',{name:'理解需求'}));
-    await screen.findByRole('region',{name:'系統理解的條件'});
-    expect(screen.getAllByText(/使用預設/).length).toBeGreaterThan(0);
-    expect(screen.getByText(/來自文字/)).toBeTruthy();expect(generate).not.toHaveBeenCalled();
-    fireEvent.change(screen.getByLabelText('曲風'),{target:{value:'rock'}});
-    expect(screen.getByText(/已手動修改/)).toBeTruthy();
-    fireEvent.click(screen.getByRole('button',{name:/確認條件並生成/}));
-    await screen.findByText('你的四小節練習');
-    expect(generate.mock.calls[0][0].style).toBe('rock');
-    fireEvent.change(screen.getByLabelText('你的練習需求'),{target:{value:'new text'}});
-    expect(screen.getByText('上次生成結果')).toBeTruthy();
-    expect((screen.getByRole('button',{name:/請先理解需求/}) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.queryByRole('button',{name:'理解需求'})).toBeNull();
+    expect(screen.queryByRole('button',{name:/確認條件並生成/})).toBeNull();
+    expect(screen.getByRole('button',{name:'送出'})).toBeTruthy();
+    expect(interpret).not.toHaveBeenCalled();expect(generate).not.toHaveBeenCalled();
   });
 });
 

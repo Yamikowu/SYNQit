@@ -58,9 +58,9 @@ async def interpret_practice(request: InterpretationRequest, *, transport: Trans
     except PlannerError as exc:
         if directory is not None:
             write_record(directory, 'interpretation-raw', {'stage': 'interpretation', 'generation': generation,
-                         'rawResponse': exc.raw_response or raw, 'parsedExtraction': parsed, 'errorCode': exc.code})
+                         'rawResponse': exc.raw_response or raw, 'modelText': raw, 'parsedExtraction': parsed, 'errorCode': exc.code})
         raise
     if directory is not None:
         write_record(directory, 'interpretation-raw', {'stage': 'interpretation', 'generation': generation,
-                     'rawResponse': raw, 'parsedExtraction': parsed})
+                     'rawResponse': raw, 'modelText': raw, 'parsedExtraction': parsed})
     return {'extraction': cast(InterpretationExtraction, parsed), 'generation': generation}

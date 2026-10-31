@@ -1,0 +1,14 @@
+{
+  "version": 2,
+  "ok": true,
+  "requestId": "11111111111111111111111111111111",
+  "clientRequestId": "interpret-001",
+  "inputText": "80 BPM 的初學 Funk，練反拍 Hi-Hat",
+  "reply": "人工契約範例：鋼琴不在支援範圍，要改成鼓譜嗎？",
+  "generation": {
+    "provider": "fixture",
+    "model": "fixture",
+    "promptVersion": "fixture-chat"
+  },
+  "verification": "none"
+}

@@ -1032,6 +1032,184 @@
           "$ref": "#/$defs/ApiFailure"
         }
       ]
+    },
+    "ResponseInspectionSuccess": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "version": {
+          "const": 2
+        },
+        "ok": {
+          "const": true
+        },
+        "requestId": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{32}$"
+        },
+        "stage": {
+          "type": "string",
+          "enum": [
+            "interpretation",
+            "generation"
+          ]
+        },
+        "rawModelText": {
+          "type": "string"
+        },
+        "candidateJson": {
+          "type": "string"
+        },
+        "generation": {
+          "$ref": "#/$defs/GenerationMetadata"
+        },
+        "validation": {
+          "$ref": "#/$defs/ValidationResult"
+        },
+        "verificationMode": {
+          "type": "string",
+          "enum": [
+            "enforced",
+            "skipped"
+          ]
+        },
+        "errorCode": {
+          "type": "string",
+          "enum": [
+            "INVALID_REQUEST",
+            "LLM_UNAVAILABLE",
+            "LLM_TIMEOUT",
+            "LLM_OUTPUT_INVALID",
+            "VALIDATION_FAILED",
+            "INTERNAL_ERROR"
+          ]
+        },
+        "providerErrorCode": {
+          "type": "integer",
+          "minimum": 100,
+          "maximum": 599
+        }
+      },
+      "required": [
+        "version",
+        "ok",
+        "requestId",
+        "stage"
+      ]
+    },
+    "ResponseInspectionResponse": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/ResponseInspectionSuccess"
+        },
+        {
+          "$ref": "#/$defs/ApiFailure"
+        }
+      ]
+    },
+    "ChatPracticeRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "version": {
+          "const": 2
+        },
+        "clientRequestId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "inputText": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "defaults": {
+          "$ref": "#/$defs/PracticeRequest"
+        },
+        "verify": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "version",
+        "clientRequestId",
+        "inputText",
+        "defaults",
+        "verify"
+      ]
+    },
+    "ChatPracticeSuccess": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "version": {
+          "const": 2
+        },
+        "ok": {
+          "const": true
+        },
+        "requestId": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{32}$"
+        },
+        "clientRequestId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "inputText": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "reply": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000
+        },
+        "generation": {
+          "$ref": "#/$defs/GenerationMetadata"
+        },
+        "request": {
+          "$ref": "#/$defs/PracticeRequest"
+        },
+        "candidateJson": {
+          "type": "string"
+        },
+        "verification": {
+          "type": "string",
+          "enum": [
+            "none",
+            "skipped",
+            "passed",
+            "rejected"
+          ]
+        },
+        "validation": {
+          "$ref": "#/$defs/ValidationResult"
+        }
+      },
+      "required": [
+        "version",
+        "ok",
+        "requestId",
+        "clientRequestId",
+        "inputText",
+        "reply",
+        "generation",
+        "verification"
+      ]
+    },
+    "ChatPracticeResponse": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/ChatPracticeSuccess"
+        },
+        {
+          "$ref": "#/$defs/ApiFailure"
+        }
+      ]
     }
   }
 }

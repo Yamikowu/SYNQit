@@ -95,3 +95,15 @@ B 僅接受 32 位小寫 hex UUID，查詢受控紀錄目錄中的已保存 read
 - 原端點永遠 enforced，不接受透過 query/body/header 把原成功條件靜默放寬。舊客戶端與原 fixtures 不變；人工 fixture 模式不提供假的 D 開關。
 
 B 的 request 紀錄標 verificationMode=enforced/skipped，實驗 outcome 記 skipped 且不含 ValidationResult。`python -m evaluation.verify_record <requestId>` 可對 B 保存的同一筆 candidate 補跑 D，另存 `d-recheck-*.json`，不呼叫模型、不修改原候選／原 skipped 紀錄。這份事後檢查不能倒改原 HTTP 結果，也不等於模型自評。
+
+
+## 保存回應查閱（新增能力）
+
+GET `/api/practice-responses/{requestId}` 使用 32 位小寫十六進位 ID，回傳 ResponseInspectionSuccess 或既有 ApiFailure。此端點只讀保存資料，不觸發生成、驗證或播放；不存在／無效 ID 回 400，內部讀取錯誤回安全的 500。原始模型文字與候選為選填；供應商錯誤原文不提供。providerErrorCode 僅表示供應商回應中的錯誤碼。保存投影不是當時完整 HTTP 回應，既有 v2 生成 API 不變。詳見 B 的 MODEL_RESPONSES.md。
+
+
+## 直接對話生成（新增）
+
+POST `/api/chat-practice` 接受 ChatPracticeRequest（version:2、clientRequestId、inputText、defaults、verify）；一次模型呼叫回 ChatPracticeSuccess 或既有 ApiFailure。defaults.clientRequestId 必須與外層相同。文字明確要求優先，缺項參考 defaults。成功 reply 是模型對話文字；request 與 candidateJson 必須成對出現。沒有候選時 verification=none，不呼叫 D；有候選且 verify=false 時 skipped，不含 validation；verify=true 時 passed/rejected 並附 ValidationResult。D 拒絕仍以 200 保留對話與候選，絕不當作 GenerationSuccess 或啟用播放。這個新增端點的 rejected 語意不影響舊生成端點的 422 VALIDATION_FAILED。
+
+模型格式錯誤仍為 422 LLM_OUTPUT_INVALID，供應商／逾時／內部錯誤沿用 503／504／500。不經理解確認關卡，不使用 interpretation provenance header。舊端點、型別與協定不變。新增型別由 Schema 生成；chat-* 範例為人工契約測試。原文、預設、模型條件、回覆、候選與 D 結果分開保存；D 不驗證自然語言理解。見 B 的 CHAT_ENTRY.md。

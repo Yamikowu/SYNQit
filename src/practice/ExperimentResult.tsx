@@ -12,13 +12,7 @@ export default function ExperimentResult({ result }: { result: ExperimentalGener
       <PatternGrid pattern={candidate.pattern} />
       <p>譜面為格式預覽；重複拍點可能重疊，完整事件以原始 JSON 為準。</p>
       <h4>模型說明（未驗證）</h4><p>{candidate.explanation}</p>
-    </> : <p role="status">候選不符合譜面基本格式，無法預覽；原始輸出保留如下，沒有修補。</p>}
-    {result.rawModelText !== undefined && <>
-      <h4>原始模型文字</h4>
-      <pre className="practice-raw-output" tabIndex={0} aria-label="原始模型文字">{result.rawModelText}</pre>
-    </>}
-    <h4>解析後候選 JSON（未修補）</h4>
-    <pre className="practice-raw-output" tabIndex={0} aria-label="原始候選 JSON">{result.candidateJson}</pre>
+    </> : <p role="status">候選不符合譜面基本格式，無法預覽；原始輸出保留在上方回應區，沒有修補。</p>}
     <dl className="practice-details">
       <dt>Request ID</dt><dd>{result.requestId}</dd>
       <dt>模型</dt><dd>{result.generation.provider} / {result.generation.model}</dd>

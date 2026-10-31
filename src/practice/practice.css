@@ -137,3 +137,30 @@
 .practice-raw-output { max-height: 28rem; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; padding: 12px; border: 1px solid #657080; border-radius: 8px; background: #11151b; }
 .practice-experiment dd { margin: 4px 0 12px; overflow-wrap: anywhere; }
 .practice-experiment code { display: block; overflow-wrap: anywhere; }
+
+.practice-responses { padding: 20px; margin-bottom: 20px; background: #1b2028; border: 1px solid #4b5564; border-radius: 16px; }
+.practice-responses > h2 { margin: 0; font-size: 20px; }
+.practice-responses p { font-size: 13px; line-height: 1.6; color: #b9c4d4; }
+.practice-response-card { border-top: 1px solid #424c5c; margin-top: 16px; padding-top: 12px; }
+.practice-response-card h3 { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; font-size: 16px; }
+.practice-response-card h3 small { color: #c4ef8c; font-size: 12px; }
+.practice-response-metadata { font-size: 12px; }
+.practice-response-metadata div { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 5px; }
+.practice-response-metadata dt { color: #aab5c6; }
+.practice-response-metadata dd { margin: 0; overflow-wrap: anywhere; }
+.practice-response-card details { margin-top: 12px; }
+.practice-response-card summary { cursor: pointer; color: #d2e0f4; }
+
+.practice-response-lookup { margin: 16px 0; }
+.practice-response-lookup summary { cursor: pointer; color: #d2e0f4; }
+.practice-response-lookup form { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 12px; }
+.practice-response-lookup input { min-width: 0; flex: 1 1 220px; padding: 10px; border-radius: 6px; border: 1px solid #718097; background: #11151b; color: #f5f7fa; }
+.practice-provider-status { color: #f0c77e !important; }
+
+.practice-chat-user, .practice-chat-assistant { padding: 1rem; border-radius: 12px; margin: .75rem 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.practice-chat-user { margin-left: 12%; background: var(--surface, #20252b); }
+.practice-chat-assistant { margin-right: 5%; border: 1px solid #54616a; }
+.practice-chat-user p, .practice-chat-assistant p { margin-bottom: 0; }
+
+.practice-chat-composer .practice-request { margin: 0 0 1rem; }
+.practice-chat-composer textarea { width: 100%; box-sizing: border-box; }

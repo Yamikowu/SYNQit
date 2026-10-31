@@ -1,5 +1,9 @@
 # B Server／期中整合交接
 
+> 最新文字入口已改為 [直接對話生成](CHAT_ENTRY.md)：一次模型呼叫回覆與生成，不再先理解／確認；舊自然語言兩階段說明保留作歷史。D 僅控制生成後檢查。
+
+> 最新補記：已加入單一 [LLM 對話與回應查閱](MODEL_RESPONSES.md)。OpenRouter key 已在本機提供，但本輪真實請求回報 429；下方「尚缺 key」是較早狀態。
+
 > OpenRouter 串接補記（2026-10-31）：已新增正式供應商、固定免費 Gemma 模型與零價格限制，Gemini 保留。本機尚缺 OpenRouter key，未宣稱已真實生成，見 [設定與測試](OPENROUTER.md)。
 
 > D 實驗開關（2026-10-31）：已新增可切回的未驗證模式，僅觀察文字／格式預覽、不播放；原正式主線不變，使用與事後補驗見 [D_EXPERIMENT](D_EXPERIMENT.md)。

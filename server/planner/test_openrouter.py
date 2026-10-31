@@ -143,3 +143,33 @@ class OpenRouterTests(unittest.TestCase):
         sleep.assert_called_once_with(1.0)
         for call in urlopen.call_args_list:
             self.assertEqual(json.loads(call.args[0].data)['model'],DEFAULT_OPENROUTER_MODEL)
+
+    def test_approved_paid_model_has_price_caps_and_no_automatic_retry(self) -> None:
+        paid: GenerationMetadata = {**GENERATION, 'model': 'google/gemini-2.5-flash-lite'}
+        error = urllib.error.HTTPError('https://openrouter.ai/api/v1/chat/completions',503,'busy',Message(),BytesIO(b'{}'))
+        with patch.dict(os.environ, {'OPENROUTER_API_KEY':'dummy'}), patch('urllib.request.urlopen',side_effect=error) as urlopen:
+            with self.assertRaises(PlannerError):
+                _default_transport('system','user',paid,1)
+        urlopen.assert_called_once()
+        payload = json.loads(urlopen.call_args.args[0].data)
+        self.assertEqual(payload['provider']['max_price'], {'prompt':0.10,'completion':0.40,'request':0})
+        self.assertEqual(payload['max_tokens'],8192)
+        self.assertFalse(payload['provider']['allow_fallbacks'])
+
+    def test_paid_input_limit_prevents_unbounded_spend_before_network(self) -> None:
+        paid: GenerationMetadata = {**GENERATION, 'model': 'google/gemini-2.5-flash-lite'}
+        with patch.dict(os.environ, {'OPENROUTER_API_KEY':'dummy'}), patch('urllib.request.urlopen') as urlopen:
+            with self.assertRaises(PlannerError):
+                _default_transport('system','中文字'*10000,paid,1)
+        urlopen.assert_not_called()
+
+    def test_chat_uses_structured_reply_and_nullable_score_without_changing_old_generation(self) -> None:
+        envelope={'choices':[{'message':{'content':'{"reply":"需要更多資訊","request":null,"candidate":null}'}}]}
+        with patch.dict(os.environ, {'OPENROUTER_API_KEY':'dummy'}), patch('urllib.request.urlopen',return_value=BytesIO(json.dumps(envelope).encode())) as urlopen:
+            _default_transport('system','user',{**GENERATION,'promptVersion':'chat-practice-v1.0'},1)
+        payload=json.loads(urlopen.call_args.args[0].data)
+        self.assertEqual(payload['response_format']['type'],'json_schema')
+        shape=payload['response_format']['json_schema']['schema']
+        self.assertEqual(shape['required'],['reply','request','candidate'])
+        self.assertEqual(shape['properties']['candidate']['anyOf'][1],{'type':'null'})
+        self.assertIn('pattern',shape['properties']['candidate']['anyOf'][0]['properties'])

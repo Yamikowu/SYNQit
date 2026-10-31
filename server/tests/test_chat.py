@@ -1,0 +1,109 @@
+from __future__ import annotations
+import json
+import tempfile
+import unittest
+from pathlib import Path
+from typing import cast
+from unittest.mock import Mock
+import httpx
+from contracts.models import ValidatePractice
+from contracts.validation import validate_contract
+from server.api.app import create_app
+from server.planner.service import PlannerError
+from server.verifier.service import validate_practice
+
+ROOT=Path(__file__).resolve().parents[2]
+class ChatTests(unittest.IsolatedAsyncioTestCase):
+    def setUp(self) -> None:
+        self.temp=tempfile.TemporaryDirectory();self.addCleanup(self.temp.cleanup)
+        self.directory=Path(self.temp.name)
+        self.request=json.loads((ROOT/'contracts/examples/interpretation-request.json').read_text(encoding='utf-8'))
+        self.request['verify']=False
+        self.candidate=json.loads((ROOT/'contracts/examples/planner-candidate.json').read_text(encoding='utf-8'))
+        self.output: object={'reply':'這是模型對話回覆','request':self.request['defaults'],'candidate':self.candidate}
+        self.calls=0
+        self.verifier=Mock(side_effect=validate_practice)
+    async def send(self, content: str | None=None) -> httpx.Response:
+        def transport(_s: str,_u: str,_g: object,_t: float) -> str:
+            self.calls+=1
+            if isinstance(self.output,Exception):raise self.output
+            return json.dumps(self.output,ensure_ascii=False)
+        app=create_app(records_dir=self.directory,chat_transport=transport,verifier=cast(ValidatePractice,self.verifier))
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app),base_url='http://test') as client:
+            response=await client.post('/api/chat-practice',content=content) if content is not None else await client.post('/api/chat-practice',json=self.request)
+        validate_contract('ChatPracticeSuccess' if response.json()['ok'] else 'ApiFailure',response.json())
+        return response
+    async def test_disabled_d_one_call_and_unchanged_invalid_candidate_preview(self) -> None:
+        self.output={'reply':'先看看這個結果','request':self.request['defaults'],'candidate':{'bad':'unmodified'}}
+        response=await self.send();data=response.json()
+        self.assertEqual(response.status_code,200);self.assertEqual(data['verification'],'skipped')
+        self.assertEqual(json.loads(data['candidateJson']),{'bad':'unmodified'})
+        self.verifier.assert_not_called();self.assertEqual(self.calls,1)
+        folder=self.directory/data['requestId']
+        self.assertEqual(json.loads((folder/'chat-input.json').read_text(encoding='utf-8'))['inputText'],self.request['inputText'])
+        self.assertTrue((folder/'raw-chat.json').exists())
+    async def test_d_enabled_pass_and_reject_keep_reply(self) -> None:
+        self.request['verify']=True
+        good=(await self.send()).json();self.assertEqual(good['verification'],'passed')
+        self.output={'reply':'有問題的生成','request':self.request['defaults'],'candidate':{'bad':1}}
+        bad=(await self.send()).json();self.assertEqual(bad['verification'],'rejected');self.assertEqual(bad['reply'],'有問題的生成')
+        self.assertFalse(bad['validation']['passed']);self.assertEqual(self.verifier.call_count,2)
+    async def test_clarification_is_normal_model_reply_no_separate_interpreter(self) -> None:
+        self.output={'reply':'八小節鋼琴超出能力，要改成四小節鼓譜嗎？'}
+        response=await self.send();self.assertEqual(response.status_code,200)
+        self.assertEqual(response.json()['verification'],'none');self.assertNotIn('candidateJson',response.json())
+        self.verifier.assert_not_called();self.assertEqual(self.calls,1)
+    async def test_invalid_json_empty_text_and_id_mismatch_no_model(self) -> None:
+        self.assertEqual((await self.send('{')).status_code,400)
+        self.request['inputText']='  ';self.assertEqual((await self.send()).status_code,400)
+        self.request['inputText']='Funk';self.request['clientRequestId']='wrong';self.assertEqual((await self.send()).status_code,400)
+        self.assertEqual(self.calls,0)
+    async def test_provider_error_and_bad_output_are_distinct(self) -> None:
+        self.output=PlannerError('LLM_UNAVAILABLE','PRIVATE',raw_response='PRIVATE',generation={'provider':'test','model':'test','promptVersion':'test'})
+        response=await self.send();self.assertEqual(response.status_code,503);self.assertNotIn('PRIVATE',response.text)
+        self.output={'reply':'hello','candidate':{}}
+        response=await self.send();self.assertEqual(response.status_code,422);self.assertEqual(response.json()['error']['code'],'LLM_OUTPUT_INVALID')
+    async def test_null_candidate_is_a_conversational_reply(self) -> None:
+        self.output={'reply':'請描述你想練的節奏。','request':None,'candidate':None}
+        data=(await self.send()).json();self.assertEqual(data['verification'],'none');self.verifier.assert_not_called()
+
+    async def test_record_failure_never_reports_success(self) -> None:
+        from unittest.mock import patch
+        with patch('server.api.chat.write_record',side_effect=OSError('disk full')):
+            response=await self.send()
+        self.assertEqual(response.status_code,500);self.assertEqual(self.calls,0)
+
+    async def test_timeout_keeps_late_evidence_without_late_success(self) -> None:
+        import asyncio
+        import threading
+        release=threading.Event()
+        def slow(_s: str,_u: str,_g: object,_t: float) -> str:
+            release.wait(1)
+            return json.dumps(self.output)
+        app=create_app(records_dir=self.directory,timeout=0.005,chat_transport=slow)
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app),base_url='http://test') as client:
+            response=await client.post('/api/chat-practice',json=self.request)
+            self.assertEqual(response.status_code,504)
+            release.set()
+            folder=self.directory/response.json()['requestId']
+            for _ in range(100):
+                if (folder/'late-result.json').exists():break
+                await asyncio.sleep(0.005)
+            self.assertTrue((folder/'raw-chat.json').exists());self.assertTrue((folder/'late-result.json').exists())
+            self.assertFalse((folder/'chat-response.json').exists())
+
+    async def test_offline_d_uses_resolved_request_not_defaults(self) -> None:
+        from evaluation.verify_record import verify_saved_generation
+        resolved={**self.request['defaults'],'targetBpm':90}
+        candidate={**self.candidate,'pattern':{**self.candidate['pattern'],'bpm':90}}
+        self.output={'reply':'90 BPM','request':resolved,'candidate':candidate}
+        data=(await self.send()).json()
+        result=verify_saved_generation(data['requestId'],self.directory)
+        self.assertTrue(result['passed'])
+
+    async def test_saved_chat_original_is_readable_without_another_model_call(self) -> None:
+        from server.api.responses import inspect_response
+        data=(await self.send()).json()
+        inspected=inspect_response(self.directory,data['requestId'])
+        self.assertIn('這是模型對話回覆',inspected['rawModelText'])
+        self.assertEqual(inspected['stage'],'generation');self.assertEqual(self.calls,1)

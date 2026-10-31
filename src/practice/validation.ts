@@ -1,5 +1,5 @@
 import Ajv2020 from 'ajv/dist/2020.js';
-import type { ExperimentalGenerationResponse, PlannerCandidate, ApiFailure, InterpretationRequest, InterpretationResponse, GenerationResponse, InstrumentId, OptionsResponse, PracticeRequest } from '../../contracts';
+import type { ChatPracticeRequest, ChatPracticeResponse, ResponseInspectionSuccess, ExperimentalGenerationResponse, PlannerCandidate, ApiFailure, InterpretationRequest, InterpretationResponse, GenerationResponse, InstrumentId, OptionsResponse, PracticeRequest } from '../../contracts';
 import schema from '../../contracts/schema.json';
 import referenceOptions from '../../contracts/examples/options-response.json';
 import { PracticeClientError } from './errors';
@@ -136,4 +136,32 @@ export function experimentPreview(candidateJson: string): PlannerCandidate | nul
     const value: unknown = JSON.parse(candidateJson);
     return candidateShape(value) ? value : null;
   } catch { return null; }
+}
+
+
+const responseInspectionShape = ajv.compile<ResponseInspectionSuccess>({ ...schema, $ref: '#/$defs/ResponseInspectionSuccess' });
+export function validateResponseInspection(value: unknown, requestId: string): ResponseInspectionSuccess {
+  if (!responseInspectionShape(value) || value.requestId !== requestId) invalid('保存回應與請求 ID 不一致或不符合 Contract。');
+  return value;
+}
+
+const chatRequestShape = ajv.compile<ChatPracticeRequest>({ ...schema, $ref: '#/$defs/ChatPracticeRequest' });
+const chatResponseShape = ajv.compile<ChatPracticeResponse>({ ...schema, $ref: '#/$defs/ChatPracticeResponse' });
+export function validateChatRequest(value: unknown): ChatPracticeRequest {
+  if (!chatRequestShape(value)) invalid('請輸入 1–2000 字的需求。');
+  validateRequest(value.defaults);
+  if (!value.inputText.trim() || value.clientRequestId !== value.defaults.clientRequestId) invalid('對話請求無效。');
+  return value;
+}
+export function validateChat(value: unknown, request: ChatPracticeRequest): ChatPracticeResponse {
+  if (!chatResponseShape(value)) invalid('對話回應格式無效。');
+  if (value.clientRequestId !== request.clientRequestId) invalid('對話回應不一致。');
+  if (!value.ok) return value;
+  if (value.inputText !== request.inputText || (!!value.request !== (value.candidateJson !== undefined))) invalid('對話回應不一致。');
+  if (value.request) {
+    if (value.request.clientRequestId !== request.clientRequestId) invalid('對話條件不一致。');
+    if (value.verification === 'none' || (request.verify ? value.verification === 'skipped' : value.verification !== 'skipped')) invalid('對話驗證模式不一致。');
+    if (request.verify && (!value.validation || value.validation.passed !== (value.verification === 'passed'))) invalid('對話驗證結果不一致。');
+  } else if (value.verification !== 'none' || value.validation !== undefined) invalid('對話驗證結果不一致。');
+  return value;
 }

@@ -18,6 +18,9 @@ from jsonschema.exceptions import ValidationError
 
 from contracts.models import GeneratePractice, PlannerCandidate, PlannerResult, PracticeRequest, ValidatePractice
 from contracts.validation import validate_contract
+from server.api.responses import inspect_response
+from server.api.chat import register_chat
+from server.planner.service import TransportFunc
 from server.api.interpretation import load_source, register_interpretation
 from server.planner.interpretation import InterpretPractice, interpret_practice
 from server.data.options import ROOT, get_practice_options
@@ -42,7 +45,7 @@ def positive_seconds(name: str, default: str) -> float:
 def create_app(*, planner: GeneratePractice = generate_practice,
                verifier: ValidatePractice = validate_practice,
                records_dir: Path | None = None, timeout: float | None = None,
-               interpreter: InterpretPractice = interpret_practice) -> FastAPI:
+               interpreter: InterpretPractice = interpret_practice, chat_transport: TransportFunc | None = None) -> FastAPI:
     load_dotenv(ROOT / '.env', override=False)
     # Explicit provider selection avoids C's credential-dependent auto selection.
     os.environ.setdefault('SYNQIT_LLM_PROVIDER', 'openrouter')
@@ -65,6 +68,16 @@ def create_app(*, planner: GeneratePractice = generate_practice,
         return JSONResponse(body, status_code=STATUS[code])
 
     register_interpretation(app, interpreter, destination, deadline, failure)
+    register_chat(app, destination, deadline, verifier, failure, chat_transport)
+
+    @app.get('/api/practice-responses/{request_id}')
+    async def response_inspection(request_id: str) -> JSONResponse:
+        try:
+            return JSONResponse(inspect_response(destination, request_id))
+        except (FileNotFoundError, ValueError, ValidationError):
+            return failure('INVALID_REQUEST', request_id if len(request_id) <= 128 else uuid.uuid4().hex)
+        except Exception:
+            return failure('INTERNAL_ERROR', uuid.uuid4().hex)
 
     @app.get('/api/practice-options')
     async def options() -> JSONResponse:

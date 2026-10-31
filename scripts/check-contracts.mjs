@@ -20,6 +20,7 @@ function valid(s, value) {
   if (s.enum && !s.enum.includes(value)) return false;
   if (!s.type) return true;
   if (s.type === 'null') return value === null;
+  if (s.type === 'boolean') return typeof value === 'boolean';
   if (s.type === 'object') {
     if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
     if ((s.required ?? []).some((key) => !Object.hasOwn(value, key))) return false;
@@ -149,3 +150,8 @@ assert.equal(unverified.verification.status, 'skipped');
 assert(!Object.hasOwn(unverified, 'validation'));
 assert(!valid(schema.$defs.ExperimentalGenerationSuccess, { ...unverified, validation: { passed: true, errors: [] } }));
 console.log(`Contract v2: ${Object.keys(schema.$defs).length} definitions, ${manifest.length} fixtures, boundaries, semantic expectations and score fixture passed.`);
+
+const chatExample = read('examples/chat-request.json');
+assert(valid(schema.$defs.ChatPracticeRequest, {...chatExample, verify: true}), 'chat verify accepts true');
+assert(valid(schema.$defs.ChatPracticeRequest, {...chatExample, verify: false}), 'chat verify accepts false');
+assert(!valid(schema.$defs.ChatPracticeRequest, {...chatExample, verify: 'false'}), 'chat verify rejects string');

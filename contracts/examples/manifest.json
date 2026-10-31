@@ -121,5 +121,25 @@
     "file": "generation-unverified.json",
     "definition": "ExperimentalGenerationResponse",
     "schemaValid": true
+  },
+  {
+    "file": "response-inspection.json",
+    "definition": "ResponseInspectionResponse",
+    "schemaValid": true
+  },
+  {
+    "file": "chat-request.json",
+    "definition": "ChatPracticeRequest",
+    "schemaValid": true
+  },
+  {
+    "file": "chat-success.json",
+    "definition": "ChatPracticeSuccess",
+    "schemaValid": true
+  },
+  {
+    "file": "chat-clarification.json",
+    "definition": "ChatPracticeSuccess",
+    "schemaValid": true
   }
 ]

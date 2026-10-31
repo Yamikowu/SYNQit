@@ -227,3 +227,43 @@ export type ExperimentalGenerationSuccess = {
 };
 
 export type ExperimentalGenerationResponse = (ExperimentalGenerationSuccess) | (ApiFailure);
+
+export type ResponseInspectionSuccess = {
+  version: 2;
+  ok: true;
+  requestId: string;
+  stage: "interpretation" | "generation";
+  rawModelText?: string;
+  candidateJson?: string;
+  generation?: GenerationMetadata;
+  validation?: ValidationResult;
+  verificationMode?: "enforced" | "skipped";
+  errorCode?: "INVALID_REQUEST" | "LLM_UNAVAILABLE" | "LLM_TIMEOUT" | "LLM_OUTPUT_INVALID" | "VALIDATION_FAILED" | "INTERNAL_ERROR";
+  providerErrorCode?: number;
+};
+
+export type ResponseInspectionResponse = (ResponseInspectionSuccess) | (ApiFailure);
+
+export type ChatPracticeRequest = {
+  version: 2;
+  clientRequestId: string;
+  inputText: string;
+  defaults: PracticeRequest;
+  verify: boolean;
+};
+
+export type ChatPracticeSuccess = {
+  version: 2;
+  ok: true;
+  requestId: string;
+  clientRequestId: string;
+  inputText: string;
+  reply: string;
+  generation: GenerationMetadata;
+  request?: PracticeRequest;
+  candidateJson?: string;
+  verification: "none" | "skipped" | "passed" | "rejected";
+  validation?: ValidationResult;
+};
+
+export type ChatPracticeResponse = (ChatPracticeSuccess) | (ApiFailure);

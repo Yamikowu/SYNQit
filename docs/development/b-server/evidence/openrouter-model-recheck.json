@@ -1,0 +1,104 @@
+{
+  "date": "2026-10-31",
+  "selectedModel": "xingchen-agi/xing4.0-29b-a4b:free",
+  "interpretationVerified": true,
+  "generationVerified": false,
+  "records": [
+    {
+      "requestId": "04c01768c6454bd08cd96b68a6d6a238",
+      "generation": {
+        "provider": "openrouter",
+        "model": "google/gemma-4-26b-a4b-it:free",
+        "promptVersion": "interpretation-v1.0"
+      },
+      "errorCode": "LLM_UNAVAILABLE",
+      "providerErrorCode": 429,
+      "upstreamLimited": true,
+      "dataPolicyBlocked": false
+    },
+    {
+      "requestId": "3b926d1a3e2047fdb27b4a16999a6de9",
+      "generation": {
+        "provider": "openrouter",
+        "model": "xingchen-agi/xing4.0-29b-a4b:free",
+        "promptVersion": "interpretation-v1.0"
+      },
+      "errorCode": null,
+      "providerErrorCode": null,
+      "upstreamLimited": false,
+      "dataPolicyBlocked": false
+    },
+    {
+      "requestId": "2d329eef22a147e682a449ca800eb580",
+      "generation": {
+        "provider": "openrouter",
+        "model": "xingchen-agi/xing4.0-29b-a4b:free",
+        "promptVersion": "planner-v2.1-strict"
+      },
+      "errorCode": "LLM_UNAVAILABLE",
+      "providerErrorCode": 429,
+      "upstreamLimited": true,
+      "dataPolicyBlocked": false
+    },
+    {
+      "requestId": "68b3b4391a024c9393f78fe0c241caed",
+      "generation": {
+        "provider": "openrouter",
+        "model": "liquid/lfm-2.5-2.6b:free",
+        "promptVersion": "interpretation-v1.0"
+      },
+      "errorCode": "LLM_UNAVAILABLE",
+      "providerErrorCode": 404,
+      "upstreamLimited": false,
+      "dataPolicyBlocked": true
+    },
+    {
+      "requestId": "7fd14083442c4dceb7841d67357501d8",
+      "generation": {
+        "provider": "openrouter",
+        "model": "recursive/flint-v1.0:free",
+        "promptVersion": "interpretation-v1.0"
+      },
+      "errorCode": "LLM_UNAVAILABLE",
+      "providerErrorCode": 404,
+      "upstreamLimited": false,
+      "dataPolicyBlocked": true
+    },
+    {
+      "requestId": "bc7a5f6b14f647a2bffdc9e364086684",
+      "generation": {
+        "provider": "openrouter",
+        "model": "dots-studio/dots-3-note-preview:free",
+        "promptVersion": "interpretation-v1.0"
+      },
+      "errorCode": "LLM_UNAVAILABLE",
+      "providerErrorCode": 404,
+      "upstreamLimited": false,
+      "dataPolicyBlocked": true
+    },
+    {
+      "requestId": "0495351e48714213aa2c23dd98d4e646",
+      "generation": {
+        "provider": "openrouter",
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "promptVersion": "interpretation-v1.0"
+      },
+      "errorCode": "LLM_UNAVAILABLE",
+      "providerErrorCode": 404,
+      "upstreamLimited": false,
+      "dataPolicyBlocked": true
+    },
+    {
+      "requestId": "ba5aed18c3ef4320a8b521c384d0bdbf",
+      "generation": {
+        "provider": "openrouter",
+        "model": "xingchen-agi/xing4.0-29b-a4b:free",
+        "promptVersion": "interpretation-v1.0"
+      },
+      "errorCode": "LLM_UNAVAILABLE",
+      "providerErrorCode": 429,
+      "upstreamLimited": true,
+      "dataPolicyBlocked": false
+    }
+  ]
+}

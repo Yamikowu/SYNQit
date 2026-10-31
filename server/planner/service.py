@@ -12,9 +12,9 @@ import urllib.error
 import urllib.request
 import uuid
 
-from server.records import record_directory, sanitize
+from server.records import record_directory, sanitize, write_record
 from pathlib import Path
-from typing import Callable, Literal, TypedDict
+from typing import Callable, Literal, NotRequired, TypedDict
 
 from contracts.models import GenerationMetadata, PlannerResult, PracticeRequest
 
@@ -26,7 +26,8 @@ BASELINE_PROMPT_VERSION = "planner-v2.0-baseline"
 # 模型名稱可用環境變數 SYNQIT_LLM_MODEL 覆蓋，不需改程式碼
 DEFAULT_GEMINI_MODEL = "gemini-3.6-flash"
 DEFAULT_OPENAI_MODEL = "gpt-4o-mini"
-DEFAULT_OPENROUTER_MODEL = "google/gemma-4-31b-it:free"
+DEFAULT_OPENROUTER_MODEL = "xingchen-agi/xing4.0-29b-a4b:free"
+OPENROUTER_PAID_MODEL = "google/gemini-2.5-flash-lite"
 DEFAULT_TIMEOUT_SECONDS = 30.0
 DEFAULT_OPENROUTER_TIMEOUT_SECONDS = 90.0
 
@@ -43,6 +44,7 @@ class RawGenerationRecord(TypedDict):
     request: PracticeRequest
     generation: GenerationMetadata
     rawResponse: str | None
+    modelText: NotRequired[str | None]
     parsedCandidate: object | None
     errorCode: str | None
     errorMessage: str | None
@@ -372,12 +374,35 @@ def _call_chat_sync(
         "temperature": 0.2,
         "response_format": {"type": "json_object"},
     }
+    if generation['provider'] == 'openrouter' and generation['promptVersion'] == 'chat-practice-v1.0':
+        contract = json.loads((Path(__file__).resolve().parents[2] / 'contracts/schema.json').read_text(encoding='utf-8'))
+        definitions = contract['$defs']
+        def inline(value: object) -> object:
+            if isinstance(value, dict):
+                if '$ref' in value:
+                    return inline(definitions[str(value['$ref']).split('/')[-1]])
+                if 'const' in value and isinstance(value['const'], list):
+                    return {'type':'array','items':{'type':'integer'}}
+                # Provider grammar enforces structure; full numeric/length constraints remain in B/D.
+                ignored = {'minimum','maximum','exclusiveMinimum','exclusiveMaximum','multipleOf','minItems','maxItems','uniqueItems','minLength','maxLength','pattern'}
+                return {key:inline(child) for key,child in value.items() if key not in ignored or isinstance(child, dict)}
+            if isinstance(value,list):
+                return [inline(child) for child in value]
+            return value
+        model_schema = {'type':'object','additionalProperties':False,'required':['reply','request','candidate'],
+                        'properties':{'reply':{'type':'string'},
+                        'request':{'anyOf':[inline(definitions['PracticeRequest']),{'type':'null'}]},
+                        'candidate':{'anyOf':[inline(definitions['PlannerCandidate']),{'type':'null'}]}}}
+        payload['response_format'] = {'type':'json_schema','json_schema':{'name':'chat_practice','strict':True,'schema':model_schema}}
+    paid_router = generation["provider"] == "openrouter" and generation["model"] == OPENROUTER_PAID_MODEL
+    if paid_router and len((system_prompt + user_prompt).encode("utf-8")) > 20000:
+        raise PlannerError("LLM_UNAVAILABLE", "付費模型請求超過本次設定的輸入上限。", generation=generation)
     if generation["provider"] == "openrouter":
         payload.update({
             "stream": False,
             "max_tokens": 8192,
             "provider": {"require_parameters": True, "allow_fallbacks": False,
-                         "max_price": {"prompt": 0, "completion": 0, "request": 0}},
+                         "max_price": {"prompt": 0.10 if paid_router else 0, "completion": 0.40 if paid_router else 0, "request": 0}},
         })
     data = json.dumps(payload).encode("utf-8")
     req = urllib.request.Request(
@@ -391,14 +416,15 @@ def _call_chat_sync(
     )
 
     body_text: str | None = None
-    for attempt in range(MAX_HTTP_ATTEMPTS):
+    attempts = 1 if paid_router else MAX_HTTP_ATTEMPTS
+    for attempt in range(attempts):
         try:
             with urllib.request.urlopen(req, timeout=timeout) as resp:
                 body_text = resp.read().decode("utf-8", errors="replace")
             break
         except urllib.error.HTTPError as exc:
             error_detail = exc.read().decode("utf-8", errors="replace") if exc.fp else None
-            if exc.code in RETRYABLE_HTTP_CODES and attempt < MAX_HTTP_ATTEMPTS - 1:
+            if exc.code in RETRYABLE_HTTP_CODES and attempt < attempts - 1:
                 time.sleep(RETRY_BASE_DELAY_SECONDS * (2 ** attempt))
                 continue
             raise PlannerError(
@@ -436,6 +462,12 @@ def _call_chat_sync(
         envelope = json.loads(body_text)
         if not isinstance(envelope, dict) or envelope.get("error"):
             raise PlannerError("LLM_UNAVAILABLE", f"{label} 回傳供應商協定錯誤。", generation=generation, raw_response=body_text)
+        evidence_directory = record_directory.get()
+        if generation["provider"] == "openrouter" and evidence_directory is not None:
+            usage = envelope.get("usage")
+            if isinstance(usage, dict):
+                safe_usage = {key: value for key, value in usage.items() if key in ("prompt_tokens", "completion_tokens", "total_tokens", "cost") and type(value) in (int, float)}
+                write_record(evidence_directory, "provider-usage", safe_usage)
         choices = envelope.get("choices")
         if not isinstance(choices, list) or not choices:
             raise PlannerError(
@@ -488,8 +520,8 @@ def _call_openai_sync(
 def _call_openrouter_sync(
     system_prompt: str, user_prompt: str, generation: GenerationMetadata, timeout: float,
 ) -> str:
-    if not generation["model"].endswith(":free"):
-        raise PlannerError("LLM_UNAVAILABLE", "本專案的 OpenRouter 串接只允許 :free 模型。", generation=generation)
+    if not generation["model"].endswith(":free") and generation["model"] != OPENROUTER_PAID_MODEL:
+        raise PlannerError("LLM_UNAVAILABLE", "OpenRouter 僅允許免費模型或已核准的低價文字模型。", generation=generation)
     return _call_chat_sync(system_prompt, user_prompt, generation, timeout, key_env="OPENROUTER_API_KEY",
                            base_url="https://openrouter.ai/api/v1", label="OpenRouter")
 
@@ -538,6 +570,7 @@ def _save_record(
     raw_response: str | None,
     parsed_candidate: object | None,
     error: PlannerError | None,
+    model_text: str | None = None,
 ) -> None:
     """Build and save one raw generation record (no-op when save_dir is not set)."""
     if not save_dir:
@@ -550,6 +583,7 @@ def _save_record(
             "request": request,
             "generation": generation,
             "rawResponse": raw_response,
+            "modelText": model_text,
             "parsedCandidate": parsed_candidate,
             "errorCode": error.code if error else None,
             "errorMessage": error.message if error else None,
@@ -611,20 +645,20 @@ async def generate_practice_with_options(
         err = PlannerError("LLM_TIMEOUT", "呼叫 LLM 非同步執行逾時。", generation=generation)
         _save_record(
             save_dir, request, generation,
-            raw_response=raw_text, parsed_candidate=None, error=err,
+            raw_response=raw_text, parsed_candidate=None, error=err, model_text=raw_text,
         )
         raise err from exc
     except PlannerError as err:
         _save_record(
             save_dir, request, generation,
             raw_response=err.raw_response if err.raw_response is not None else raw_text,
-            parsed_candidate=None, error=err,
+            parsed_candidate=None, error=err, model_text=raw_text,
         )
         raise
 
     _save_record(
         save_dir, request, generation,
-        raw_response=raw_text, parsed_candidate=candidate, error=None,
+        raw_response=raw_text, parsed_candidate=candidate, error=None, model_text=raw_text,
     )
 
     return {

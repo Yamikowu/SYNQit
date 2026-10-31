@@ -1,4 +1,11 @@
-# OpenRouter 免費模型串接
+# OpenRouter 模型串接
+
+> 付費選型更新：使用者已授權 US$0.05 驗收預算，本機 `.env` 與範例改用 `google/gemini-2.5-flash-lite`。完整三鼓聲中文需求解讀正確，生成 HTTP 200／D 通過；兩輪四次呼叫供應商回報總費用 US$0.0011442。第一次簡略需求擅推 Hi-Hat 為唯一鼓聲，保留為理解錯誤，不以 D 通過掩蓋。見 [真實驗收摘要](evidence/openrouter-paid-acceptance.json)。瀏覽器播放未重驗。
+
+付費僅允許此明確模型；路由單價上限為輸入 US$0.10／輸出 US$0.40 每百萬 tokens，固定每請求費上限 0；輸入最多 20000 UTF-8 bytes、輸出最多 8192 tokens。付費呼叫不自動重試、不跨模型 fallback。免費模型仍可手動選用；未設定模型時程式預設仍為免費 Xing。價格上限不是帳號累計預算，日常呼叫會持續依用量計費，建議另設 OpenRouter key 額度。保留使用者原有隱私設定。
+
+
+> 最新選型：`xingchen-agi/xing4.0-29b-a4b:free`，本機及程式預設已切換。真實中文理解成功一筆，但生成與後續重試遭 429；不能宣稱完整流程可用。其他免費端點遇到上游限流或帳號資料政策限制，未放寬隱私設定。安全摘要見 [重測結果](evidence/openrouter-model-recheck.json)。下方 Gemma／缺憑證為初次串接歷史。
 
 2026-10-31，B 整合工作／Codex。程式已串接；**本機尚無 OPENROUTER_API_KEY，未完成真實 OpenRouter 生成驗收**。沒有以本機模擬或既有 Gemini 紀錄冒充 OpenRouter 成功。
 
