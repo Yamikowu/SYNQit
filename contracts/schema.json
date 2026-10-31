@@ -750,6 +750,221 @@
           "$ref": "#/$defs/ApiFailure"
         }
       ]
+    },
+    "ConditionField": {
+      "type": "string",
+      "enum": [
+        "style",
+        "difficulty",
+        "targetBpm",
+        "focus",
+        "allowedInstruments"
+      ]
+    },
+    "InterpretationIssue": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "ambiguous",
+            "conflict",
+            "unsupported"
+          ]
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        }
+      },
+      "required": [
+        "kind",
+        "message"
+      ]
+    },
+    "InterpretationExtraction": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "conditions": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "style": {
+              "$ref": "#/$defs/Style"
+            },
+            "difficulty": {
+              "$ref": "#/$defs/Difficulty"
+            },
+            "targetBpm": {
+              "type": "integer",
+              "minimum": 40,
+              "maximum": 200
+            },
+            "focus": {
+              "$ref": "#/$defs/Focus"
+            },
+            "allowedInstruments": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/InstrumentId"
+              },
+              "minItems": 1,
+              "maxItems": 3,
+              "uniqueItems": true
+            }
+          },
+          "required": []
+        },
+        "issues": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/InterpretationIssue"
+          },
+          "maxItems": 10
+        }
+      },
+      "required": [
+        "conditions",
+        "issues"
+      ]
+    },
+    "InterpretationRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "version": {
+          "const": 2
+        },
+        "clientRequestId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "inputText": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "defaults": {
+          "$ref": "#/$defs/PracticeRequest"
+        }
+      },
+      "required": [
+        "version",
+        "clientRequestId",
+        "inputText",
+        "defaults"
+      ]
+    },
+    "InterpretationResult": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "status": {
+              "const": "ready"
+            },
+            "resolvedRequest": {
+              "$ref": "#/$defs/PracticeRequest"
+            },
+            "defaultedFields": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/ConditionField"
+              },
+              "uniqueItems": true,
+              "maxItems": 5
+            }
+          },
+          "required": [
+            "status",
+            "resolvedRequest",
+            "defaultedFields"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "status": {
+              "const": "needs_revision"
+            },
+            "issues": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/InterpretationIssue"
+              },
+              "minItems": 1,
+              "maxItems": 10
+            }
+          },
+          "required": [
+            "status",
+            "issues"
+          ]
+        }
+      ]
+    },
+    "InterpretationSuccess": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "version": {
+          "const": 2
+        },
+        "ok": {
+          "const": true
+        },
+        "requestId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[0-9a-f]{32}$"
+        },
+        "clientRequestId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "inputText": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "defaults": {
+          "$ref": "#/$defs/PracticeRequest"
+        },
+        "generation": {
+          "$ref": "#/$defs/GenerationMetadata"
+        },
+        "interpretation": {
+          "$ref": "#/$defs/InterpretationResult"
+        }
+      },
+      "required": [
+        "version",
+        "ok",
+        "requestId",
+        "clientRequestId",
+        "inputText",
+        "defaults",
+        "generation",
+        "interpretation"
+      ]
+    },
+    "InterpretationResponse": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/InterpretationSuccess"
+        },
+        {
+          "$ref": "#/$defs/ApiFailure"
+        }
+      ]
     }
   }
 }

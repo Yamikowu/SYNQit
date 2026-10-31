@@ -1,6 +1,6 @@
 # SYNQit Contract v2：曲風節奏練習
 
-A 維持 TypeScript；B/C/D 使用 Python 3.12。這裡提供共享格式、人工範例與介面骨架，HTTP/LLM/音樂語意驗證尚未實作。[技術規則](../docs/team/TECH_RULES.md) · [團隊分工與模組交付](../docs/team/README.md)
+A 維持 TypeScript；B/C/D 使用 Python 3.12。這裡提供共享格式與人工範例；整合分支已實作 HTTP／LLM／確定性檢查，另新增自然語言解讀擴充，實測狀態見 B 交接。[技術規則](../docs/team/TECH_RULES.md) · [團隊分工與模組交付](../docs/team/README.md)
 
 ## 共同產品流程
 
@@ -47,4 +47,8 @@ python -m unittest discover -s server/tests -t . -v
 python -m mypy
 ```
 
-修改 schema 後先 `python scripts/generate-contract-types.py` 產生 Python/TS 型別，再同步 API、規則、範例和測試。scripts/check-contracts.mjs 只是無依賴的 fixture 參考檢查器，不是完整 Schema 引擎或正式 Verifier；server 的三個業務函式仍待各組實作。
+修改 schema 後先 `python scripts/generate-contract-types.py` 產生 Python/TS 型別，再同步 API、規則、範例和測試。scripts/check-contracts.mjs 只是無依賴的 fixture 參考檢查器，不是完整 Schema 引擎或正式 Verifier；生成與確定性檢查已實作，評分保留骨架。
+
+## 自然語言入口
+
+新增解讀端點／型別，沿用 version=2；既有 PracticeRequest、GenerationSuccess、PlannerCandidate 與三個 Python Protocol 不變。先理解、顯示預設來源並由使用者確認後，才走原生成／D／播放流程，詳見 [API 擴充](API.md#自然語言解讀擴充v22026-10-31)。原始文字與解讀結果分開保存。

@@ -1,0 +1,46 @@
+{
+  "requestId": "c7cc606753be4bad800c5419d3078eb8",
+  "request": {
+    "version": 2,
+    "clientRequestId": "nl-live-generation-24227867eacb4af7b216c77ba41a9b50",
+    "style": "rock",
+    "difficulty": "beginner",
+    "targetBpm": 80,
+    "focus": "steady_backbeat",
+    "allowedInstruments": [
+      "kick",
+      "snare",
+      "hihat"
+    ]
+  },
+  "timestamp": "2026-10-31T08:26:54.148474+00:00",
+  "contractVersion": 2,
+  "interpretationId": "c66a3168e491479fb369961ee865cddb",
+  "interpretedRequest": {
+    "version": 2,
+    "clientRequestId": "nl-live-missing-bcb0780582b9447098cd11e8ec129a90",
+    "style": "rock",
+    "difficulty": "beginner",
+    "targetBpm": 80,
+    "focus": "steady_backbeat",
+    "allowedInstruments": [
+      "kick",
+      "snare",
+      "hihat"
+    ]
+  },
+  "confirmedRequest": {
+    "version": 2,
+    "clientRequestId": "nl-live-generation-24227867eacb4af7b216c77ba41a9b50",
+    "style": "rock",
+    "difficulty": "beginner",
+    "targetBpm": 80,
+    "focus": "steady_backbeat",
+    "allowedInstruments": [
+      "kick",
+      "snare",
+      "hihat"
+    ]
+  },
+  "changedFields": []
+}

@@ -1,0 +1,46 @@
+{
+  "requestId": "a095a1692cca43969b16c5d245ce7282",
+  "request": {
+    "version": 2,
+    "style": "funk",
+    "difficulty": "beginner",
+    "focus": "offbeat_hihat",
+    "allowedInstruments": [
+      "kick",
+      "snare",
+      "hihat"
+    ],
+    "targetBpm": 80,
+    "clientRequestId": "609102dc-fcfe-4360-8a63-99693f59bea6"
+  },
+  "timestamp": "2026-10-31T08:27:14.272557+00:00",
+  "contractVersion": 2,
+  "interpretationId": "1ae8b616d57a447b94daf68936147bf6",
+  "interpretedRequest": {
+    "version": 2,
+    "style": "funk",
+    "difficulty": "beginner",
+    "focus": "offbeat_hihat",
+    "allowedInstruments": [
+      "kick",
+      "snare",
+      "hihat"
+    ],
+    "targetBpm": 80,
+    "clientRequestId": "ff485cbd-834d-4428-a2d7-66f498c7f6c7"
+  },
+  "confirmedRequest": {
+    "version": 2,
+    "style": "funk",
+    "difficulty": "beginner",
+    "focus": "offbeat_hihat",
+    "allowedInstruments": [
+      "kick",
+      "snare",
+      "hihat"
+    ],
+    "targetBpm": 80,
+    "clientRequestId": "609102dc-fcfe-4360-8a63-99693f59bea6"
+  },
+  "changedFields": []
+}

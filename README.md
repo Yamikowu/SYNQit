@@ -1,5 +1,7 @@
 # SYNQit
 
+> 已新增自然語言主入口：先理解、確認／修正條件，再走既有生成／D／播放；[實作與真實驗收](docs/development/b-server/NATURAL_LANGUAGE.md)。本輪已完成正常與缺項真實主線，實際聽感及另一位組員重現待確認。
+
 > 必讀：[共同技術規則](docs/team/TECH_RULES.md)。A 使用 TypeScript；B/C/D 使用 Python 3.12。各組遵守共同契約，不自行切換語言或另建執行環境。
 
 
@@ -7,7 +9,7 @@
 
 你負責 B／Server；A、C、D 依角色任務書各自開分支。A/C/D 完成自己的模組與測試後交付；B 負責跨模組整合、端到端測試與整體展示。
 
-本次期中目標：指定 Rock／Funk／Hip-hop、程度、BPM、練習重點與可用鼓聲，由 AI 直接生成四小節練習鼓譜，由 UI 顯示並播放。跟練、評分等加分與未來 Agent/MCP 實作依共同範圍分級；既有程式/介面保留。目前整合分支已合併 A／C／D 並完成 B 選項／生成 API、設定與證據串接；新增真實模型 E2E 待本機憑證。跟練／評分與完整 MCP／Agent 未新增，詳見 [B 整合交接](docs/development/b-server/HANDOFF.md)。
+本次期中目標：指定 Rock／Funk／Hip-hop、程度、BPM、練習重點與可用鼓聲，由 AI 直接生成四小節練習鼓譜，由 UI 顯示並播放。跟練、評分等加分與未來 Agent/MCP 實作依共同範圍分級；既有程式/介面保留。目前整合分支已合併 A／C／D 並完成 B 選項／生成 API、設定與證據串接；本輪已完成自然語言解讀／確認、真實生成／D 檢查及 UI 操作驗收，實際聽感待確認。跟練／評分與完整 MCP／Agent 未新增，詳見 [B 整合交接](docs/development/b-server/HANDOFF.md)。
 
 ## 新組員從這裡開始
 

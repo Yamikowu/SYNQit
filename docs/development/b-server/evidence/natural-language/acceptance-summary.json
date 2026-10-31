@@ -1,0 +1,137 @@
+{
+  "evidenceType": "real model observations; manual comparison by B integration / Codex",
+  "results": [
+    {
+      "case": "normal-browser",
+      "interpretationId": "1ae8b616d57a447b94daf68936147bf6",
+      "generationId": "a095a1692cca43969b16c5d245ce7282",
+      "inputText": "幫我做四小節、80 BPM 的初學 Funk，練反拍 Hi-Hat，只用大鼓、小鼓和 Hi-Hat。",
+      "interpretation": {
+        "status": "ready",
+        "resolvedRequest": {
+          "version": 2,
+          "style": "funk",
+          "difficulty": "beginner",
+          "focus": "offbeat_hihat",
+          "allowedInstruments": [
+            "kick",
+            "snare",
+            "hihat"
+          ],
+          "targetBpm": 80,
+          "clientRequestId": "ff485cbd-834d-4428-a2d7-66f498c7f6c7"
+        },
+        "defaultedFields": []
+      },
+      "interpretationElapsedMs": 4143.804000006639,
+      "generation": {
+        "provider": "gemini",
+        "model": "gemini-3.6-flash",
+        "promptVersion": "interpretation-v1.0"
+      },
+      "generationOutcome": {
+        "requestId": "a095a1692cca43969b16c5d245ce7282",
+        "status": 200,
+        "validation": {
+          "passed": true,
+          "errors": []
+        },
+        "elapsedMs": 17015.128166996874
+      }
+    },
+    {
+      "case": "missing-http",
+      "interpretationId": "c66a3168e491479fb369961ee865cddb",
+      "generationId": "c7cc606753be4bad800c5419d3078eb8",
+      "inputText": "做個節奏",
+      "interpretation": {
+        "status": "ready",
+        "resolvedRequest": {
+          "version": 2,
+          "clientRequestId": "nl-live-missing-bcb0780582b9447098cd11e8ec129a90",
+          "style": "rock",
+          "difficulty": "beginner",
+          "targetBpm": 80,
+          "focus": "steady_backbeat",
+          "allowedInstruments": [
+            "kick",
+            "snare",
+            "hihat"
+          ]
+        },
+        "defaultedFields": [
+          "style",
+          "difficulty",
+          "targetBpm",
+          "focus",
+          "allowedInstruments"
+        ]
+      },
+      "interpretationElapsedMs": 8475.929832988186,
+      "generation": {
+        "provider": "gemini",
+        "model": "gemini-3.6-flash",
+        "promptVersion": "interpretation-v1.0"
+      },
+      "generationOutcome": {
+        "requestId": "c7cc606753be4bad800c5419d3078eb8",
+        "status": 200,
+        "validation": {
+          "passed": true,
+          "errors": []
+        },
+        "elapsedMs": 19418.14466699725
+      }
+    },
+    {
+      "case": "conflict-http",
+      "interpretationId": "cc0696d7f6af4d8aa86fc1c3ed14e021",
+      "generationId": null,
+      "inputText": "80 BPM 又要 120 BPM，其他條件用預設。",
+      "interpretation": {
+        "status": "needs_revision",
+        "issues": [
+          {
+            "kind": "conflict",
+            "message": "無法同時指定 80 BPM 與 120 BPM。"
+          }
+        ]
+      },
+      "interpretationElapsedMs": 5448.96541700291,
+      "generation": {
+        "provider": "gemini",
+        "model": "gemini-3.6-flash",
+        "promptVersion": "interpretation-v1.0"
+      }
+    },
+    {
+      "case": "unsupported-http",
+      "interpretationId": "294589bb95a149399c5ea91e8037374d",
+      "generationId": null,
+      "inputText": "幫我寫八小節的鋼琴旋律，加入 swing。",
+      "interpretation": {
+        "status": "needs_revision",
+        "issues": [
+          {
+            "kind": "unsupported",
+            "message": "僅支援四小節練習，無法生成八小節。"
+          },
+          {
+            "kind": "unsupported",
+            "message": "僅支援爵士鼓練習，不支援鋼琴或旋律生成。"
+          },
+          {
+            "kind": "unsupported",
+            "message": "僅支援直拍（straight），不支援 swing 搖擺節奏。"
+          }
+        ]
+      },
+      "interpretationElapsedMs": 5269.637916004285,
+      "generation": {
+        "provider": "gemini",
+        "model": "gemini-3.6-flash",
+        "promptVersion": "interpretation-v1.0"
+      }
+    }
+  ]
+}

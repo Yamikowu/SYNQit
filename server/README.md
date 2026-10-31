@@ -1,10 +1,12 @@
 # B 工作區：Server、API、設定與工具、串接
 
+> 自然語言擴充：同一服務另提供 POST `/api/interpret-practice`；先理解／確認，再走原生成 API。最新測試與真實驗收見 [交接](../docs/development/b-server/NATURAL_LANGUAGE.md)。
+
 [完整 B 任務書與 AI 指令](../docs/development/b-server/README.md) · [共同分級](../docs/team/SCOPE.md) · [技術/環境與檢查](../docs/team/TECH_RULES.md) · [API](../contracts/API.md)
 
 ## 目前狀態
 
-2026-10-31：B 的選項／生成 API、設定與證據串接已實作，C 生成與 D 確定性工具已整合，React Practice 已接 HTTP。入口為 `python -m server`；安裝、環境、測試與未驗項目見 [B 整合交接](../docs/development/b-server/HANDOFF.md)。新增真實模型 E2E 待憑證，scoring 保留骨架；完整 MCP／Agent 未實作。
+2026-10-31：B 的選項／生成 API、設定與證據串接已實作，C 生成與 D 確定性工具已整合，React Practice 已接 HTTP。入口為 `python -m server`；安裝、環境、測試與未驗項目見 [B 整合交接](../docs/development/b-server/HANDOFF.md)。本輪真實模型解讀／生成與 UI 操作已驗收，聽感待確認；scoring 保留骨架；完整 MCP／Agent 未實作。
 
 ## 期中必做
 

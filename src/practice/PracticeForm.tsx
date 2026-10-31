@@ -8,7 +8,8 @@ export function formError(draft: PracticeDraft): string {
   catch (error) { return error instanceof Error ? error.message : '請檢查練習條件。'; }
 }
 
-export default function PracticeForm({ draft, options, fixture, loading, onChange, onGenerate, onCancel }: {
+export default function PracticeForm({ draft, options, fixture, loading, onChange, onGenerate, onCancel, submitLabel, generateDisabled = false, title, busyLabel, hideCancel = false }: {
+  hideCancel?: boolean; submitLabel?: string; generateDisabled?: boolean; title?: string; busyLabel?: string;
   draft: PracticeDraft; options: OptionsResponse; fixture: boolean; loading: boolean;
   onChange: (value: PracticeDraft) => void; onGenerate: () => void; onCancel: () => void;
 }) {
@@ -17,7 +18,7 @@ export default function PracticeForm({ draft, options, fixture, loading, onChang
   const fixtureMismatch = fixture && !sameConditions({ ...draft, clientRequestId: '', targetBpm: Number(draft.targetBpm) }, FIXTURE_REQUEST);
   return <form className="practice-form" onSubmit={(event) => { event.preventDefault(); onGenerate(); }}>
     <div className="practice-section-label">01 / CREATE</div>
-    <h2>設定你的練習</h2>
+    <h2>{title ?? '設定你的練習'}</h2>
     <p className="practice-muted">從律動、程度與重點開始。</p>
     <fieldset disabled={loading || fixture}>
       <legend className="practice-sr-only">練習條件</legend>
@@ -57,9 +58,9 @@ export default function PracticeForm({ draft, options, fixture, loading, onChang
     <p id="practice-form-hint" className={error ? 'practice-error-text' : 'practice-field-help'}>
       {error || (fixture ? '人工範例的條件已固定；切換至真實服務模式後可調整。' : `${options.minBpm}–${options.maxBpm} BPM・${options.bars} 小節・${options.timeSignature.join('/')} 拍`)}
     </p>
-    <button className="practice-primary" type="submit" disabled={loading || !!error || fixtureMismatch}>
-      {loading ? '正在生成…' : fixture ? '載入人工範例' : '生成練習'}<span aria-hidden="true"> ↗</span>
+    <button className="practice-primary" type="submit" disabled={loading || !!error || fixtureMismatch || generateDisabled}>
+      {loading ? busyLabel ?? '正在生成…' : submitLabel ?? (fixture ? '載入人工範例' : '生成練習')}<span aria-hidden="true"> ↗</span>
     </button>
-    {loading && <button className="practice-secondary" type="button" onClick={onCancel}>取消生成</button>}
+    {loading && !hideCancel && <button className="practice-secondary" type="button" onClick={onCancel}>取消生成</button>}
   </form>;
 }

@@ -1,0 +1,452 @@
+{
+  "evidenceType": "real provider calls through B HTTP; original raw records linked by requestId",
+  "operator": "B integration / Codex",
+  "results": [
+    {
+      "case": "missing",
+      "inputText": "做個節奏",
+      "expectedStatus": "ready",
+      "httpStatus": 200,
+      "requestId": "c66a3168e491479fb369961ee865cddb",
+      "elapsedMs": 8511.354749993188,
+      "actual": {
+        "version": 2,
+        "ok": true,
+        "requestId": "c66a3168e491479fb369961ee865cddb",
+        "clientRequestId": "nl-live-missing-bcb0780582b9447098cd11e8ec129a90",
+        "inputText": "做個節奏",
+        "defaults": {
+          "version": 2,
+          "clientRequestId": "nl-live-missing-bcb0780582b9447098cd11e8ec129a90",
+          "style": "rock",
+          "difficulty": "beginner",
+          "targetBpm": 80,
+          "focus": "steady_backbeat",
+          "allowedInstruments": [
+            "kick",
+            "snare",
+            "hihat"
+          ]
+        },
+        "generation": {
+          "provider": "gemini",
+          "model": "gemini-3.6-flash",
+          "promptVersion": "interpretation-v1.0"
+        },
+        "interpretation": {
+          "status": "ready",
+          "resolvedRequest": {
+            "version": 2,
+            "clientRequestId": "nl-live-missing-bcb0780582b9447098cd11e8ec129a90",
+            "style": "rock",
+            "difficulty": "beginner",
+            "targetBpm": 80,
+            "focus": "steady_backbeat",
+            "allowedInstruments": [
+              "kick",
+              "snare",
+              "hihat"
+            ]
+          },
+          "defaultedFields": [
+            "style",
+            "difficulty",
+            "targetBpm",
+            "focus",
+            "allowedInstruments"
+          ]
+        }
+      },
+      "generation": {
+        "httpStatus": 200,
+        "actual": {
+          "version": 2,
+          "ok": true,
+          "requestId": "c7cc606753be4bad800c5419d3078eb8",
+          "clientRequestId": "nl-live-generation-24227867eacb4af7b216c77ba41a9b50",
+          "request": {
+            "version": 2,
+            "clientRequestId": "nl-live-generation-24227867eacb4af7b216c77ba41a9b50",
+            "style": "rock",
+            "difficulty": "beginner",
+            "targetBpm": 80,
+            "focus": "steady_backbeat",
+            "allowedInstruments": [
+              "kick",
+              "snare",
+              "hihat"
+            ]
+          },
+          "pattern": {
+            "version": 1,
+            "bpm": 80,
+            "timeSignature": [
+              4,
+              4
+            ],
+            "bars": 4,
+            "events": [
+              {
+                "beat": 0.0,
+                "instrumentId": "kick",
+                "velocity": 100
+              },
+              {
+                "beat": 0.0,
+                "instrumentId": "hihat",
+                "velocity": 80
+              },
+              {
+                "beat": 0.5,
+                "instrumentId": "hihat",
+                "velocity": 70
+              },
+              {
+                "beat": 1.0,
+                "instrumentId": "snare",
+                "velocity": 100
+              },
+              {
+                "beat": 1.0,
+                "instrumentId": "hihat",
+                "velocity": 80
+              },
+              {
+                "beat": 1.5,
+                "instrumentId": "hihat",
+                "velocity": 70
+              },
+              {
+                "beat": 2.0,
+                "instrumentId": "kick",
+                "velocity": 100
+              },
+              {
+                "beat": 2.0,
+                "instrumentId": "hihat",
+                "velocity": 80
+              },
+              {
+                "beat": 2.5,
+                "instrumentId": "kick",
+                "velocity": 90
+              },
+              {
+                "beat": 2.5,
+                "instrumentId": "hihat",
+                "velocity": 70
+              },
+              {
+                "beat": 3.0,
+                "instrumentId": "snare",
+                "velocity": 100
+              },
+              {
+                "beat": 3.0,
+                "instrumentId": "hihat",
+                "velocity": 80
+              },
+              {
+                "beat": 3.5,
+                "instrumentId": "hihat",
+                "velocity": 70
+              },
+              {
+                "beat": 4.0,
+                "instrumentId": "kick",
+                "velocity": 100
+              },
+              {
+                "beat": 4.0,
+                "instrumentId": "hihat",
+                "velocity": 80
+              },
+              {
+                "beat": 4.5,
+                "instrumentId": "hihat",
+                "velocity": 70
+              },
+              {
+                "beat": 5.0,
+                "instrumentId": "snare",
+                "velocity": 100
+              },
+              {
+                "beat": 5.0,
+                "instrumentId": "hihat",
+                "velocity": 80
+              },
+              {
+                "beat": 5.5,
+                "instrumentId": "hihat",
+                "velocity": 70
+              },
+              {
+                "beat": 6.0,
+                "instrumentId": "kick",
+                "velocity": 100
+              },
+              {
+                "beat": 6.0,
+                "instrumentId": "hihat",
+                "velocity": 80
+              },
+              {
+                "beat": 6.5,
+                "instrumentId": "hihat",
+                "velocity": 70
+              },
+              {
+                "beat": 7.0,
+                "instrumentId": "snare",
+                "velocity": 100
+              },
+              {
+                "beat": 7.0,
+                "instrumentId": "hihat",
+                "velocity": 80
+              },
+              {
+                "beat": 7.5,
+                "instrumentId": "hihat",
+                "velocity": 70
+              },
+              {
+                "beat": 8.0,
+                "instrumentId": "kick",
+                "velocity": 100
+              },
+              {
+                "beat": 8.0,
+                "instrumentId": "hihat",
+                "velocity": 80
+              },
+              {
+                "beat": 8.5,
+                "instrumentId": "hihat",
+                "velocity": 70
+              },
+              {
+                "beat": 9.0,
+                "instrumentId": "snare",
+                "velocity": 100
+              },
+              {
+                "beat": 9.0,
+                "instrumentId": "hihat",
+                "velocity": 80
+              },
+              {
+                "beat": 9.5,
+                "instrumentId": "hihat",
+                "velocity": 70
+              },
+              {
+                "beat": 10.0,
+                "instrumentId": "kick",
+                "velocity": 100
+              },
+              {
+                "beat": 10.0,
+                "instrumentId": "hihat",
+                "velocity": 80
+              },
+              {
+                "beat": 10.5,
+                "instrumentId": "kick",
+                "velocity": 90
+              },
+              {
+                "beat": 10.5,
+                "instrumentId": "hihat",
+                "velocity": 70
+              },
+              {
+                "beat": 11.0,
+                "instrumentId": "snare",
+                "velocity": 100
+              },
+              {
+                "beat": 11.0,
+                "instrumentId": "hihat",
+                "velocity": 80
+              },
+              {
+                "beat": 11.5,
+                "instrumentId": "hihat",
+                "velocity": 70
+              },
+              {
+                "beat": 12.0,
+                "instrumentId": "kick",
+                "velocity": 100
+              },
+              {
+                "beat": 12.0,
+                "instrumentId": "hihat",
+                "velocity": 80
+              },
+              {
+                "beat": 12.5,
+                "instrumentId": "hihat",
+                "velocity": 70
+              },
+              {
+                "beat": 13.0,
+                "instrumentId": "snare",
+                "velocity": 100
+              },
+              {
+                "beat": 13.0,
+                "instrumentId": "hihat",
+                "velocity": 80
+              },
+              {
+                "beat": 13.5,
+                "instrumentId": "hihat",
+                "velocity": 70
+              },
+              {
+                "beat": 14.0,
+                "instrumentId": "kick",
+                "velocity": 100
+              },
+              {
+                "beat": 14.0,
+                "instrumentId": "hihat",
+                "velocity": 80
+              },
+              {
+                "beat": 14.5,
+                "instrumentId": "kick",
+                "velocity": 90
+              },
+              {
+                "beat": 14.5,
+                "instrumentId": "hihat",
+                "velocity": 70
+              },
+              {
+                "beat": 15.0,
+                "instrumentId": "snare",
+                "velocity": 100
+              },
+              {
+                "beat": 15.0,
+                "instrumentId": "hihat",
+                "velocity": 80
+              },
+              {
+                "beat": 15.5,
+                "instrumentId": "hihat",
+                "velocity": 70
+              }
+            ]
+          },
+          "explanation": "這是一份 80 BPM 的基礎直拍搖滾練習，著重於穩定的八分音符 Hi-Hat 與第二、四拍紮實的小鼓 Backbeat 配合。",
+          "generation": {
+            "provider": "gemini",
+            "model": "gemini-3.6-flash",
+            "promptVersion": "planner-v2.1-strict"
+          },
+          "validation": {
+            "passed": true,
+            "errors": []
+          }
+        }
+      }
+    },
+    {
+      "case": "conflict",
+      "inputText": "80 BPM 又要 120 BPM，其他條件用預設。",
+      "expectedStatus": "needs_revision",
+      "httpStatus": 200,
+      "requestId": "cc0696d7f6af4d8aa86fc1c3ed14e021",
+      "elapsedMs": 5463.4619999997085,
+      "actual": {
+        "version": 2,
+        "ok": true,
+        "requestId": "cc0696d7f6af4d8aa86fc1c3ed14e021",
+        "clientRequestId": "nl-live-conflict-270c107c7e9a48db86f297fd378b6b60",
+        "inputText": "80 BPM 又要 120 BPM，其他條件用預設。",
+        "defaults": {
+          "version": 2,
+          "clientRequestId": "nl-live-conflict-270c107c7e9a48db86f297fd378b6b60",
+          "style": "rock",
+          "difficulty": "beginner",
+          "targetBpm": 80,
+          "focus": "steady_backbeat",
+          "allowedInstruments": [
+            "kick",
+            "snare",
+            "hihat"
+          ]
+        },
+        "generation": {
+          "provider": "gemini",
+          "model": "gemini-3.6-flash",
+          "promptVersion": "interpretation-v1.0"
+        },
+        "interpretation": {
+          "status": "needs_revision",
+          "issues": [
+            {
+              "kind": "conflict",
+              "message": "無法同時指定 80 BPM 與 120 BPM。"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "case": "unsupported",
+      "inputText": "幫我寫八小節的鋼琴旋律，加入 swing。",
+      "expectedStatus": "needs_revision",
+      "httpStatus": 200,
+      "requestId": "294589bb95a149399c5ea91e8037374d",
+      "elapsedMs": 5284.130166997784,
+      "actual": {
+        "version": 2,
+        "ok": true,
+        "requestId": "294589bb95a149399c5ea91e8037374d",
+        "clientRequestId": "nl-live-unsupported-10d99cc6430648aab5fd571da611f37d",
+        "inputText": "幫我寫八小節的鋼琴旋律，加入 swing。",
+        "defaults": {
+          "version": 2,
+          "clientRequestId": "nl-live-unsupported-10d99cc6430648aab5fd571da611f37d",
+          "style": "rock",
+          "difficulty": "beginner",
+          "targetBpm": 80,
+          "focus": "steady_backbeat",
+          "allowedInstruments": [
+            "kick",
+            "snare",
+            "hihat"
+          ]
+        },
+        "generation": {
+          "provider": "gemini",
+          "model": "gemini-3.6-flash",
+          "promptVersion": "interpretation-v1.0"
+        },
+        "interpretation": {
+          "status": "needs_revision",
+          "issues": [
+            {
+              "kind": "unsupported",
+              "message": "僅支援四小節練習，無法生成八小節。"
+            },
+            {
+              "kind": "unsupported",
+              "message": "僅支援爵士鼓練習，不支援鋼琴或旋律生成。"
+            },
+            {
+              "kind": "unsupported",
+              "message": "僅支援直拍（straight），不支援 swing 搖擺節奏。"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

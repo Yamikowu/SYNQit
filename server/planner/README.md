@@ -48,3 +48,8 @@ print(json.dumps(asyncio.run(generate_practice(req)), ensure_ascii=False, indent
 
 - 加分：獨立 CLI、批次與 Prompt 比較。尚未建立，不列為現成命令。
 - 未來：Planner Agent 自主規劃、MCP 工具選擇、與 Verifier Agent 自動修正。期中只交設計（見 HANDOFF），不實作。
+
+
+## 自然語言解讀（2026-10-31）
+
+新增 `interpretation.interpret_practice(request)`，使用相同供應商 transport、獨立 `interpretation-v1.0` Prompt，僅抽取明確條件／問題；B 驗 Schema、補預設及處理確認。它不是生成函式或 Planner Agent，沒有聊天／修正循環；原 `generate_practice` 簽名／strict 行為保留。新原始紀錄與真實驗收見 [自然語言交接](../../docs/development/b-server/NATURAL_LANGUAGE.md)。

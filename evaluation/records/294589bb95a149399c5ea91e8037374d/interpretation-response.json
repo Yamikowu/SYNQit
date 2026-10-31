@@ -1,0 +1,42 @@
+{
+  "version": 2,
+  "ok": true,
+  "requestId": "294589bb95a149399c5ea91e8037374d",
+  "clientRequestId": "nl-live-unsupported-10d99cc6430648aab5fd571da611f37d",
+  "inputText": "幫我寫八小節的鋼琴旋律，加入 swing。",
+  "defaults": {
+    "version": 2,
+    "clientRequestId": "nl-live-unsupported-10d99cc6430648aab5fd571da611f37d",
+    "style": "rock",
+    "difficulty": "beginner",
+    "targetBpm": 80,
+    "focus": "steady_backbeat",
+    "allowedInstruments": [
+      "kick",
+      "snare",
+      "hihat"
+    ]
+  },
+  "generation": {
+    "provider": "gemini",
+    "model": "gemini-3.6-flash",
+    "promptVersion": "interpretation-v1.0"
+  },
+  "interpretation": {
+    "status": "needs_revision",
+    "issues": [
+      {
+        "kind": "unsupported",
+        "message": "僅支援四小節練習，無法生成八小節。"
+      },
+      {
+        "kind": "unsupported",
+        "message": "僅支援爵士鼓練習，不支援鋼琴或旋律生成。"
+      },
+      {
+        "kind": "unsupported",
+        "message": "僅支援直拍（straight），不支援 swing 搖擺節奏。"
+      }
+    ]
+  }
+}

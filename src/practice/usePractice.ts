@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { GenerationSuccess, OptionsResponse, PracticeRequest } from '../../contracts';
+import type { InterpretationRequest, InterpretationSuccess, GenerationSuccess, OptionsResponse, PracticeRequest } from '../../contracts';
 import type { PracticeApi } from './api';
 import { PracticeApiError, messageOf } from './errors';
 import { FIXTURE_REQUEST } from './fixture-api';
 import { PracticePlayer, type PracticeAudio } from './player';
-import { validateGeneration, validateOptions, validateRequest } from './validation';
+import { validateInterpretation, validateInterpretationRequest, validateGeneration, validateOptions, validateRequest } from './validation';
 
 export type PracticeDraft = Omit<PracticeRequest, 'clientRequestId' | 'targetBpm'> & { targetBpm: string };
 type Status = 'idle' | 'loading' | 'ready' | 'error';
@@ -15,8 +15,14 @@ const initialDraft = (): PracticeDraft => {
   return { ...rest, targetBpm: String(targetBpm) };
 };
 
-export function usePractice(api: PracticeApi, active: boolean, createPlayer: PlayerFactory = defaultPlayerFactory) {
+export function usePractice(api: PracticeApi, active: boolean, createPlayer: PlayerFactory = defaultPlayerFactory, textFirst = false) {
   const [draft, setDraft] = useState(initialDraft);
+  const [inputMode, setInputMode] = useState<'text' | 'options'>(textFirst ? 'text' : 'options');
+  const [inputText, setInputText] = useState('');
+  const [interpretation, setInterpretation] = useState<InterpretationSuccess | null>(null);
+  const [interpretationStatus, setInterpretationStatus] = useState<Status>('idle');
+  const [interpretationError, setInterpretationError] = useState<Error | null>(null);
+  const [textChanged, setTextChanged] = useState(false);
   const [options, setOptions] = useState<OptionsResponse | null>(null);
   const [optionsStatus, setOptionsStatus] = useState<Status>('idle');
   const [optionsError, setOptionsError] = useState<Error | null>(null);
@@ -49,6 +55,7 @@ export function usePractice(api: PracticeApi, active: boolean, createPlayer: Pla
     requestController.current = null;
     if (generating.current) { setGenerationStatus('idle'); setNotice('生成已取消，可重新生成。'); }
     generating.current = false;
+    setInterpretationStatus((status) => status === 'loading' ? 'idle' : status);
   }, []);
 
   const loadOptions = useCallback(async () => {
@@ -116,8 +123,13 @@ export function usePractice(api: PracticeApi, active: boolean, createPlayer: Pla
     setGenerationStatus('idle');
     setGenerationError(null);
     setDraft(initialDraft());
+    setInputMode(textFirst ? 'text' : 'options');
+    setTextChanged(false);
+    setInterpretation(null);
+    setInterpretationError(null);
+    setInterpretationStatus('idle');
     return () => { cancel(); optionsEpoch.current += 1; optionsController.current?.abort(); };
-  }, [api, cancel, stop]);
+  }, [api, cancel, stop, textFirst]);
 
   useEffect(() => {
     if (active) { if (!optionsRef.current) void loadOptions(); }
@@ -143,8 +155,53 @@ export function usePractice(api: PracticeApi, active: boolean, createPlayer: Pla
     return () => { window.removeEventListener('blur', silence); document.removeEventListener('visibilitychange', visibility); };
   }, [stop]);
 
+  function changeMode(mode: 'text' | 'options') {
+    cancel(); stop(); setInputMode(mode); setGenerationError(null);
+    setInterpretation(null); setInterpretationError(null); setInterpretationStatus('idle');
+  }
+
+  function changeText(text: string) {
+    cancel(); stop(); setInputText(text); setInterpretation(null); setInterpretationError(null);
+    setGenerationError(null); setInterpretationStatus('idle'); setTextChanged(true);
+  }
+
+  async function interpret() {
+    if (!activeRef.current || generating.current || !options || optionsStatus !== 'ready') return;
+    let request: InterpretationRequest;
+    try {
+      const id = crypto.randomUUID();
+      request = validateInterpretationRequest({ version: 2, clientRequestId: id, inputText: inputText.trim(),
+        defaults: { ...draft, targetBpm: Number(draft.targetBpm), clientRequestId: id } });
+      if (!api.interpret) throw new Error('目前服務不支援文字需求理解，請使用直接選條件。');
+    } catch (error) { setInterpretationError(new Error(messageOf(error))); setInterpretationStatus('error'); return; }
+    cancel(); stop();
+    const serial = ++epoch.current;
+    const controller = new AbortController(); requestController.current = controller; generating.current = true;
+    setInterpretation(null); setInterpretationError(null); setGenerationError(null); setInterpretationStatus('loading');
+    setResult(null); setNotice('正在理解需求，尚未生成鼓譜…');
+    try {
+      const raw = await api.interpret!(request, controller.signal);
+      if (serial !== epoch.current || controller.signal.aborted || !activeRef.current || currentApi.current !== api) return;
+      const value = validateInterpretation(raw, request);
+      if (!value.ok) throw new PracticeApiError(value);
+      setInterpretation(value); setInterpretationStatus('ready');
+      if (value.interpretation.status === 'ready') {
+        const { clientRequestId: _, targetBpm, ...rest } = value.interpretation.resolvedRequest;
+        setDraft({ ...rest, targetBpm: String(targetBpm) });
+        setNotice('請檢查系統理解的條件與預設，確認後再生成。');
+      } else setNotice('需求需要修正，請修改文字或預設條件後重送。');
+    } catch (error) {
+      if (serial !== epoch.current || controller.signal.aborted || !activeRef.current || currentApi.current !== api) return;
+      setInterpretationError(error instanceof Error ? error : new Error(messageOf(error))); setInterpretationStatus('error');
+      setNotice('需求理解失敗，請手動重試理解。');
+    } finally {
+      if (serial === epoch.current) { generating.current = false; requestController.current = null; }
+    }
+  }
+
   async function generate() {
     if (!activeRef.current || generating.current || !options || optionsStatus !== 'ready') return;
+    if (inputMode === 'text' && interpretation?.interpretation.status !== 'ready') return;
     let request: PracticeRequest;
     try { request = validateRequest({ ...draft, targetBpm: Number(draft.targetBpm), clientRequestId: crypto.randomUUID() }); }
     catch (error) { setGenerationError(new Error(messageOf(error))); setGenerationStatus('error'); return; }
@@ -159,11 +216,12 @@ export function usePractice(api: PracticeApi, active: boolean, createPlayer: Pla
     setGenerationStatus('loading');
     setNotice('正在建立練習，請稍候…');
     try {
-      const raw = await api.generate(request, controller.signal);
+      const raw = await api.generate(request, controller.signal, inputMode === 'text' ? interpretation?.requestId : undefined);
       if (serial !== epoch.current || controller.signal.aborted || !activeRef.current || currentApi.current !== api) return;
       const value = validateGeneration(raw, request);
       if (!value.ok) throw new PracticeApiError(value);
       setResult(value);
+      setTextChanged(false);
       setGenerationStatus('ready');
       setNotice('練習已就緒。啟用聲音後即可播放。');
     } catch (error) {
@@ -201,6 +259,7 @@ export function usePractice(api: PracticeApi, active: boolean, createPlayer: Pla
     } catch (error) { setPlaying(false); setAudioError(messageOf(error)); }
   }
 
-  return { draft, setDraft, options, optionsStatus, optionsError, loadOptions, generationStatus, generationError,
+  return { inputMode, changeMode, inputText, changeText, interpretation, interpretationStatus, interpretationError, interpret,
+    textChanged, draft, setDraft, options, optionsStatus, optionsError, loadOptions, generationStatus, generationError,
     result, notice, generate, cancel, samplesStatus, audioEnabled, audioBusy, audioError, prepareAudio, enableAudio, playing, play, stop };
 }

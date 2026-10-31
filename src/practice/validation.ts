@@ -1,5 +1,5 @@
 import Ajv2020 from 'ajv/dist/2020.js';
-import type { ApiFailure, GenerationResponse, InstrumentId, OptionsResponse, PracticeRequest } from '../../contracts';
+import type { ApiFailure, InterpretationRequest, InterpretationResponse, GenerationResponse, InstrumentId, OptionsResponse, PracticeRequest } from '../../contracts';
 import schema from '../../contracts/schema.json';
 import referenceOptions from '../../contracts/examples/options-response.json';
 import { PracticeClientError } from './errors';
@@ -81,6 +81,36 @@ export function validateGeneration(value: unknown, request: PracticeRequest): Ge
     seen.add(key);
     previous = event.beat;
     previousInstrument = order;
+  }
+  return value;
+}
+
+
+const interpretationRequestShape = ajv.compile<InterpretationRequest>({ ...schema, $ref: '#/$defs/InterpretationRequest' });
+const interpretationResponseShape = ajv.compile<InterpretationResponse>({ ...schema, $ref: '#/$defs/InterpretationResponse' });
+export function validateInterpretationRequest(value: unknown): InterpretationRequest {
+  if (!interpretationRequestShape(value) || !value.inputText.trim() || value.inputText !== value.inputText.trim()) invalid('請輸入 1–2000 字的需求。');
+  validateRequest(value.defaults);
+  if (value.defaults.clientRequestId !== value.clientRequestId) invalid('需求解讀的請求 ID 不一致。');
+  return value;
+}
+export function validateInterpretation(value: unknown, request: InterpretationRequest): InterpretationResponse {
+  if (!interpretationResponseShape(value)) invalid('需求解讀回應不符合 Contract。');
+  if (!value.ok) {
+    validateFailure(value);
+    if (value.error.code === 'VALIDATION_FAILED' || (value.clientRequestId !== undefined && value.clientRequestId !== request.clientRequestId)) invalid('需求解讀錯誤回應不一致。');
+    return value;
+  }
+  if (value.clientRequestId !== request.clientRequestId || value.defaults.clientRequestId !== request.clientRequestId ||
+      value.inputText !== request.inputText || !sameConditions(value.defaults, request.defaults)) invalid('需求解讀與送出內容不一致。');
+  if (value.interpretation.status === 'ready') {
+    validateRequest(value.interpretation.resolvedRequest);
+    if (value.interpretation.resolvedRequest.clientRequestId !== request.clientRequestId) invalid('解讀條件的請求 ID 不一致。');
+    for (const field of value.interpretation.defaultedFields) {
+      const resolved = value.interpretation.resolvedRequest[field];
+      const original = request.defaults[field];
+      if (JSON.stringify(resolved) !== JSON.stringify(original)) invalid('解讀回應的預設來源不一致。');
+    }
   }
   return value;
 }

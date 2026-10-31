@@ -86,5 +86,35 @@
     "schemaValid": true,
     "requestFile": "request-snare-only.json",
     "expectedValidationCode": "INSTRUMENT_NOT_ALLOWED"
+  },
+  {
+    "file": "interpretation-request.json",
+    "definition": "InterpretationRequest",
+    "schemaValid": true
+  },
+  {
+    "file": "interpretation-ready.json",
+    "definition": "InterpretationResponse",
+    "schemaValid": true
+  },
+  {
+    "file": "interpretation-defaults.json",
+    "definition": "InterpretationResponse",
+    "schemaValid": true
+  },
+  {
+    "file": "interpretation-revision.json",
+    "definition": "InterpretationResponse",
+    "schemaValid": true
+  },
+  {
+    "file": "interpretation-extraction.json",
+    "definition": "InterpretationExtraction",
+    "schemaValid": true
+  },
+  {
+    "file": "interpretation-error.json",
+    "definition": "InterpretationResponse",
+    "schemaValid": true
   }
 ]

@@ -530,6 +530,16 @@ def _resolve_timeout(timeout: float | None) -> float:
         return DEFAULT_TIMEOUT_SECONDS
 
 
+async def call_model(
+    system_prompt: str, user_prompt: str, generation: GenerationMetadata,
+    *, transport: TransportFunc | None = None, timeout: float | None = None,
+) -> str:
+    """Shared provider call; each caller owns its output contract and evidence."""
+    return await asyncio.to_thread(
+        transport or _default_transport, system_prompt, user_prompt, generation, _resolve_timeout(timeout),
+    )
+
+
 async def generate_practice_with_options(
     request: PracticeRequest,
     *,
@@ -550,12 +560,8 @@ async def generate_practice_with_options(
 
     raw_text: str | None = None
     try:
-        raw_text = await asyncio.to_thread(
-            active_transport,
-            system_prompt,
-            user_prompt,
-            generation,
-            timeout_sec,
+        raw_text = await call_model(
+            system_prompt, user_prompt, generation, transport=active_transport, timeout=timeout_sec,
         )
         candidate = parse_candidate_response(raw_text, generation)
     except asyncio.TimeoutError as exc:

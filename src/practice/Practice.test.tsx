@@ -44,6 +44,7 @@ describe('Practice workspace interactions', () => {
   it('enforces required instruments and valid BPM while preserving the accepted request snapshot', async () => {
     const { factory } = playerSetup();
     render(<Practice active settings={{ api: createFixtureApi(), mode: 'http' }} createPlayer={factory} />);
+    fireEvent.click(screen.getByRole('button', { name: '直接選條件' }));
     await screen.findByRole('button', { name: /生成練習/ });
     const focus = screen.getByLabelText('練習重點');
     const hihat = screen.getByRole('checkbox', { name: 'Hi-Hat' });
@@ -68,6 +69,7 @@ describe('Practice workspace interactions', () => {
     const api = { ...createFixtureApi(), generate: vi.fn(async (request: PracticeRequest) =>
       validateGeneration({ ...structuredClone(failure), clientRequestId: request.clientRequestId }, request)) };
     render(<Practice active settings={{ api, mode: 'http' }} createPlayer={factory} />);
+    fireEvent.click(screen.getByRole('button', { name: '直接選條件' }));
     fireEvent.click(await screen.findByRole('button', { name: /生成練習/ }));
     const alert = await screen.findByRole('alert');
     expect(within(alert).getByText('候選練習譜不符合練習重點。')).toBeTruthy();

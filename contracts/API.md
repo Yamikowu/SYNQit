@@ -2,7 +2,7 @@
 
 [契約總覽](README.md) · [規則](RULES.md) · [Python Protocol](models.py)
 
-## HTTP 契約（待 B 實作）
+## HTTP 契約
 
 所有 JSON API 使用 Content-Type: application/json，不回金鑰、供應商原始錯誤或 stack trace。
 
@@ -53,10 +53,31 @@ VALIDATION_FAILED 必須包含 error.validation，passed=false、errors 非空�
 4. passed=true 後 B 組 GenerationSuccess；失敗回 422。期中只有 UI 手動重試，沒有自動修正迴圈。
 5. A 瀏覽器排程播放/記錄。P1 跟練結束 POST /api/score，B 呼叫 `score_performance(pattern, performance, options)` 後回 ScoreSuccess。
 
-C 在 server/planner/errors.py 實作 PlannerError，具 code/message（LLM_TIMEOUT、LLM_UNAVAILABLE、LLM_OUTPUT_INVALID），B 映射 HTTP。message 去敏，原始文字供評估，不送 UI。可解析但結構錯誤的 object 交 D 回 SCHEMA_INVALID，由 B 映射 VALIDATION_FAILED。類別目前待 C 建立。
+C 在 server/planner/errors.py 實作 PlannerError，具 code/message（LLM_TIMEOUT、LLM_UNAVAILABLE、LLM_OUTPUT_INVALID），B 映射 HTTP。message 去敏，原始文字供評估，不送 UI。可解析但結構錯誤的 object 交 D 回 SCHEMA_INVALID，由 B 映射 VALIDATION_FAILED。類別已由 C 實作。
 
 score 端點先驗 ScoreRequest 形狀與獨立的排序/重複/有限時間等規則；ScoreRequest 沒有完整生成 request，不聲稱重驗 style/difficulty/focus。ScoreSuccess 不帶 validation。A 不複製 Python 評分邏輯；即時播放不等待 API。
 
 ## 開發邊界
 
-route 測試可明確注入 Planner/Verifier 替身，正式路由不得偷偷回人工成功。固定曲風選項不需要歌曲資料庫、MIDI parser、網路搜尋或 MCP transport。HTTP 及業務服務尚未完成，本文不代表已有 API。
+route 測試可明確注入 Planner/Verifier 替身，正式路由不得偷偷回人工成功。固定曲風選項不需要歌曲資料庫、MIDI parser、網路搜尋或 MCP transport。選項／生成主線已實作，score 仍是加分骨架；實測狀態見 B 交接。
+
+## 自然語言解讀擴充（v2，2026-10-31）
+
+此為本組產品選擇，非老師明定要求；沿用 React／Python，不新增聊天或 Agent。保留上方舊契約，新增 `POST /api/interpret-practice`：
+
+- 請求：`InterpretationRequest`（version=2、clientRequestId、inputText、defaults）。文字 trim 後 1–2000 字元，空白／超長／非法 defaults 回 400；defaults 沿用完整 PracticeRequest，內外 clientRequestId 必須相同，focus／樂器須相容。defaults 是缺項預設，不是強制限制。
+- C 僅抽取明確支援條件與問題，回 `InterpretationExtraction`；不補預設、不生成鼓譜。B 驗輸出 Schema，再只補缺項並驗請求相容性。模型輸出非法型別／enum／數值回 422 LLM_OUTPUT_INVALID，不強轉或忽略後補預設。
+- 成功 200 `InterpretationSuccess`，包含原請求回顯、解讀階段 generation，及 `interpretation`。ready 有完整 resolvedRequest、defaultedFields，需使用者確認才生成；needs_revision 有非空 issues（ambiguous/conflict/unsupported），沒有可生成的 resolvedRequest。
+- 文字明確要求優先。缺項可用預設且標明；明確要求 300 BPM／八小節／鋼琴／swing、矛盾或歧義要提示重送，不能靜默替換成支援條件。問題辨識仍依賴模型，不宣稱已獨立證明文字理解正確。
+- 400／422／503／504／500 沿用 ApiFailure；解讀不使用 VALIDATION_FAILED，也不帶 validation。needs_revision 是有效的解讀結果，不是網路或供應商錯誤。
+- 原始文字、解讀原文、解析、預設合併及使用者確認條件分開保存，記錄 stage、版本與 requestId。D 只檢查後續明確條件／候選，不能證明自然語言理解正確。
+
+### 確認後生成與來源追溯
+
+原 POST `/api/generate-practice` body／GenerationSuccess 完全不變，選項流程不必改。文字流程確認後建立新的生成 clientRequestId，額外送可選 header `X-SYNQit-Interpretation-Id`（解讀回應的 requestId）。
+
+B 僅接受 32 位小寫 hex UUID，查詢受控紀錄目錄中的已保存 ready 解讀。不存在／非法／非 ready 回 400，不呼叫生成；儲存存取故障回 500。此 ID 只是來源索引，不是認證、冪等或伺服器多輪聊天狀態。
+
+使用者可修改理解結果；紀錄保存 interpretedRequest、confirmedRequest、changedFields。回應 request 仍是使用者最後確認的完整請求，不把模型自報當原請求，也不把新的來源資訊加進舊 JSON envelope。
+
+解讀／生成分開計時，各沿用 B 總期限；取消不保證中止供應商呼叫或免計費，晚到結果只留證據，不可作 ready 來源或更新 UI。新前端連到未實作解讀的舊後端（404／405）應明確提示不支援，舊選項／人工模式仍獨立可用，不能自動 fallback 人工成功。

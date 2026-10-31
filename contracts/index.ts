@@ -164,3 +164,50 @@ export type ScoreSuccess = {
 };
 
 export type ScoreResponse = (ScoreSuccess) | (ApiFailure);
+
+export type ConditionField = "style" | "difficulty" | "targetBpm" | "focus" | "allowedInstruments";
+
+export type InterpretationIssue = {
+  kind: "ambiguous" | "conflict" | "unsupported";
+  message: string;
+};
+
+export type InterpretationExtraction = {
+  conditions: {
+  style?: Style;
+  difficulty?: Difficulty;
+  targetBpm?: number;
+  focus?: Focus;
+  allowedInstruments?: Array<InstrumentId>;
+};
+  issues: Array<InterpretationIssue>;
+};
+
+export type InterpretationRequest = {
+  version: 2;
+  clientRequestId: string;
+  inputText: string;
+  defaults: PracticeRequest;
+};
+
+export type InterpretationResult = ({
+  status: "ready";
+  resolvedRequest: PracticeRequest;
+  defaultedFields: Array<ConditionField>;
+}) | ({
+  status: "needs_revision";
+  issues: Array<InterpretationIssue>;
+});
+
+export type InterpretationSuccess = {
+  version: 2;
+  ok: true;
+  requestId: string;
+  clientRequestId: string;
+  inputText: string;
+  defaults: PracticeRequest;
+  generation: GenerationMetadata;
+  interpretation: InterpretationResult;
+};
+
+export type InterpretationResponse = (InterpretationSuccess) | (ApiFailure);

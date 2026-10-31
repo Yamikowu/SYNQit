@@ -1,0 +1,24 @@
+{
+  "stage": "interpretation",
+  "requestId": "c66a3168e491479fb369961ee865cddb",
+  "timestamp": "2026-10-31T08:26:45.651460+00:00",
+  "originalInputText": "做個節奏",
+  "request": {
+    "version": 2,
+    "clientRequestId": "nl-live-missing-bcb0780582b9447098cd11e8ec129a90",
+    "inputText": "做個節奏",
+    "defaults": {
+      "version": 2,
+      "clientRequestId": "nl-live-missing-bcb0780582b9447098cd11e8ec129a90",
+      "style": "rock",
+      "difficulty": "beginner",
+      "targetBpm": 80,
+      "focus": "steady_backbeat",
+      "allowedInstruments": [
+        "kick",
+        "snare",
+        "hihat"
+      ]
+    }
+  }
+}

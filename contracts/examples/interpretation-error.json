@@ -1,0 +1,10 @@
+{
+  "version": 2,
+  "ok": false,
+  "requestId": "interpret-error-example",
+  "clientRequestId": "interpret-001",
+  "error": {
+    "code": "LLM_OUTPUT_INVALID",
+    "message": "需求理解回應格式無效，請重試。"
+  }
+}

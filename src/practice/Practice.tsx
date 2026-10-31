@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { OptionsResponse, PracticeRequest } from '../../contracts';
 import type { PracticeApi } from './api';
 import { PracticeApiError, messageOf } from './errors';
+import RequestInput from './RequestInput';
 import PracticeForm from './PracticeForm';
 import PatternGrid from './PatternGrid';
 import { createSettings, type PracticeMode, type PracticeSettings } from './settings';
@@ -33,9 +34,11 @@ function ResultConditions({ request, options }: { request: PracticeRequest; opti
 function PracticeWorkspace({ active, api, mode, createPlayer }: {
   active: boolean; api: PracticeApi; mode: PracticeMode; createPlayer?: PlayerFactory;
 }) {
-  const flow = usePractice(api, active, createPlayer);
+  const flow = usePractice(api, active, createPlayer, mode === 'http');
   const { result, options } = flow;
-  const previous = result && !sameConditions(result.request, { ...flow.draft, targetBpm: Number(flow.draft.targetBpm), clientRequestId: '' });
+  const previous = result && (flow.textChanged || !sameConditions(result.request, { ...flow.draft, targetBpm: Number(flow.draft.targetBpm), clientRequestId: '' }));
+  const textMode = mode === 'http' && flow.inputMode === 'text';
+  const readyToConfirm = flow.interpretation?.interpretation.status === 'ready';
   const canPlay = active && !!result && flow.samplesStatus === 'ready' && flow.audioEnabled;
   const audioStatus = flow.samplesStatus === 'loading' ? '音檔預載中…' : flow.samplesStatus === 'error' ? '音檔載入失敗'
     : flow.audioBusy ? '正在啟用音訊…' : !flow.audioEnabled ? '音檔已就緒，請啟用聲音' : flow.playing ? '正在播放四小節練習' : '聲音已啟用';
@@ -50,8 +53,19 @@ function PracticeWorkspace({ active, api, mode, createPlayer }: {
       </header>
       <div className="practice-layout">
         <aside className="practice-sidebar" aria-label="練習設定">
+          {mode === 'http' && <div className="practice-input-modes" role="group" aria-label="需求輸入方式">
+            <button type="button" className="practice-secondary" aria-pressed={textMode} onClick={() => flow.changeMode('text')}>文字需求</button>
+            <button type="button" className="practice-secondary" aria-pressed={!textMode} onClick={() => flow.changeMode('options')}>直接選條件</button>
+          </div>}
+          {textMode && <RequestInput flow={flow} options={options} />}
+          {textMode && flow.interpretationError && <ErrorPanel error={flow.interpretationError} retry={() => void flow.interpret()} label="重試理解" />}
           {options ? <PracticeForm draft={flow.draft} options={options} fixture={mode === 'fixture'}
-            loading={flow.generationStatus === 'loading'} onChange={flow.setDraft} onGenerate={() => void flow.generate()} onCancel={flow.cancel} />
+            loading={flow.generationStatus === 'loading' || flow.interpretationStatus === 'loading'}
+            hideCancel={flow.interpretationStatus === 'loading'}
+            busyLabel={flow.interpretationStatus === 'loading' ? '正在理解…' : undefined}
+            title={textMode ? readyToConfirm ? '確認或修正條件' : '缺項預設條件' : undefined}
+            submitLabel={textMode ? readyToConfirm ? '確認條件並生成' : '請先理解需求' : undefined}
+            generateDisabled={textMode && !readyToConfirm} onChange={flow.setDraft} onGenerate={() => void flow.generate()} onCancel={flow.cancel} />
             : <div className="practice-form"><div className="practice-section-label">01 / CREATE</div><h2>設定你的練習</h2>
               {flow.optionsStatus !== 'error' && <p role="status">正在載入練習選項…</p>}</div>}
           {flow.optionsError && <ErrorPanel error={flow.optionsError} retry={() => void flow.loadOptions()} label="重新載入選項" />}

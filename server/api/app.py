@@ -18,6 +18,8 @@ from jsonschema.exceptions import ValidationError
 
 from contracts.models import GeneratePractice, PlannerCandidate, PlannerResult, PracticeRequest, ValidatePractice
 from contracts.validation import validate_contract
+from server.api.interpretation import load_source, register_interpretation
+from server.planner.interpretation import InterpretPractice, interpret_practice
 from server.data.options import ROOT, get_practice_options
 from server.planner import PlannerError, generate_practice
 from server.records import record_directory, write_record
@@ -25,9 +27,9 @@ from server.verifier.service import validate_practice
 
 STATUS = {'INVALID_REQUEST': 400, 'LLM_OUTPUT_INVALID': 422, 'VALIDATION_FAILED': 422,
           'LLM_UNAVAILABLE': 503, 'LLM_TIMEOUT': 504, 'INTERNAL_ERROR': 500}
-MESSAGES = {'INVALID_REQUEST': '請求格式或練習條件無效。', 'LLM_OUTPUT_INVALID': '模型沒有提供可解析的練習譜，請重試。',
+MESSAGES = {'INVALID_REQUEST': '請求格式或練習條件無效。', 'LLM_OUTPUT_INVALID': '模型回應格式無效，請重試。',
             'VALIDATION_FAILED': '生成內容未通過確定性檢查，請重試。', 'LLM_UNAVAILABLE': '模型服務目前不可用，請稍後重試。',
-            'LLM_TIMEOUT': '生成逾時，請手動重試。', 'INTERNAL_ERROR': '服務無法完成請求。'}
+            'LLM_TIMEOUT': '模型處理逾時，請手動重試。', 'INTERNAL_ERROR': '服務無法完成請求。'}
 
 
 def positive_seconds(name: str, default: str) -> float:
@@ -39,7 +41,8 @@ def positive_seconds(name: str, default: str) -> float:
 
 def create_app(*, planner: GeneratePractice = generate_practice,
                verifier: ValidatePractice = validate_practice,
-               records_dir: Path | None = None, timeout: float | None = None) -> FastAPI:
+               records_dir: Path | None = None, timeout: float | None = None,
+               interpreter: InterpretPractice = interpret_practice) -> FastAPI:
     load_dotenv(ROOT / '.env', override=False)
     # Explicit provider selection avoids C's credential-dependent auto selection.
     os.environ.setdefault('SYNQIT_LLM_PROVIDER', 'gemini')
@@ -60,6 +63,8 @@ def create_app(*, planner: GeneratePractice = generate_practice,
             cast(dict[str, object], body['error'])['validation'] = validation
         validate_contract('ApiFailure', body)
         return JSONResponse(body, status_code=STATUS[code])
+
+    register_interpretation(app, interpreter, destination, deadline, failure)
 
     @app.get('/api/practice-options')
     async def options() -> JSONResponse:
@@ -95,12 +100,22 @@ def create_app(*, planner: GeneratePractice = generate_practice,
         except Exception:
             return failure('INTERNAL_ERROR', request_id, client_id)
 
+        source: dict[str, object] = {}
+        source_id = http_request.headers.get('X-SYNQit-Interpretation-Id')
+        if source_id is not None:
+            try:
+                source = load_source(destination, source_id, request)
+            except (ValueError, ValidationError):
+                return failure('INVALID_REQUEST', request_id, client_id)
+            except Exception:
+                return failure('INTERNAL_ERROR', request_id, client_id)
+
         directory = destination / request_id
         started = time.monotonic()
         token = record_directory.set(directory)
         try:
             write_record(directory, 'request', {'requestId': request_id, 'request': request,
-                         'timestamp': datetime.now(timezone.utc).isoformat(), 'contractVersion': 2})
+                         'timestamp': datetime.now(timezone.utc).isoformat(), 'contractVersion': 2, **source})
             task = asyncio.create_task(planner(request))
             pending.add(task)
             task.add_done_callback(pending.discard)

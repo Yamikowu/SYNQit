@@ -1,0 +1,16 @@
+{
+  "extraction": {
+    "conditions": {},
+    "issues": [
+      {
+        "kind": "conflict",
+        "message": "無法同時指定 80 BPM 與 120 BPM。"
+      }
+    ]
+  },
+  "generation": {
+    "provider": "gemini",
+    "model": "gemini-3.6-flash",
+    "promptVersion": "interpretation-v1.0"
+  }
+}

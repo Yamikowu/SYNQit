@@ -158,6 +158,52 @@ class ScoreSuccess(TypedDict):
 
 ScoreResponse: TypeAlias = ScoreSuccess | ApiFailure
 
+ConditionField: TypeAlias = Literal['style', 'difficulty', 'targetBpm', 'focus', 'allowedInstruments']
+
+class InterpretationIssue(TypedDict):
+    kind: Literal['ambiguous', 'conflict', 'unsupported']
+    message: str
+
+class InterpretationExtractionConditions(TypedDict):
+    style: NotRequired[Style]
+    difficulty: NotRequired[Difficulty]
+    targetBpm: NotRequired[int]
+    focus: NotRequired[Focus]
+    allowedInstruments: NotRequired[list[InstrumentId]]
+
+class InterpretationExtraction(TypedDict):
+    conditions: InterpretationExtractionConditions
+    issues: list[InterpretationIssue]
+
+class InterpretationRequest(TypedDict):
+    version: Literal[2]
+    clientRequestId: str
+    inputText: str
+    defaults: PracticeRequest
+
+class InterpretationResultValue1(TypedDict):
+    status: Literal['ready']
+    resolvedRequest: PracticeRequest
+    defaultedFields: list[ConditionField]
+
+class InterpretationResultValue2(TypedDict):
+    status: Literal['needs_revision']
+    issues: list[InterpretationIssue]
+
+InterpretationResult: TypeAlias = InterpretationResultValue1 | InterpretationResultValue2
+
+class InterpretationSuccess(TypedDict):
+    version: Literal[2]
+    ok: Literal[True]
+    requestId: str
+    clientRequestId: str
+    inputText: str
+    defaults: PracticeRequest
+    generation: GenerationMetadata
+    interpretation: InterpretationResult
+
+InterpretationResponse: TypeAlias = InterpretationSuccess | ApiFailure
+
 class PlannerResult(TypedDict):
     candidate: object
     generation: GenerationMetadata

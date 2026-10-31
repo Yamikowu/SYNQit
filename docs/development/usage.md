@@ -1,5 +1,7 @@
 # 現有功能操作與啟動
 
+> 自然語言入口使用方法與最新真實驗收見 [自然語言交接](b-server/NATURAL_LANGUAGE.md)。
+
 > Practice 與 Python API 的新增啟動方式見 [B 整合交接](b-server/HANDOFF.md)；本頁保留既有 Layout／Bind／Play 操作。
 
 [文件導覽](../README.md) · [現有架構](architecture.md) · [團隊分工](../team/README.md)

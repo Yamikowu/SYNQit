@@ -1,0 +1,9 @@
+{
+  "conditions": {
+    "style": "funk",
+    "difficulty": "beginner",
+    "targetBpm": 80,
+    "focus": "offbeat_hihat"
+  },
+  "issues": []
+}

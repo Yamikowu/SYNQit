@@ -1,5 +1,7 @@
 # A 工作區：Practice UI 與播放
 
+> 自然語言入口已加入 HTTP 模式：文字 → 理解預覽／預設來源 → 可修改選項 → 確認生成；直接選項與 fixture 模式保留。詳見 [最新交接](../../docs/development/b-server/NATURAL_LANGUAGE.md)。
+
 [A 任務書](../../docs/development/a-ui/README.md) · [實作計畫](../../docs/development/a-ui/IMPLEMENTATION_PLAN.md) · [交接與實測](../../docs/development/a-ui/HANDOFF.md) · [Contract](../../contracts/README.md)
 
 ## 現況

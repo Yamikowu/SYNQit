@@ -115,3 +115,16 @@
   .practice-empty { min-height: 300px; }
 }
 @media (prefers-reduced-motion: reduce) { .practice-page button { transition: none; } }
+
+/* Natural-language entry remains scoped to Practice. */
+.practice-request { padding: 20px; border: 1px solid #383b42; border-radius: 16px; background: #1c2027; margin-bottom: 16px; }
+.practice-request p { color: #b6becb; font-size: 13px; line-height: 1.6; }
+.practice-request label { display: block; margin: 12px 0 8px; }
+.practice-request textarea { box-sizing: border-box; width: 100%; resize: vertical; min-height: 140px; padding: 12px; color: #f5f7fa; background: #11151b; border: 1px solid #697485; border-radius: 8px; font: inherit; }
+.practice-request textarea:focus-visible { outline: 2px solid #c3f36b; outline-offset: 2px; }
+.practice-input-modes { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+.practice-input-modes [aria-pressed="true"] { border-color: #c3f36b; color: #c3f36b; }
+.practice-review dl > div { margin-bottom: 10px; }
+.practice-review dt { color: #b6becb; font-size: 12px; }
+.practice-review dd { margin: 2px 0 0; overflow-wrap: anywhere; }
+.practice-review small { display: block; color: #c3f36b; }

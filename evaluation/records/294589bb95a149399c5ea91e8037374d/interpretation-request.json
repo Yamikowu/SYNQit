@@ -1,0 +1,24 @@
+{
+  "stage": "interpretation",
+  "requestId": "294589bb95a149399c5ea91e8037374d",
+  "timestamp": "2026-10-31T08:27:19.048505+00:00",
+  "originalInputText": "幫我寫八小節的鋼琴旋律，加入 swing。",
+  "request": {
+    "version": 2,
+    "clientRequestId": "nl-live-unsupported-10d99cc6430648aab5fd571da611f37d",
+    "inputText": "幫我寫八小節的鋼琴旋律，加入 swing。",
+    "defaults": {
+      "version": 2,
+      "clientRequestId": "nl-live-unsupported-10d99cc6430648aab5fd571da611f37d",
+      "style": "rock",
+      "difficulty": "beginner",
+      "targetBpm": 80,
+      "focus": "steady_backbeat",
+      "allowedInstruments": [
+        "kick",
+        "snare",
+        "hihat"
+      ]
+    }
+  }
+}

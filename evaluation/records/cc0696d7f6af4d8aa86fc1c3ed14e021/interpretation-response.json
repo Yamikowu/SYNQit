@@ -1,0 +1,34 @@
+{
+  "version": 2,
+  "ok": true,
+  "requestId": "cc0696d7f6af4d8aa86fc1c3ed14e021",
+  "clientRequestId": "nl-live-conflict-270c107c7e9a48db86f297fd378b6b60",
+  "inputText": "80 BPM 又要 120 BPM，其他條件用預設。",
+  "defaults": {
+    "version": 2,
+    "clientRequestId": "nl-live-conflict-270c107c7e9a48db86f297fd378b6b60",
+    "style": "rock",
+    "difficulty": "beginner",
+    "targetBpm": 80,
+    "focus": "steady_backbeat",
+    "allowedInstruments": [
+      "kick",
+      "snare",
+      "hihat"
+    ]
+  },
+  "generation": {
+    "provider": "gemini",
+    "model": "gemini-3.6-flash",
+    "promptVersion": "interpretation-v1.0"
+  },
+  "interpretation": {
+    "status": "needs_revision",
+    "issues": [
+      {
+        "kind": "conflict",
+        "message": "無法同時指定 80 BPM 與 120 BPM。"
+      }
+    ]
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "version": 2,
+  "ok": true,
+  "requestId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "clientRequestId": "interpret-001",
+  "inputText": "八小節鋼琴旋律",
+  "defaults": {
+    "version": 2,
+    "clientRequestId": "interpret-001",
+    "style": "rock",
+    "difficulty": "beginner",
+    "targetBpm": 80,
+    "focus": "steady_backbeat",
+    "allowedInstruments": [
+      "kick",
+      "snare",
+      "hihat"
+    ]
+  },
+  "generation": {
+    "provider": "fixture",
+    "model": "artificial-example",
+    "promptVersion": "interpretation-v1.0"
+  },
+  "interpretation": {
+    "status": "needs_revision",
+    "issues": [
+      {
+        "kind": "unsupported",
+        "message": "目前只支援四小節鼓組練習，不支援鋼琴旋律。"
+      }
+    ]
+  }
+}

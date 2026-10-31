@@ -1,0 +1,24 @@
+{
+  "stage": "interpretation",
+  "requestId": "1ae8b616d57a447b94daf68936147bf6",
+  "timestamp": "2026-10-31T08:26:21.985342+00:00",
+  "originalInputText": "幫我做四小節、80 BPM 的初學 Funk，練反拍 Hi-Hat，只用大鼓、小鼓和 Hi-Hat。",
+  "request": {
+    "version": 2,
+    "clientRequestId": "ff485cbd-834d-4428-a2d7-66f498c7f6c7",
+    "inputText": "幫我做四小節、80 BPM 的初學 Funk，練反拍 Hi-Hat，只用大鼓、小鼓和 Hi-Hat。",
+    "defaults": {
+      "version": 2,
+      "style": "rock",
+      "difficulty": "beginner",
+      "focus": "steady_backbeat",
+      "allowedInstruments": [
+        "kick",
+        "snare",
+        "hihat"
+      ],
+      "targetBpm": 80,
+      "clientRequestId": "ff485cbd-834d-4428-a2d7-66f498c7f6c7"
+    }
+  }
+}

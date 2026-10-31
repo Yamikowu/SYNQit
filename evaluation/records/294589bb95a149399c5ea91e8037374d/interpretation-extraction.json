@@ -1,0 +1,24 @@
+{
+  "extraction": {
+    "conditions": {},
+    "issues": [
+      {
+        "kind": "unsupported",
+        "message": "僅支援四小節練習，無法生成八小節。"
+      },
+      {
+        "kind": "unsupported",
+        "message": "僅支援爵士鼓練習，不支援鋼琴或旋律生成。"
+      },
+      {
+        "kind": "unsupported",
+        "message": "僅支援直拍（straight），不支援 swing 搖擺節奏。"
+      }
+    ]
+  },
+  "generation": {
+    "provider": "gemini",
+    "model": "gemini-3.6-flash",
+    "promptVersion": "interpretation-v1.0"
+  }
+}

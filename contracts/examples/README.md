@@ -20,3 +20,7 @@
 manifest.json 定義 Schema 結果、主要驗證錯誤、必要時對應 requestFile。expectedValidationCode 表示至少包含該錯誤，可能同時有其他錯誤。expectedRequestError 是 B 的輸入語意錯誤，不是 D 候選錯誤。
 
 v1 的 song-excerpt、songs-response、invalid-missing-kick 已刪除；不要再用舊檔案做新分支。
+
+## 自然語言新增範例
+
+`interpretation-request`／`ready`／`defaults`／`revision`／`extraction`／`error` 均為人工 Contract 範例，不是真實模型證據。既有 fixtures 全數保留；解讀與生成使用不同 clientRequestId，生成來源透過 API header 關聯。

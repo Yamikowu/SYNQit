@@ -127,4 +127,19 @@ assert.equal(expected.missCount, expected.expectedCount - matches.length);
 assert.equal(expected.extraCount, expected.performedCount - matches.length);
 assert.equal(expected.accuracy, matches.length / expected.expectedCount);
 assert.equal(expected.meanAbsoluteOffsetMs, matches.length ? matches.reduce((sum, p) => sum + Math.abs(p.offsetMs), 0) / matches.length : null);
+// Natural-language additions are separate: the original generation request stays closed.
+const interpretationInput = read('examples/interpretation-request.json');
+const understood = read('examples/interpretation-ready.json');
+assert.equal(interpretationInput.clientRequestId, interpretationInput.defaults.clientRequestId);
+assert.deepEqual(understood.defaults, interpretationInput.defaults);
+assert.equal(understood.interpretation.resolvedRequest.clientRequestId, interpretationInput.clientRequestId);
+for (const field of understood.interpretation.defaultedFields) {
+  assert.deepEqual(understood.interpretation.resolvedRequest[field], interpretationInput.defaults[field]);
+}
+assert(!valid(schema.$defs.PracticeRequest, { ...request, inputText: 'must use the new endpoint' }));
+assert(!valid(schema.$defs.InterpretationExtraction, { conditions: { style: 'jazz' }, issues: [] }));
+assert(!valid(schema.$defs.InterpretationExtraction, { conditions: { targetBpm: 300 }, issues: [] }));
+assert(!valid(schema.$defs.InterpretationResult, { status: 'needs_revision', issues: [] }));
+assert(!valid(schema.$defs.InterpretationRequest, { ...interpretationInput, inputText: '' }));
+assert(!valid(schema.$defs.InterpretationRequest, { ...interpretationInput, inputText: 'x'.repeat(2001) }));
 console.log(`Contract v2: ${Object.keys(schema.$defs).length} definitions, ${manifest.length} fixtures, boundaries, semantic expectations and score fixture passed.`);

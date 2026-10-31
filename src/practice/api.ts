@@ -1,10 +1,11 @@
-import type { GenerationResponse, OptionsResponse, PracticeRequest } from '../../contracts';
+import type { InterpretationRequest, InterpretationResponse, GenerationResponse, OptionsResponse, PracticeRequest } from '../../contracts';
 import { PracticeApiError, PracticeClientError, isAbort } from './errors';
-import { validateFailure, validateGeneration, validateOptions, validateRequest } from './validation';
+import { validateInterpretation, validateInterpretationRequest, validateFailure, validateGeneration, validateOptions, validateRequest } from './validation';
 
 export interface PracticeApi {
   getOptions(signal?: AbortSignal): Promise<OptionsResponse>;
-  generate(request: PracticeRequest, signal?: AbortSignal): Promise<GenerationResponse>;
+  interpret?(request: InterpretationRequest, signal?: AbortSignal): Promise<InterpretationResponse>;
+  generate(request: PracticeRequest, signal?: AbortSignal, interpretationId?: string): Promise<GenerationResponse>;
 }
 
 const errorStatus = {
@@ -39,11 +40,21 @@ export function createHttpApi(baseUrl = '', fetcher: typeof fetch = (...args) =>
       }
       throw new PracticeApiError(failure);
     },
-    async generate(request, signal) {
+    async interpret(request, signal) {
+      validateInterpretationRequest(request);
+      const { response, body } = await read('/api/interpret-practice', {
+        method: 'POST', signal, headers: { Accept: 'application/json', 'Content-Type': 'application/json' }, body: JSON.stringify(request),
+      });
+      if (response.status === 404 || response.status === 405) throw new PracticeClientError('configuration', '目前後端不支援文字需求理解，請更新後端或使用直接選條件。');
+      const result = validateInterpretation(body, request);
+      if (response.status !== (result.ok ? 200 : errorStatus[result.error.code])) throw new PracticeClientError('contract', '需求解讀的 HTTP 狀態與內容不一致。');
+      return result;
+    },
+    async generate(request, signal, interpretationId) {
       validateRequest(request);
       const { response, body } = await read('/api/generate-practice', {
         method: 'POST', signal,
-        headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+        headers: { Accept: 'application/json', 'Content-Type': 'application/json', ...(interpretationId ? { 'X-SYNQit-Interpretation-Id': interpretationId } : {}) },
         body: JSON.stringify(request),
       });
       const result = validateGeneration(body, request);

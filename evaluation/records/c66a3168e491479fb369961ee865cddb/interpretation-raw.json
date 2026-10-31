@@ -1,0 +1,13 @@
+{
+  "stage": "interpretation",
+  "generation": {
+    "provider": "gemini",
+    "model": "gemini-3.6-flash",
+    "promptVersion": "interpretation-v1.0"
+  },
+  "rawResponse": "{\"conditions\":{},\"issues\":[]}",
+  "parsedExtraction": {
+    "conditions": {},
+    "issues": []
+  }
+}
