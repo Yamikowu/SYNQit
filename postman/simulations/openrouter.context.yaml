@@ -1,0 +1,30 @@
+purpose:
+  stands_in_for: OpenRouter-compatible non-streaming chat completions errors, on a local port with a dummy key.
+  unblocks: Verify shared urllib transport serialization and B failure mapping before a real OpenRouter key is available.
+assumptions:
+  - id: shared-http-error-mapping
+    status: supported
+    claim: The shared HTTP transport and B correctly handle invalid text, 429, socket timeout, and a 200 error envelope in these simulated scenarios.
+    reason: The real shared transport reached the local Postman substitute; B returned schema-valid 422, 503, 504 and 503 responses.
+    verification: On 2026-10-31 ran python -m server.tests.openrouter_simulation. Four assertions passed. Production URL, credential selection, free-model restrictions and price filters are separately unit tested. This simulation injects a loopback transport and does not prove live-provider availability.
+    source: server/tests/openrouter_simulation.py; server/planner/test_openrouter.py; docs/development/b-server/evidence/openrouter-simulation.json
+    updated_at: '2026-10-31'
+  - id: selected-free-model
+    status: supported
+    claim: The official catalogue currently lists google/gemma-4-31b-it:free at zero prompt and completion token prices with JSON response format support.
+    reason: Queried the official models and endpoints APIs on 2026-10-31; the model has a listed Google AI Studio endpoint and response_format support.
+    verification: Saved public metadata in openrouter-model-selection.json. This is catalogue evidence, not a successful inference request or a guarantee of future availability.
+    source: https://openrouter.ai/api/v1/models/google/gemma-4-31b-it:free/endpoints; docs/development/b-server/evidence/openrouter-model-selection.json
+    updated_at: '2026-10-31'
+  - id: live-model-generation
+    status: unknown
+    claim: This application successfully interprets and generates using the selected live OpenRouter model.
+    reason: No OPENROUTER_API_KEY was configured. No owner mock was downloaded; this local substitute was derived from consumed protocol fields and public API documentation.
+    verification: No live inference request was made; requires the user's backend key and real E2E acceptance.
+    source: docs/development/b-server/OPENROUTER.md
+    updated_at: '2026-10-31'
+fingerprints:
+  - id: router-integration
+    date: '2026-10-31'
+    commit: b480f1d
+    cli: Postman 1.74.0

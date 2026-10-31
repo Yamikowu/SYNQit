@@ -10,7 +10,7 @@ record_directory: ContextVar[Path | None] = ContextVar('record_directory', defau
 
 
 def sanitize(text: str) -> str:
-    for name in ('GEMINI_API_KEY', 'OPENAI_API_KEY'):
+    for name in ('GEMINI_API_KEY', 'OPENAI_API_KEY', 'OPENROUTER_API_KEY'):
         secret = os.environ.get(name, '')
         if secret:
             text = text.replace(secret, '[REDACTED]')

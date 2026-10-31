@@ -45,7 +45,7 @@ def create_app(*, planner: GeneratePractice = generate_practice,
                interpreter: InterpretPractice = interpret_practice) -> FastAPI:
     load_dotenv(ROOT / '.env', override=False)
     # Explicit provider selection avoids C's credential-dependent auto selection.
-    os.environ.setdefault('SYNQIT_LLM_PROVIDER', 'gemini')
+    os.environ.setdefault('SYNQIT_LLM_PROVIDER', 'openrouter')
     positive_seconds('SYNQIT_LLM_TIMEOUT', os.environ.get('SYNQIT_TIMEOUT_SECONDS', '30'))
     deadline = timeout if timeout is not None else positive_seconds('SYNQIT_GENERATION_TIMEOUT', '130')
     if not math.isfinite(deadline) or deadline <= 0:

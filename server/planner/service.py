@@ -19,14 +19,16 @@ from typing import Callable, Literal, TypedDict
 from contracts.models import GenerationMetadata, PlannerResult, PracticeRequest
 
 PlannerErrorCode = Literal["LLM_UNAVAILABLE", "LLM_TIMEOUT", "LLM_OUTPUT_INVALID"]
-ProviderName = Literal["gemini", "openai"]
+ProviderName = Literal["gemini", "openai", "openrouter"]
 
 DEFAULT_PROMPT_VERSION = "planner-v2.1-strict"
 BASELINE_PROMPT_VERSION = "planner-v2.0-baseline"
 # 模型名稱可用環境變數 SYNQIT_LLM_MODEL 覆蓋，不需改程式碼
 DEFAULT_GEMINI_MODEL = "gemini-3.6-flash"
 DEFAULT_OPENAI_MODEL = "gpt-4o-mini"
+DEFAULT_OPENROUTER_MODEL = "google/gemma-4-31b-it:free"
 DEFAULT_TIMEOUT_SECONDS = 30.0
+DEFAULT_OPENROUTER_TIMEOUT_SECONDS = 90.0
 
 # 暫時性錯誤（供應商過載、限流）的重試設定
 RETRYABLE_HTTP_CODES = (500, 502, 503, 504)
@@ -75,14 +77,18 @@ def resolve_generation_metadata(
     """Resolve provider, model, and promptVersion deterministically in code."""
     provider_env = (provider_override or os.environ.get("SYNQIT_LLM_PROVIDER", "")).strip().lower()
     if not provider_env:
-        if os.environ.get("GEMINI_API_KEY"):
+        if os.environ.get("OPENROUTER_API_KEY"):
+            provider_env = "openrouter"
+        elif os.environ.get("GEMINI_API_KEY"):
             provider_env = "gemini"
         elif os.environ.get("OPENAI_API_KEY"):
             provider_env = "openai"
         else:
-            provider_env = "gemini"
+            provider_env = "openrouter"
 
-    if provider_env == "openai":
+    if provider_env == "openrouter":
+        default_model = DEFAULT_OPENROUTER_MODEL
+    elif provider_env == "openai":
         default_model = DEFAULT_OPENAI_MODEL
     else:
         default_model = DEFAULT_GEMINI_MODEL
@@ -341,23 +347,23 @@ def _call_gemini_sync(
         ) from exc
 
 
-def _call_openai_sync(
+def _call_chat_sync(
     system_prompt: str,
     user_prompt: str,
     generation: GenerationMetadata,
     timeout: float,
+    *, key_env: str, base_url: str, label: str,
 ) -> str:
-    api_key = os.environ.get("OPENAI_API_KEY", "").strip()
+    api_key = os.environ.get(key_env, "").strip()
     if not api_key:
         raise PlannerError(
             "LLM_UNAVAILABLE",
-            "未設定 OPENAI_API_KEY 環境變數，無法呼叫 OpenAI 模型。",
+            f"未設定 {key_env} 環境變數，無法呼叫 {label} 模型。",
             generation=generation,
         )
 
-    base_url = os.environ.get("OPENAI_BASE_URL", "https://api.openai.com/v1").rstrip("/")
-    url = f"{base_url}/chat/completions"
-    payload = {
+    url = f"{base_url.rstrip('/')}/chat/completions"
+    payload: dict[str, object] = {
         "model": generation["model"],
         "messages": [
             {"role": "system", "content": system_prompt},
@@ -366,6 +372,13 @@ def _call_openai_sync(
         "temperature": 0.2,
         "response_format": {"type": "json_object"},
     }
+    if generation["provider"] == "openrouter":
+        payload.update({
+            "stream": False,
+            "max_tokens": 8192,
+            "provider": {"require_parameters": True, "allow_fallbacks": False,
+                         "max_price": {"prompt": 0, "completion": 0, "request": 0}},
+        })
     data = json.dumps(payload).encode("utf-8")
     req = urllib.request.Request(
         url,
@@ -384,55 +397,67 @@ def _call_openai_sync(
                 body_text = resp.read().decode("utf-8", errors="replace")
             break
         except urllib.error.HTTPError as exc:
+            error_detail = exc.read().decode("utf-8", errors="replace") if exc.fp else None
             if exc.code in RETRYABLE_HTTP_CODES and attempt < MAX_HTTP_ATTEMPTS - 1:
                 time.sleep(RETRY_BASE_DELAY_SECONDS * (2 ** attempt))
                 continue
             raise PlannerError(
-                "LLM_UNAVAILABLE",
-                f"OpenAI 供應商回傳 HTTP {exc.code} 錯誤。",
-                generation=generation,
+                "LLM_TIMEOUT" if generation["provider"] == "openrouter" and exc.code in (408, 504, 524) else "LLM_UNAVAILABLE",
+                f"{label} 供應商回傳 HTTP {exc.code} 錯誤。",
+                generation=generation, raw_response=error_detail,
             ) from exc
         except (TimeoutError, socket.timeout) as exc:
             raise PlannerError(
                 "LLM_TIMEOUT",
-                "呼叫 OpenAI 模型逾時。",
+                f"呼叫 {label} 模型逾時。",
                 generation=generation,
             ) from exc
         except urllib.error.URLError as exc:
             if isinstance(exc.reason, (TimeoutError, socket.timeout)):
                 raise PlannerError(
                     "LLM_TIMEOUT",
-                    "呼叫 OpenAI 模型連線逾時。",
+                    f"呼叫 {label} 模型連線逾時。",
                     generation=generation,
                 ) from exc
             raise PlannerError(
                 "LLM_UNAVAILABLE",
-                "無法連線至 OpenAI 供應商服務。",
+                f"無法連線至 {label} 供應商服務。",
                 generation=generation,
             ) from exc
 
     if body_text is None:
         raise PlannerError(
             "LLM_UNAVAILABLE",
-            "OpenAI 供應商多次重試後仍未回應。",
+            f"{label} 供應商多次重試後仍未回應。",
             generation=generation,
         )
 
     try:
         envelope = json.loads(body_text)
+        if not isinstance(envelope, dict) or envelope.get("error"):
+            raise PlannerError("LLM_UNAVAILABLE", f"{label} 回傳供應商協定錯誤。", generation=generation, raw_response=body_text)
         choices = envelope.get("choices")
         if not isinstance(choices, list) or not choices:
             raise PlannerError(
                 "LLM_OUTPUT_INVALID",
-                "OpenAI 回應未包含任何 choices。",
+                f"{label} 回應未包含任何 choices。",
                 generation=generation,
                 raw_response=body_text,
             )
-        message = choices[0].get("message", {})
+        first = choices[0]
+        if not isinstance(first, dict):
+            raise PlannerError("LLM_OUTPUT_INVALID", f"{label} 回傳無效的候選格式。", generation=generation, raw_response=body_text)
+        if first.get("finish_reason") == "error":
+            raise PlannerError("LLM_UNAVAILABLE", f"{label} 上游生成失敗。", generation=generation, raw_response=body_text)
+        if first.get("finish_reason") in ("length", "content_filter"):
+            raise PlannerError("LLM_OUTPUT_INVALID", f"{label} 回應遭截斷或限制。", generation=generation, raw_response=body_text)
+        message = first.get("message", {})
+        if not isinstance(message, dict):
+            raise PlannerError("LLM_OUTPUT_INVALID", f"{label} 回傳無效訊息。", generation=generation, raw_response=body_text)
         if message.get("refusal"):
             raise PlannerError(
                 "LLM_OUTPUT_INVALID",
-                "OpenAI 模型拒絕了此生成請求。",
+                f"{label} 模型拒絕了此生成請求。",
                 generation=generation,
                 raw_response=body_text,
             )
@@ -440,7 +465,7 @@ def _call_openai_sync(
         if not isinstance(content, str):
             raise PlannerError(
                 "LLM_OUTPUT_INVALID",
-                "OpenAI 回應缺少字串 content。",
+                f"{label} 回應缺少字串 content。",
                 generation=generation,
                 raw_response=body_text,
             )
@@ -448,9 +473,25 @@ def _call_openai_sync(
     except json.JSONDecodeError as exc:
         raise PlannerError(
             "LLM_UNAVAILABLE",
-            "OpenAI 供應商回傳非 JSON 協定內容。",
-            generation=generation,
+            f"{label} 供應商回傳非 JSON 協定內容。",
+            generation=generation, raw_response=body_text,
         ) from exc
+
+
+def _call_openai_sync(
+    system_prompt: str, user_prompt: str, generation: GenerationMetadata, timeout: float,
+) -> str:
+    return _call_chat_sync(system_prompt, user_prompt, generation, timeout, key_env="OPENAI_API_KEY",
+                           base_url=os.environ.get("OPENAI_BASE_URL", "https://api.openai.com/v1"), label="OpenAI")
+
+
+def _call_openrouter_sync(
+    system_prompt: str, user_prompt: str, generation: GenerationMetadata, timeout: float,
+) -> str:
+    if not generation["model"].endswith(":free"):
+        raise PlannerError("LLM_UNAVAILABLE", "本專案的 OpenRouter 串接只允許 :free 模型。", generation=generation)
+    return _call_chat_sync(system_prompt, user_prompt, generation, timeout, key_env="OPENROUTER_API_KEY",
+                           base_url="https://openrouter.ai/api/v1", label="OpenRouter")
 
 
 def _default_transport(
@@ -462,11 +503,13 @@ def _default_transport(
     provider = generation["provider"]
     if provider == "gemini":
         return _call_gemini_sync(system_prompt, user_prompt, generation, timeout)
+    if provider == "openrouter":
+        return _call_openrouter_sync(system_prompt, user_prompt, generation, timeout)
     if provider == "openai":
         return _call_openai_sync(system_prompt, user_prompt, generation, timeout)
     raise PlannerError(
         "LLM_UNAVAILABLE",
-        f"不支援的 LLM 供應商設定：{provider}（支援 gemini 或 openai）。",
+        f"不支援的 LLM 供應商設定：{provider}（支援 gemini、openai 或 openrouter）。",
         generation=generation,
     )
 
@@ -515,14 +558,14 @@ def _save_record(
     )
 
 
-def _resolve_timeout(timeout: float | None) -> float:
+def _resolve_timeout(timeout: float | None, *, provider: str | None = None) -> float:
     if timeout is not None:
         return timeout
     # 同時支援 SYNQIT_LLM_TIMEOUT（原本）與 SYNQIT_TIMEOUT_SECONDS（你之前使用的名稱）
     raw = (
         os.environ.get("SYNQIT_LLM_TIMEOUT", "").strip()
         or os.environ.get("SYNQIT_TIMEOUT_SECONDS", "").strip()
-        or str(DEFAULT_TIMEOUT_SECONDS)
+        or str(DEFAULT_OPENROUTER_TIMEOUT_SECONDS if provider == "openrouter" else DEFAULT_TIMEOUT_SECONDS)
     )
     try:
         return float(raw)
@@ -536,7 +579,7 @@ async def call_model(
 ) -> str:
     """Shared provider call; each caller owns its output contract and evidence."""
     return await asyncio.to_thread(
-        transport or _default_transport, system_prompt, user_prompt, generation, _resolve_timeout(timeout),
+        transport or _default_transport, system_prompt, user_prompt, generation, _resolve_timeout(timeout, provider=generation["provider"]),
     )
 
 
@@ -552,7 +595,7 @@ async def generate_practice_with_options(
 ) -> PlannerResult:
     """Testable implementation of generate_practice supporting custom transport and raw record saving."""
     generation = resolve_generation_metadata(provider, model, prompt_version)
-    timeout_sec = _resolve_timeout(timeout)
+    timeout_sec = _resolve_timeout(timeout, provider=generation["provider"])
     save_dir = record_directory.get() or raw_save_dir or os.environ.get("SYNQIT_RAW_RECORD_DIR", "").strip() or None
 
     system_prompt, user_prompt = build_prompts(request, generation["promptVersion"])

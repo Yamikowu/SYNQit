@@ -1,0 +1,28 @@
+{
+  "checkedAt": "2026-10-31T09:02:09.930898+00:00",
+  "source": "https://openrouter.ai/api/v1/models",
+  "model": "google/gemma-4-31b-it:free",
+  "pricing": {
+    "prompt": "0",
+    "completion": "0"
+  },
+  "contextLength": 262144,
+  "supportedParameters": [
+    "include_reasoning",
+    "max_tokens",
+    "reasoning",
+    "response_format",
+    "seed",
+    "temperature",
+    "tool_choice",
+    "tools",
+    "top_p"
+  ],
+  "reasoning": {
+    "mandatory": false,
+    "default_enabled": false
+  },
+  "rationale": "Free catalogue entry, JSON object response support, non-mandatory reasoning; B schemas and D remain independent.",
+  "liveGenerationVerified": false,
+  "blocker": "No OPENROUTER_API_KEY configured at selection time; catalogue availability is not an inference test."
+}

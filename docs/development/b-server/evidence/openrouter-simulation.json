@@ -1,0 +1,29 @@
+{
+  "evidenceType": "local HTTP simulation, not live OpenRouter generation",
+  "results": [
+    {
+      "scenario": "invalid:free",
+      "httpStatus": 422,
+      "code": "LLM_OUTPUT_INVALID",
+      "passed": true
+    },
+    {
+      "scenario": "unavailable:free",
+      "httpStatus": 503,
+      "code": "LLM_UNAVAILABLE",
+      "passed": true
+    },
+    {
+      "scenario": "slow:free",
+      "httpStatus": 504,
+      "code": "LLM_TIMEOUT",
+      "passed": true
+    },
+    {
+      "scenario": "error-envelope:free",
+      "httpStatus": 503,
+      "code": "LLM_UNAVAILABLE",
+      "passed": true
+    }
+  ]
+}

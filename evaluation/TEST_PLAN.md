@@ -27,3 +27,7 @@
 ## D 開關實驗
 
 測試正式預設／略過 D／切回、錯 BPM 與壞結構原樣保存、未驗證 UI 不播放、晚到回應失效，以及同一筆補驗不重生／不覆寫。新增前端 8／Python 10 tests，總計 80／77 通過；只有測試替身及瀏覽器開關操作，沒有新增真實模型紀錄。使用 [D 實驗說明](../docs/development/b-server/D_EXPERIMENT.md) 的方法量測真實輸出，勿把 HTTP 200 當規則通過。
+
+## OpenRouter 供應商
+
+固定免費模型與零價格篩選、獨立 key／URL、metadata、錯誤原文保存去敏、401／402／429／HTTP 200 error、截斷／拒絕、socket timeout／同模型重試已離線驗證。Python 總計 89、前端 80 tests 通過；Postman 本機 HTTP 模擬四情境通過。官方目錄有免費端點不等於本帳號已能生成，實際解讀／生成／播放 E2E 待 OPENROUTER_API_KEY。見 [交接](../docs/development/b-server/OPENROUTER.md)。

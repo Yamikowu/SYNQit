@@ -1,0 +1,6 @@
+simulation: synqit-openrouter-protocol
+routing: path
+mocks:
+  - name: OpenRouter protocol substitute
+    routeKey: provider
+    path: postman/mocks/provider-protocol/config.yaml

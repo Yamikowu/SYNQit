@@ -8,9 +8,10 @@ http.createServer((req, res) => {
     if (req.method !== 'POST' || req.url !== '/chat/completions') {
       res.writeHead(501); return res.end();
     }
-    const model = JSON.parse(raw).model;
+    const model = JSON.parse(raw).model.replace(/:free$/, '');
     const reply = () => {
       if (model === 'unavailable') { res.writeHead(429, {'Content-Type':'application/json'}); return res.end('{"error":{"message":"test rate limit"}}'); }
+      if (model === 'error-envelope') { res.writeHead(200, {'Content-Type':'application/json'}); return res.end('{"error":{"code":429,"message":"test upstream failure"}}'); }
       res.writeHead(200, {'Content-Type':'application/json'});
       res.end(JSON.stringify({choices:[{message:{content:'not-json-test-output'}}]}));
     };

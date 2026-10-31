@@ -86,3 +86,5 @@ npm run build
 ## Sample 來源
 
 `public/samples/phase0-kick.wav` 為此專案以 `scripts/generate-sample.py` 原創合成；`phase2-snare.wav` 與 `phase2-hat.wav` 由 `scripts/generate-phase2-samples.py` 原創合成。三個內建音效均採 CC0 釋出，可由對應腳本重建。
+
+OpenRouter 免費模型的後端設定與金鑰缺口見 [專用說明](b-server/OPENROUTER.md)；更換供應商後重啟 Python 服務，前端入口與 D 開關不變。

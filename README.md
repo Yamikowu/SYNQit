@@ -1,5 +1,7 @@
 # SYNQit
 
+> OpenRouter 已接入，預設免費模型 `google/gemma-4-31b-it:free`；先在本機 `.env` 填 OPENROUTER_API_KEY 並重啟後端，實際驗收狀態見 [交接](docs/development/b-server/OPENROUTER.md)。
+
 > 已新增自然語言主入口：先理解、確認／修正條件，再走既有生成／D／播放；[實作與真實驗收](docs/development/b-server/NATURAL_LANGUAGE.md)。本輪已完成正常與缺項真實主線，實際聽感及另一位組員重現待確認。
 
 > 必讀：[共同技術規則](docs/team/TECH_RULES.md)。A 使用 TypeScript；B/C/D 使用 Python 3.12。各組遵守共同契約，不自行切換語言或另建執行環境。

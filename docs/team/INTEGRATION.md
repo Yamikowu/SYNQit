@@ -1,5 +1,7 @@
 # B 負責的模組收件與整合驗收清單
 
+> OpenRouter 補記：供應商／免費模型串接及離線測試已完成；真實生成待 OPENROUTER_API_KEY，不把模型目錄或本機模擬當成功證據，見 [交接](../development/b-server/OPENROUTER.md)。
+
 > D 開關補記：使用者要求的實驗模式另走獨立回應，標 skipped、不播放、不冒稱 validation 通過；正式驗收仍需 D。見 [使用說明](../development/b-server/D_EXPERIMENT.md)。
 
 > 自然語言擴充補記：新增解讀／確認流程及真實驗收已完成，[交接](../development/b-server/NATURAL_LANGUAGE.md) 記錄 72 前端／67 Python tests 與原始證據；下方無 key／未驗的表格是初次整合時點。實際聽感與另一位組員重現仍待確認。

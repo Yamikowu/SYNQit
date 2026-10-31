@@ -1,5 +1,7 @@
 # C 工作區：LLM 生成（未來 Planner Agent）
 
+> OpenRouter 已作正式 provider，使用獨立 key、固定免費模型／零價格上限；OpenAI／Gemini 保留。設定、錯誤與未實測限制見 [OpenRouter 交接](../../docs/development/b-server/OPENROUTER.md)。
+
 [C 任務書](../../docs/development/c-planner/README.md) · [交接紀錄](../../docs/development/c-planner/HANDOFF.md) · [共同分級](../../docs/team/SCOPE.md) · [技術/命令](../../docs/team/TECH_RULES.md) · [Contract](../../contracts/README.md)
 
 ## 目前狀態
