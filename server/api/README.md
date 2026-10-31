@@ -14,4 +14,4 @@
 
 MCP transport、Agent 自主工具選擇、自動修正協調；本輪提出藍圖。
 
-目前只有工作區骨架，尚無可啟動 HTTP。模組交付與整合依 B 任務書，不在本頁複製資料格式/數值/共用命令。
+2026-10-31：`app.py` 提供 `create_app` 與兩個必做端點，`python -m server` 啟動唯一 HTTP 服務；[B 交接](../../docs/development/b-server/HANDOFF.md) 記錄操作、替身／HTTP 模擬與待真實模型驗收項目。

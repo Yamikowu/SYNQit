@@ -1,5 +1,7 @@
 # 團隊分工、模組交付與整合責任
 
+> 整合現況（2026-10-31）：A／C／D PR 已合併至 `codex/midterm-integration`，B 必做 API／設定／流程已實作；完整真實 E2E 待憑證。下方骨架檢查描述保留原任務時點，現況以 [B 交接](../development/b-server/HANDOFF.md) 為準。
+
 [範圍與老師要求](SCOPE.md) · [技術規則](TECH_RULES.md) · [B 的整合清單](INTEGRATION.md) · [Contract](../../contracts/README.md)
 
 ## 開始方式

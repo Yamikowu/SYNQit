@@ -1,0 +1,18 @@
+{
+  "requestId": "16e553cb4d7a402ab9683a840fee9708",
+  "request": {
+    "version": 2,
+    "style": "rock",
+    "difficulty": "beginner",
+    "focus": "steady_backbeat",
+    "allowedInstruments": [
+      "kick",
+      "snare",
+      "hihat"
+    ],
+    "targetBpm": 80,
+    "clientRequestId": "4ab1a324-474d-4c4f-84d3-03e9d6f294c0"
+  },
+  "timestamp": "2026-10-31T06:41:12.397250+00:00",
+  "contractVersion": 2
+}

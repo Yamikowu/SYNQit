@@ -1,5 +1,7 @@
 # D 工作區：測試與真實失敗證據
 
+> 2026-10-31 整合：已有 C 原始紀錄與 D 正式重驗；[Verification Log](../docs/school/verification/VERIFICATION_LOG.md) 列兩案例與分母。`python -m evaluation.verify_records` 可重現，不會重新呼叫模型。下方骨架描述為初始任務狀態。
+
 [完整 D 任務書與 AI 指令](../docs/development/d-verifier/README.md) · [共同分級與證據規則](../docs/team/SCOPE.md) · [技術/命令](../docs/team/TECH_RULES.md)
 
 ## 期中必做

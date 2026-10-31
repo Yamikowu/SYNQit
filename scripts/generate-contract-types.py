@@ -10,7 +10,7 @@ import json
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-SCHEMA = json.loads((ROOT / 'contracts/schema.json').read_text())
+SCHEMA = json.loads((ROOT / 'contracts/schema.json').read_text(encoding="utf-8"))
 
 
 def typescript(s: dict[str, object]) -> str:
@@ -99,10 +99,10 @@ def main() -> None:
     for name, content in outputs.items():
         path = ROOT / name
         if args.check:
-            if not path.exists() or path.read_text() != content:
+            if not path.exists() or path.read_text(encoding="utf-8") != content:
                 raise SystemExit(f'Type drift: run python3.12 scripts/generate-contract-types.py ({name})')
         else:
-            path.write_text(content)
+            path.write_text(content, encoding="utf-8")
     print('Contract v2 generated types: ' + ('in sync' if args.check else 'updated'))
 
 

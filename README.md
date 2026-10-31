@@ -7,7 +7,7 @@
 
 你負責 B／Server；A、C、D 依角色任務書各自開分支。A/C/D 完成自己的模組與測試後交付；B 負責跨模組整合、端到端測試與整體展示。
 
-本次期中目標：指定 Rock／Funk／Hip-hop、程度、BPM、練習重點與可用鼓聲，由 AI 直接生成四小節練習鼓譜，由 UI 顯示並播放。跟練、評分等加分與未來 Agent/MCP 實作依共同範圍分級；既有程式/介面保留。目前已完成共用 Contract v2、Python 後端介面骨架與工作區規格；AI API、Planner、Verifier、Practice 與 MCP 尚未實作。
+本次期中目標：指定 Rock／Funk／Hip-hop、程度、BPM、練習重點與可用鼓聲，由 AI 直接生成四小節練習鼓譜，由 UI 顯示並播放。跟練、評分等加分與未來 Agent/MCP 實作依共同範圍分級；既有程式/介面保留。目前整合分支已合併 A／C／D 並完成 B 選項／生成 API、設定與證據串接；新增真實模型 E2E 待本機憑證。跟練／評分與完整 MCP／Agent 未新增，詳見 [B 整合交接](docs/development/b-server/HANDOFF.md)。
 
 ## 新組員從這裡開始
 
@@ -33,7 +33,7 @@ npm ci
 npm run dev
 ```
 
-目前只啟動前端，網址以終端顯示為準。沒有可啟動的 AI 後端。
+上述命令啟動前端；Python 後端在另一終端執行 `python -m server`。先依 [B 整合交接](docs/development/b-server/HANDOFF.md) 安裝 Python 依賴、建立本機 `.env` 與填後端金鑰。
 
 ```sh
 npm run contracts:check

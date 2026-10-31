@@ -1,0 +1,23 @@
+{
+  "evidenceType": "HTTP simulation, not real-model evidence",
+  "results": [
+    {
+      "scenario": "invalid",
+      "httpStatus": 422,
+      "code": "LLM_OUTPUT_INVALID",
+      "passed": true
+    },
+    {
+      "scenario": "unavailable",
+      "httpStatus": 503,
+      "code": "LLM_UNAVAILABLE",
+      "passed": true
+    },
+    {
+      "scenario": "slow",
+      "httpStatus": 504,
+      "code": "LLM_TIMEOUT",
+      "passed": true
+    }
+  ]
+}

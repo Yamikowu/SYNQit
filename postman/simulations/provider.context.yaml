@@ -1,0 +1,23 @@
+purpose:
+  stands_in_for: OpenAI-compatible HTTP envelope used by C; a local protocol substitute, not an LLM.
+  unblocks: Exercise the real urllib transport and B error mapping without credentials.
+assumptions:
+  - id: provider-protocol-errors
+    status: supported
+    claim: C and B map malformed model text, HTTP 429, and socket timeout into contract failures in these local scenarios.
+    reason: The production C HTTP client ran against the local simulation; B returned schema-valid 422, 503, and 504 envelopes.
+    verification: On 2026-10-31 ran python -m server.tests.provider_simulation. All three assertions passed. Simulation request events confirmed POST /chat/completions; authorization was redacted. This verifies caller behavior against configured stand-ins, not live provider compatibility or model quality.
+    source: server/planner/service.py; server/tests/provider_simulation.py; docs/development/b-server/evidence/provider-simulation.json
+    updated_at: '2026-10-31'
+  - id: owner-mock-coverage
+    status: unknown
+    claim: This substitute matches the selected providers' complete live API behavior.
+    reason: It only models paths consumed by C from repository code; owner workspace search was skipped because no Postman account was used. Gemini live behavior and new model availability were not verified.
+    verification: No live credential was available. No owner mock was fetched or published.
+    source: postman/mocks/provider-protocol/default.js; docs/development/c-planner/HANDOFF.md
+    updated_at: '2026-10-31'
+fingerprints:
+  - id: local-run
+    date: '2026-10-31'
+    commit: c5c6efe51682b5de1418bb2f9324967c0c795a62
+    cli: Postman 1.74.0

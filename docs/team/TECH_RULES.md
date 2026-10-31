@@ -1,5 +1,7 @@
 # 共同技術與環境（唯一維護位置）
 
+> 整合現況（2026-10-31）：`npm run dev` 仍只啟動 Vite；另一終端可用 `python -m server` 啟動新增 B 服務。依賴、`.env`、proxy 與驗收限制見 [B 交接](../development/b-server/HANDOFF.md)。下方「沒有服務」是整合前基線。
+
 [範圍分級](SCOPE.md) · [團隊分工](README.md) · [Contract](../../contracts/README.md)
 
 分級依 SCOPE，不因這裡保留函式/測試命令就要求實作全部未來功能。老師 UI 指引差異也見 SCOPE，本次保留既有 React 與 Python 決策。

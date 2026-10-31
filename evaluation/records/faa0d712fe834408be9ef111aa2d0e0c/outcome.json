@@ -1,0 +1,10 @@
+{
+  "requestId": "faa0d712fe834408be9ef111aa2d0e0c",
+  "errorCode": "LLM_UNAVAILABLE",
+  "generation": {
+    "provider": "gemini",
+    "model": "gemini-3.6-flash",
+    "promptVersion": "planner-v2.1-strict"
+  },
+  "elapsedMs": 3.345833989442326
+}

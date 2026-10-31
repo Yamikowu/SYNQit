@@ -146,6 +146,21 @@ class PlannerModuleTests(unittest.TestCase):
             self.assertIsNotNone(record["rawResponse"])
             self.assertIsNone(record["errorCode"])
 
+class GeminiSafetyRegressionTests(unittest.TestCase):
+    def test_no_candidates_message_is_short_and_raw_is_preserved(self) -> None:
+        from io import BytesIO
+        from server.planner.service import _call_gemini_sync
+        raw = json.dumps({'candidates': [], 'providerDetail': 'PRIVATE_MARKER' * 300})
+        generation: GenerationMetadata = {'provider': 'gemini', 'model': 'test', 'promptVersion': 'test'}
+        with patch.dict(os.environ, {'GEMINI_API_KEY': 'test-only'}), patch(
+            'urllib.request.urlopen', return_value=BytesIO(raw.encode('utf-8'))
+        ):
+            with self.assertRaises(PlannerError) as error:
+                _call_gemini_sync('system', 'user', generation, 1)
+        self.assertLessEqual(len(error.exception.message), 2000)
+        self.assertNotIn('PRIVATE_MARKER', error.exception.message)
+        self.assertEqual(error.exception.raw_response, raw)
+
 
 if __name__ == "__main__":
     unittest.main()

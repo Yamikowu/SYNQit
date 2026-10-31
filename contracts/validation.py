@@ -13,7 +13,7 @@ from jsonschema.exceptions import ValidationError
 
 @lru_cache(maxsize=1)
 def load_schema() -> dict[str, object]:
-    return cast(dict[str, object], json.loads(Path(__file__).with_name("schema.json").read_text()))
+    return cast(dict[str, object], json.loads(Path(__file__).with_name("schema.json").read_text(encoding="utf-8")))
 
 
 def validate_contract(definition: str, value: object) -> None:

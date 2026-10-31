@@ -1,5 +1,7 @@
 # MiDiD 目前實作架構
 
+> 整合補記（2026-10-31）：App 已新增 Practice（第五入口）；`src/practice` 管前端流程，B FastAPI → C → D 管生成／檢查，詳見 [B 交接](b-server/HANDOFF.md)。下方原架構保留既有功能說明。
+
 > 協作結構補充：目前已加入 [四人工作區與責任規格](../team/README.md)，以及 contracts、server、evaluation、src/practice 目錄。contracts 已提供 Schema、型別、範例與檢查命令，server 已補 Python 介面骨架、契約檢查與測試；尚無執行中的 HTTP 服務、AI、Practice 或 MCP；下文描述既有實作。
 
 > 截至 2026-10-03 的程式現況。這頁說明**已實作**的 Build → Bind → Play 與 Phase 2.5 網頁 MIDI Out；Logic Pro 實機路由仍待驗收。Practice、MCP 等仍屬[路線圖](../product/mvp-and-roadmap.md)。

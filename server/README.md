@@ -4,7 +4,7 @@
 
 ## 目前狀態
 
-目前有 Python 型別/Protocol、Schema 形狀檢查、契約測試，以及生成/驗證/評分的 service.py 骨架。三個 service 仍拋 NotImplementedError；沒有已完成 HTTP、LLM、Practice 或完整 MCP。npm run dev 只啟動前端。這次文件整理不改程式，不把骨架描述為成品。
+2026-10-31：B 的選項／生成 API、設定與證據串接已實作，C 生成與 D 確定性工具已整合，React Practice 已接 HTTP。入口為 `python -m server`；安裝、環境、測試與未驗項目見 [B 整合交接](../docs/development/b-server/HANDOFF.md)。新增真實模型 E2E 待憑證，scoring 保留骨架；完整 MCP／Agent 未實作。
 
 ## 期中必做
 
@@ -28,7 +28,7 @@
 | [verifier](verifier/README.md) | D：當期確定性工具與測試，未來 Verifier Agent |
 | [scoring](scoring/README.md) | B：加分評分能力 |
 
-[Python 型別](../contracts/models.py)、[形狀驗證](../contracts/validation.py)、[契約測試](tests/test_contracts.py) 保留，分別不是業務/音樂語意完成的證據。依 TECH_RULES 建環境與檢查，不在各 README 複製另一套命令。B 完成 HTTP 後補本頁真實啟動/測試入口。
+[Python 型別](../contracts/models.py)、[形狀驗證](../contracts/validation.py)、[契約測試](tests/test_contracts.py) 保留，分別不是業務/音樂語意完成的證據。依 TECH_RULES 建環境與檢查，不在各 README 複製另一套命令。啟動與完整測試入口已記於 B 整合交接。
 
 ## 交付
 

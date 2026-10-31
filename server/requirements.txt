@@ -1,2 +1,6 @@
 # Python backend runtime: JSON Schema draft 2020-12 validation
 jsonschema>=4.23,<5
+
+fastapi==0.162.0
+uvicorn==0.54.0
+python-dotenv==1.2.4

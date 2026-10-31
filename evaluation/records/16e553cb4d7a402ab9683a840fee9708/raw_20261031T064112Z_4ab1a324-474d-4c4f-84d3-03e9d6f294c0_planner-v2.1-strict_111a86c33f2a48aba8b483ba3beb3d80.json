@@ -1,0 +1,27 @@
+{
+  "timestamp": "2026-10-31T06:41:12.398383+00:00",
+  "contractVersion": 2,
+  "clientRequestId": "4ab1a324-474d-4c4f-84d3-03e9d6f294c0",
+  "request": {
+    "version": 2,
+    "style": "rock",
+    "difficulty": "beginner",
+    "focus": "steady_backbeat",
+    "allowedInstruments": [
+      "kick",
+      "snare",
+      "hihat"
+    ],
+    "targetBpm": 80,
+    "clientRequestId": "4ab1a324-474d-4c4f-84d3-03e9d6f294c0"
+  },
+  "generation": {
+    "provider": "gemini",
+    "model": "gemini-3.6-flash",
+    "promptVersion": "planner-v2.1-strict"
+  },
+  "rawResponse": null,
+  "parsedCandidate": null,
+  "errorCode": "LLM_UNAVAILABLE",
+  "errorMessage": "未設定 GEMINI_API_KEY 環境變數，無法呼叫 Gemini 模型。"
+}

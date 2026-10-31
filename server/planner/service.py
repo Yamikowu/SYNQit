@@ -10,6 +10,9 @@ import socket
 import time
 import urllib.error
 import urllib.request
+import uuid
+
+from server.records import record_directory, sanitize
 from pathlib import Path
 from typing import Callable, Literal, TypedDict
 
@@ -308,7 +311,7 @@ def _call_gemini_sync(
         if not isinstance(candidates, list) or not candidates:
             raise PlannerError(
                 "LLM_OUTPUT_INVALID",
-                f"Gemini 回應未包含任何候選內容（完整回應: {body_text}）。",
+                "Gemini 回應未包含任何候選內容。",
                 generation=generation,
                 raw_response=body_text,
             )
@@ -479,8 +482,8 @@ def save_raw_generation_record(
     ts = datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     client_id = re.sub(r"[^a-zA-Z0-9_-]", "_", record["clientRequestId"])
     prompt_ver = re.sub(r"[^a-zA-Z0-9_.-]", "_", record["generation"]["promptVersion"])
-    path = target_dir / f"{filename_prefix}_{ts}_{client_id}_{prompt_ver}.json"
-    path.write_text(json.dumps(record, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    path = target_dir / f"{filename_prefix}_{ts}_{client_id}_{prompt_ver}_{uuid.uuid4().hex}.json"
+    path.write_text(sanitize(json.dumps(record, ensure_ascii=False, indent=2)) + "\n", encoding="utf-8")
     return path
 
 
@@ -540,7 +543,7 @@ async def generate_practice_with_options(
     """Testable implementation of generate_practice supporting custom transport and raw record saving."""
     generation = resolve_generation_metadata(provider, model, prompt_version)
     timeout_sec = _resolve_timeout(timeout)
-    save_dir = raw_save_dir or os.environ.get("SYNQIT_RAW_RECORD_DIR", "").strip() or None
+    save_dir = record_directory.get() or raw_save_dir or os.environ.get("SYNQIT_RAW_RECORD_DIR", "").strip() or None
 
     system_prompt, user_prompt = build_prompts(request, generation["promptVersion"])
     active_transport = transport or _default_transport

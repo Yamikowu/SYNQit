@@ -4,7 +4,7 @@
 
 ## 目前狀態
 
-service.py 保留 validate_practice(request,candidate) 介面，仍是 NotImplementedError。contracts/validation.py 只做 Schema 形狀檢查；**基本格式檢查不能標為已完成 Verifier Agent**。
+2026-10-31：已合併 D PR #2，service.py 已實作 validate_practice(request,candidate)，24 項工具測試通過；兩個歷史真實失敗與正式重驗見 [Verification Log](../../docs/school/verification/VERIFICATION_LOG.md)。contracts/validation.py 只做 Schema 形狀檢查；**基本格式檢查不能標為已完成 Verifier Agent**。
 
 ## 期中必做
 

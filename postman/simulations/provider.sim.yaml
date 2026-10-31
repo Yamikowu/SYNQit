@@ -1,0 +1,6 @@
+simulation: synqit-provider-protocol
+routing: path
+mocks:
+  - name: Provider protocol substitute
+    routeKey: provider
+    path: postman/mocks/provider-protocol/config.yaml

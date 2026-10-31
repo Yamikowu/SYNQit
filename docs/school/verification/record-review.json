@@ -1,0 +1,245 @@
+[
+  {
+    "source": "raw_20261028T173233Z_client-demo-001_planner-v2.1-strict.json",
+    "clientRequestId": "client-demo-001",
+    "requestId": null,
+    "generation": {
+      "provider": "gemini",
+      "model": "gemini-3.6-flash",
+      "promptVersion": "planner-v2.1-strict"
+    },
+    "errorCode": null,
+    "validation": {
+      "passed": true,
+      "errors": []
+    }
+  },
+  {
+    "source": "raw_20261029T071320Z_batch-baseline-beginner-steady_backbeat_planner-v2.0-baseline.json",
+    "clientRequestId": "batch-baseline-beginner-steady_backbeat",
+    "requestId": null,
+    "generation": {
+      "provider": "gemini",
+      "model": "gemini-3.6-flash",
+      "promptVersion": "planner-v2.0-baseline"
+    },
+    "errorCode": null,
+    "validation": {
+      "passed": false,
+      "errors": [
+        {
+          "code": "SCHEMA_INVALID",
+          "path": "/pattern/events/0/velocity",
+          "message": "0.8 is not of type 'integer'"
+        }
+      ]
+    }
+  },
+  {
+    "source": "raw_20261029T071354Z_batch-baseline-beginner-offbeat_hihat_planner-v2.0-baseline.json",
+    "clientRequestId": "batch-baseline-beginner-offbeat_hihat",
+    "requestId": null,
+    "generation": {
+      "provider": "gemini",
+      "model": "gemini-3.6-flash",
+      "promptVersion": "planner-v2.0-baseline"
+    },
+    "errorCode": null,
+    "validation": {
+      "passed": false,
+      "errors": [
+        {
+          "code": "SCHEMA_INVALID",
+          "path": "/pattern/events/0/velocity",
+          "message": "0.9 is not of type 'integer'"
+        }
+      ]
+    }
+  },
+  {
+    "source": "raw_20261029T071414Z_batch-baseline-beginner-kick_coordination_planner-v2.0-baseline.json",
+    "clientRequestId": "batch-baseline-beginner-kick_coordination",
+    "requestId": null,
+    "generation": {
+      "provider": "gemini",
+      "model": "gemini-3.6-flash",
+      "promptVersion": "planner-v2.0-baseline"
+    },
+    "errorCode": null,
+    "validation": {
+      "passed": false,
+      "errors": [
+        {
+          "code": "SCHEMA_INVALID",
+          "path": "/pattern/events/0/velocity",
+          "message": "0.7 is not of type 'integer'"
+        }
+      ]
+    }
+  },
+  {
+    "source": "raw_20261029T071429Z_batch-baseline-standard-steady_backbeat_planner-v2.0-baseline.json",
+    "clientRequestId": "batch-baseline-standard-steady_backbeat",
+    "requestId": null,
+    "generation": {
+      "provider": "gemini",
+      "model": "gemini-3.6-flash",
+      "promptVersion": "planner-v2.0-baseline"
+    },
+    "errorCode": null,
+    "validation": {
+      "passed": false,
+      "errors": [
+        {
+          "code": "SCHEMA_INVALID",
+          "path": "/pattern/events/0/velocity",
+          "message": "0.8 is not of type 'integer'"
+        }
+      ]
+    }
+  },
+  {
+    "source": "raw_20261029T071451Z_batch-baseline-standard-offbeat_hihat_planner-v2.0-baseline.json",
+    "clientRequestId": "batch-baseline-standard-offbeat_hihat",
+    "requestId": null,
+    "generation": {
+      "provider": "gemini",
+      "model": "gemini-3.6-flash",
+      "promptVersion": "planner-v2.0-baseline"
+    },
+    "errorCode": null,
+    "validation": {
+      "passed": false,
+      "errors": [
+        {
+          "code": "SCHEMA_INVALID",
+          "path": "/pattern/events/0/velocity",
+          "message": "0.95 is not of type 'integer'"
+        }
+      ]
+    }
+  },
+  {
+    "source": "raw_20261029T071511Z_batch-baseline-standard-kick_coordination_planner-v2.0-baseline.json",
+    "clientRequestId": "batch-baseline-standard-kick_coordination",
+    "requestId": null,
+    "generation": {
+      "provider": "gemini",
+      "model": "gemini-3.6-flash",
+      "promptVersion": "planner-v2.0-baseline"
+    },
+    "errorCode": null,
+    "validation": {
+      "passed": false,
+      "errors": [
+        {
+          "code": "SCHEMA_INVALID",
+          "path": "/pattern/events/0/velocity",
+          "message": "0.85 is not of type 'integer'"
+        }
+      ]
+    }
+  },
+  {
+    "source": "raw_20261029T071535Z_batch-1-strict-beginner-steady_backbeat_planner-v2.1-strict.json",
+    "clientRequestId": "batch-1-strict-beginner-steady_backbeat",
+    "requestId": null,
+    "generation": {
+      "provider": "gemini",
+      "model": "gemini-3.6-flash",
+      "promptVersion": "planner-v2.1-strict"
+    },
+    "errorCode": null,
+    "validation": {
+      "passed": true,
+      "errors": []
+    }
+  },
+  {
+    "source": "raw_20261029T071556Z_batch-1-strict-beginner-offbeat_hihat_planner-v2.1-strict.json",
+    "clientRequestId": "batch-1-strict-beginner-offbeat_hihat",
+    "requestId": null,
+    "generation": {
+      "provider": "gemini",
+      "model": "gemini-3.6-flash",
+      "promptVersion": "planner-v2.1-strict"
+    },
+    "errorCode": null,
+    "validation": {
+      "passed": true,
+      "errors": []
+    }
+  },
+  {
+    "source": "raw_20261029T071611Z_batch-1-strict-beginner-kick_coordination_planner-v2.1-strict.json",
+    "clientRequestId": "batch-1-strict-beginner-kick_coordination",
+    "requestId": null,
+    "generation": {
+      "provider": "gemini",
+      "model": "gemini-3.6-flash",
+      "promptVersion": "planner-v2.1-strict"
+    },
+    "errorCode": null,
+    "validation": {
+      "passed": true,
+      "errors": []
+    }
+  },
+  {
+    "source": "raw_20261029T071642Z_batch-1-strict-standard-steady_backbeat_planner-v2.1-strict.json",
+    "clientRequestId": "batch-1-strict-standard-steady_backbeat",
+    "requestId": null,
+    "generation": {
+      "provider": "gemini",
+      "model": "gemini-3.6-flash",
+      "promptVersion": "planner-v2.1-strict"
+    },
+    "errorCode": null,
+    "validation": {
+      "passed": true,
+      "errors": []
+    }
+  },
+  {
+    "source": "raw_20261029T071718Z_batch-1-strict-standard-offbeat_hihat_planner-v2.1-strict.json",
+    "clientRequestId": "batch-1-strict-standard-offbeat_hihat",
+    "requestId": null,
+    "generation": {
+      "provider": "gemini",
+      "model": "gemini-3.6-flash",
+      "promptVersion": "planner-v2.1-strict"
+    },
+    "errorCode": null,
+    "validation": {
+      "passed": true,
+      "errors": []
+    }
+  },
+  {
+    "source": "raw_20261029T071752Z_batch-1-strict-standard-kick_coordination_planner-v2.1-strict.json",
+    "clientRequestId": "batch-1-strict-standard-kick_coordination",
+    "requestId": null,
+    "generation": {
+      "provider": "gemini",
+      "model": "gemini-3.6-flash",
+      "promptVersion": "planner-v2.1-strict"
+    },
+    "errorCode": "LLM_UNAVAILABLE",
+    "validation": null
+  },
+  {
+    "source": "raw_20261029T072600Z_batch-1-strict-standard-kick_coordination-retry_planner-v2.1-strict.json",
+    "clientRequestId": "batch-1-strict-standard-kick_coordination-retry",
+    "requestId": null,
+    "generation": {
+      "provider": "gemini",
+      "model": "gemini-3.6-flash",
+      "promptVersion": "planner-v2.1-strict"
+    },
+    "errorCode": null,
+    "validation": {
+      "passed": true,
+      "errors": []
+    }
+  }
+]

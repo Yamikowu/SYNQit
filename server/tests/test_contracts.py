@@ -28,10 +28,10 @@ class ContractTests(unittest.TestCase):
         schema = load_schema()
         Draft202012Validator.check_schema(schema)
         examples = ROOT / "contracts" / "examples"
-        entries = json.loads((examples / "manifest.json").read_text())
+        entries = json.loads((examples / "manifest.json").read_text(encoding="utf-8"))
         for entry in entries:
             with self.subTest(file=entry["file"]):
-                value = json.loads((examples / entry["file"]).read_text())
+                value = json.loads((examples / entry["file"]).read_text(encoding="utf-8"))
                 if entry["schemaValid"]:
                     validate_contract(entry["definition"], value)
                 else:
@@ -40,8 +40,8 @@ class ContractTests(unittest.TestCase):
 
     def test_backend_score_response_matches_score_fixture(self) -> None:
         examples = ROOT / "contracts" / "examples"
-        result = json.loads((examples / "score-result.json").read_text())
-        response = json.loads((examples / "score-success.json").read_text())
+        result = json.loads((examples / "score-result.json").read_text(encoding="utf-8"))
+        response = json.loads((examples / "score-success.json").read_text(encoding="utf-8"))
         self.assertEqual(response["result"], result)
         validate_contract("ScoreResponse", response)
 
@@ -54,12 +54,12 @@ class ContractTests(unittest.TestCase):
                     self.assertEqual(set(get_type_hints(python_type)), set(cast(dict[str, object], definition["properties"])))
 
     def test_v2_rejects_source_requests_and_invalid_options(self) -> None:
-        request = json.loads((ROOT / "contracts/examples/practice-request.json").read_text())
+        request = json.loads((ROOT / "contracts/examples/practice-request.json").read_text(encoding="utf-8"))
         invalid_changes: list[dict[str, object]] = [{"version": 1}, {"songId": "old-song"}, {"sourceVersion": "1"}, {"style": "unknown"}, {"focus": "unknown"}, {"allowedInstruments": []}, {"allowedInstruments": ["kick", "kick"]}]
         for changes in invalid_changes:
             with self.subTest(changes=changes), self.assertRaises(ValidationError):
                 validate_contract("PracticeRequest", {**request, **changes})
-        response = json.loads((ROOT / "contracts/examples/generation-success.json").read_text())
+        response = json.loads((ROOT / "contracts/examples/generation-success.json").read_text(encoding="utf-8"))
         self.assertEqual(response["version"], 2)
         self.assertEqual(response["request"], request)
         self.assertEqual(response["clientRequestId"], request["clientRequestId"])
@@ -71,7 +71,7 @@ class ContractTests(unittest.TestCase):
                 validate_contract("PerformanceEvent", {"instrumentId": "kick", "timeMs": value})
 
     def test_boundaries_and_additional_properties(self) -> None:
-        request = cast(dict[str, object], json.loads((ROOT / "contracts/examples/practice-request.json").read_text()))
+        request = cast(dict[str, object], json.loads((ROOT / "contracts/examples/practice-request.json").read_text(encoding="utf-8")))
         for bpm in [39, 201, 80.5, True]:
             with self.subTest(bpm=bpm), self.assertRaises(ValidationError):
                 validate_contract("PracticeRequest", {**request, "targetBpm": bpm})

@@ -1,5 +1,7 @@
 # docs 文件總覽
 
+> 目前整合狀態、啟動與驗收缺口請先看 [B 交接](development/b-server/HANDOFF.md)。
+
 > 必讀：[共同技術規則](team/TECH_RULES.md)。A 使用 TypeScript；B/C/D 使用 Python 3.12。各組遵守共同契約，不自行切換語言或另建執行環境。
 
 
