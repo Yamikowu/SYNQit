@@ -1,15 +1,16 @@
 # C 工作區：LLM 生成（未來 Planner Agent）
 
-> OpenRouter 已作正式 provider，使用獨立 key、固定免費模型／零價格上限；OpenAI／Gemini 保留。設定、錯誤與未實測限制見 [OpenRouter 交接](../../docs/development/b-server/OPENROUTER.md)。
+[目前實作／驗收](../../docs/development/STATUS.md) · [供應商設定](../../docs/development/b-server/OPENROUTER.md) · [C任務書](../../docs/development/c-planner/README.md) · [原C交接](../../docs/development/c-planner/HANDOFF.md) · [Contract](../../contracts/README.md)
 
-[C 任務書](../../docs/development/c-planner/README.md) · [交接紀錄](../../docs/development/c-planner/HANDOFF.md) · [共同分級](../../docs/team/SCOPE.md) · [技術/命令](../../docs/team/TECH_RULES.md) · [Contract](../../contracts/README.md)
+OpenRouter為正式provider，範例設定選已授權付費Gemini Flash Lite；免費Xing僅是未指定model時的程式預設。價格／期限／錯誤規則依供應商設定文件，Gemini直連與OpenAI保留。
 
 ## 目前狀態
 
 `service.py` 已實作 `async generate_practice(request)`，這是一般 LLM 生成模組，**不是 Planner Agent**。
 
-- 真實呼叫 Gemini（預設 `gemini-3.6-flash`）；OpenAI 路徑已實作，只有離線測試，尚未用真實金鑰驗證。
-- Prompt 版本：`planner-v2.1-strict`（對齊 `contracts/RULES.md`）與 `planner-v2.0-baseline`（對照版，刻意不寫細節規則）。
+- OpenRouter／Gemini直連均有歷史真實紀錄；OpenAI路徑仍只有離線測試。不能把各模型或不同Prompt版本的結果混算。
+- 現行對話Prompt為server/api/chat.py的chat-practice-v1.1，呼叫本模組共用transport及結構化輸出；舊interpretation-v1.0僅相容保留。
+- 固定條件生成Prompt版本：`planner-v2.1-strict`（對齊 `contracts/RULES.md`）與 `planner-v2.0-baseline`（對照版，刻意不寫細節規則）。
 - 錯誤分三類：`LLM_UNAVAILABLE`、`LLM_TIMEOUT`、`LLM_OUTPUT_INVALID`，由 `errors.py` 匯出 `PlannerError`。
 - 可解析但不合法的候選原樣回傳，交 D 檢查，C 不修補。
 - `generation`（provider／model／promptVersion）由程式填寫，不採用模型自報。

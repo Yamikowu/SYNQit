@@ -1,16 +1,12 @@
 # A 工作區：Practice UI 與播放
 
-> 已新增 D 開關（HTTP 模式預設開啟）。關閉為未驗證文字／譜面預覽、播放停用；勾回來恢復正式生成主線，見 [D 實驗說明](../../docs/development/b-server/D_EXPERIMENT.md)。
-
-> 自然語言入口已加入 HTTP 模式：文字 → 理解預覽／預設來源 → 可修改選項 → 確認生成；直接選項與 fixture 模式保留。詳見 [最新交接](../../docs/development/b-server/NATURAL_LANGUAGE.md)。
-
-[A 任務書](../../docs/development/a-ui/README.md) · [實作計畫](../../docs/development/a-ui/IMPLEMENTATION_PLAN.md) · [交接與實測](../../docs/development/a-ui/HANDOFF.md) · [Contract](../../contracts/README.md)
+[目前實作／驗收](../../docs/development/STATUS.md) · [多輪對話](../../docs/development/b-server/CONVERSATION.md) · [A任務書](../../docs/development/a-ui/README.md) · [原A交接](../../docs/development/a-ui/HANDOFF.md) · [Contract](../../contracts/README.md)
 
 ## 現況
 
 已實作深色 Practice 工作台、五項條件表單、四小節節奏格／說明、HTTP 與人工範例 adapter、契約檢查、音訊預載／啟用／播放／停止／重播，以及取消、過期回應和離頁清理。
 
-原有 Layout、Bind、Play、Phase 0、Sample 與存檔格式保留。後端仍由 B/C/D 負責；目前前端獨立驗證使用人工資料與測試替身，沒有宣稱真實模型端到端已接通。
+原有Layout／Bind／Play／Phase 0／Sample與存檔格式保留。已串接B API、真實模型與D；新增對話累積、近期上下文、本機保存／恢復、新對話及歷史律動。人工fixture仍只供獨立測試並明確標示；真實操作證據與聽感缺口見STATUS。
 
 ## 啟動
 

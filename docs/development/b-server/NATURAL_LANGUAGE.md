@@ -1,5 +1,8 @@
 # 自然語言需求入口：實作與驗收
 
+> 歷史版本：本文只描述2026-10-31舊interpretation-v1.0「理解→確認→生成」。現行文字UI已改直接生成與多輪上下文，使用 [CONVERSATION](CONVERSATION.md)，勿依本文操作新UI。
+
+
 2026-10-31（Asia/Taipei），B 整合工作／Codex。自然語言是本組產品選擇，不是老師明定要求。本輪未新增聊天、Agent、自主工具選擇、自動修正、MCP transport、跟練或評分。
 
 ## 使用方式

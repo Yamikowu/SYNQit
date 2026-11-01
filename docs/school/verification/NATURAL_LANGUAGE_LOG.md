@@ -1,5 +1,8 @@
 # 自然語言入口 Verification Log
 
+> 歷史及分版觀測：各案例只適用表內模型／Prompt／日期；前半兩階段流程不是目前操作方法。最新功能與待驗清單見 [STATUS](../../development/STATUS.md)。
+
+
 2026-10-31（Asia/Taipei）；操作者：B 整合工作／Codex。這是本輪真實模型觀測，不以單元測試替身作證據。與 [既有兩個模型失敗案例](VERIFICATION_LOG.md) 分開，原件全保留。
 
 解讀使用 `gemini / gemini-3.6-flash / interpretation-v1.0`；生成使用同模型及 `planner-v2.1-strict`，Contract v2、內層譜 v1。原始 request／模型回應／解析／B 結果分別保存在 `evaluation/records/<ID>/`。[機讀摘要](../../development/b-server/evidence/natural-language/acceptance-summary.json) 與 [HTTP 實測原回應](../../../evaluation/natural-language-live-results.json) 可追溯。

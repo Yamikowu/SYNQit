@@ -1,12 +1,12 @@
 # B 工作區：Server、API、設定與工具、串接
 
-> 自然語言擴充：同一服務另提供 POST `/api/interpret-practice`；先理解／確認，再走原生成 API。最新測試與真實驗收見 [交接](../docs/development/b-server/NATURAL_LANGUAGE.md)。
+[目前實作／驗收](../docs/development/STATUS.md) · [B啟動與交接](../docs/development/b-server/HANDOFF.md) · [共同分級](../docs/team/SCOPE.md) · [技術規則](../docs/team/TECH_RULES.md) · [API](../contracts/API.md)
 
-[完整 B 任務書與 AI 指令](../docs/development/b-server/README.md) · [共同分級](../docs/team/SCOPE.md) · [技術/環境與檢查](../docs/team/TECH_RULES.md) · [API](../contracts/API.md)
+現行文字主線使用/api/chat-practice，一次呼叫回覆與生成，支援近期上下文、本機對話與D開關。舊interpret端點僅相容保留，新UI不走理解確認流程。
 
 ## 目前狀態
 
-2026-10-31：B 的選項／生成 API、設定與證據串接已實作，C 生成與 D 確定性工具已整合，React Practice 已接 HTTP。入口為 `python -m server`；安裝、環境、測試與未驗項目見 [B 整合交接](../docs/development/b-server/HANDOFF.md)。本輪真實模型解讀／生成與 UI 操作已驗收，聽感待確認；scoring 保留骨架；完整 MCP／Agent 未實作。
+2026-11-01：B選項／生成／對話／只讀證據API、設定及C／D串接已完成，入口python -m server。實際驗收與未完成項目見STATUS；scoring保留骨架，沒有/api/score路由，完整MCP／Agent未實作。
 
 ## 期中必做
 

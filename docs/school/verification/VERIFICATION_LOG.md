@@ -1,5 +1,8 @@
 # Verification Log v1.0
 
+> 歷史樣本：本文分析C於2026-10-28／29保存的Gemini資料，缺憑證段落僅是當時操作；不代表目前缺key或OpenRouter品質。當前入口見 [STATUS](../../development/STATUS.md)。
+
+
 2026-10-31（Asia/Taipei）；操作者：B 整合工作／Codex。證據來源為 C PR #3 `c5c6efe` 的歷史真實紀錄，使用 D PR #2 `0db50ac` 的正式工具重驗。本輪沒有新模型呼叫，沒有修改原件。
 
 ## 重現與結果

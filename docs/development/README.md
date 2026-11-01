@@ -1,5 +1,8 @@
 # 開發文件：依分工閱讀
 
+> 現況先讀 [STATUS](STATUS.md)，操作看 [usage](usage.md)；各組任務書仍保留分工，不代表功能尚未開工。
+
+
 > 必讀：[共同技術規則](../team/TECH_RULES.md)。A 使用 TypeScript；B/C/D 使用 Python 3.12。各組遵守共同契約，不自行切換語言或另建執行環境。
 
 

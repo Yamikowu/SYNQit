@@ -1,5 +1,8 @@
 # D 開關：觀察模型原始輸出
 
+> 版本範圍：下文主要描述舊固定條件generate-practice-experiment的獨立envelope。現行文字UI走chat-practice的verify，D切換保留對話；現行路由與測試數字見 [STATUS](../STATUS.md)。
+
+
 2026-10-31，B 整合工作／Codex。使用者已選擇「顯示原始輸出與可顯示譜面，暫不播放」。D 工具、三個既有 Protocol、正式成功條件與原歷史資料全部保留。
 
 ## 怎麼使用

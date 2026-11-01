@@ -1,8 +1,8 @@
 # D 工作區：測試與真實失敗證據
 
-> 2026-10-31 整合：已有 C 原始紀錄與 D 正式重驗；[Verification Log](../docs/school/verification/VERIFICATION_LOG.md) 列兩案例與分母。`python -m evaluation.verify_records` 可重現，不會重新呼叫模型。下方骨架描述為初始任務狀態。
+[目前實作／驗收](../docs/development/STATUS.md) · [D任務書](../docs/development/d-verifier/README.md) · [證據規則](../docs/team/SCOPE.md) · [紀錄保存政策](records/README.md)
 
-[完整 D 任務書與 AI 指令](../docs/development/d-verifier/README.md) · [共同分級與證據規則](../docs/team/SCOPE.md) · [技術/命令](../docs/team/TECH_RULES.md)
+已具備C真實原件、D正式工具與CLI重驗、至少兩個歷史失敗Log，以及新版對話／多輪驗收摘要。舊樣本與現行OpenRouter分開統計。
 
 ## 期中必做
 
@@ -22,4 +22,4 @@ Verifier Agent 的自主稽核與 Planner 修正、多代理回歸平台。期�
 
 ## 時程與狀態
 
-交付計畫、工具基線、真實案例/報告與缺口給 B，由 B 統整端到端驗收；D 只配合個人模組修正與診斷證據。此目錄目前僅有規格與 Python package 骨架，沒有宣稱已取得兩個真實失敗或完成 Agent。詳細步驟見 D 任務書。
+交付計畫、工具基線、真實案例/報告與缺口給 B，由 B 統整端到端驗收；D 只配合個人模組修正與診斷證據。此目錄已有原件、確定性重驗工具及真實失敗分析；Verifier Agent未實作，不能由CLI或格式檢查推定已完成。詳細步驟見 D 任務書。

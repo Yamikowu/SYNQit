@@ -1,17 +1,12 @@
 # SYNQit
 
-> OpenRouter 已接入，預設免費模型 `google/gemma-4-31b-it:free`；先在本機 `.env` 填 OPENROUTER_API_KEY 並重啟後端，實際驗收狀態見 [交接](docs/development/b-server/OPENROUTER.md)。
+自然語言對話式四小節鼓譜練習：可接續修改、回看每段律動、本機保存與重整恢復。一次模型呼叫回覆與生成，D開啟且檢查通過才可播放；D關閉只預覽。固定條件入口與既有MIDI／Sample功能保留。
 
-> 已新增自然語言主入口：先理解、確認／修正條件，再走既有生成／D／播放；[實作與真實驗收](docs/development/b-server/NATURAL_LANGUAGE.md)。本輪已完成正常與缺項真實主線，實際聽感及另一位組員重現待確認。
+[目前實作與驗收狀態](docs/development/STATUS.md) · [啟動與操作](docs/development/usage.md) · [團隊分工](docs/team/README.md)
 
-> 必讀：[共同技術規則](docs/team/TECH_RULES.md)。A 使用 TypeScript；B/C/D 使用 Python 3.12。各組遵守共同契約，不自行切換語言或另建執行環境。
+A使用React／TypeScript，B／C／D使用Python 3.12。本機範例選OpenRouter的低價付費Gemini 2.5 Flash Lite，需自備後端金鑰；不保證免費端點可用。自然語言與多輪對話為本組產品選擇，完整Agent／MCP、跟練／評分未新增。現有部分介面仍顯示MiDiD名稱。
 
-
-可編輯 Pad Layout、綁定 MIDI／鍵盤、播放 Sample 與輸出 MIDI 的 React + TypeScript 原型。現有程式與部分文件仍使用 MiDiD 名稱。
-
-你負責 B／Server；A、C、D 依角色任務書各自開分支。A/C/D 完成自己的模組與測試後交付；B 負責跨模組整合、端到端測試與整體展示。
-
-本次期中目標：指定 Rock／Funk／Hip-hop、程度、BPM、練習重點與可用鼓聲，由 AI 直接生成四小節練習鼓譜，由 UI 顯示並播放。跟練、評分等加分與未來 Agent/MCP 實作依共同範圍分級；既有程式/介面保留。目前整合分支已合併 A／C／D 並完成 B 選項／生成 API、設定與證據串接；本輪已完成自然語言解讀／確認、真實生成／D 檢查及 UI 操作驗收，實際聽感待確認。跟練／評分與完整 MCP／Agent 未新增，詳見 [B 整合交接](docs/development/b-server/HANDOFF.md)。
+截至2026-11-01，整合成果已在main，原三個PR已Merged；後續修改應另開分支經PR。[最新證據與待驗項目](docs/development/STATUS.md)區分真實模型、測試替身與歷史結果；聽感與學習成效不能由D通過推定。
 
 ## 新組員從這裡開始
 

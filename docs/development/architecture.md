@@ -1,12 +1,12 @@
 # MiDiD 目前實作架構
 
-> 整合補記（2026-10-31）：App 已新增 Practice（第五入口）；`src/practice` 管前端流程，B FastAPI → C → D 管生成／檢查，詳見 [B 交接](b-server/HANDOFF.md)。下方原架構保留既有功能說明。
+[目前實作／驗收](STATUS.md) · [使用方式](usage.md) · [Contract](../../contracts/README.md)
 
-> 協作結構補充：目前已加入 [四人工作區與責任規格](../team/README.md)，以及 contracts、server、evaluation、src/practice 目錄。contracts 已提供 Schema、型別、範例與檢查命令，server 已補 Python 介面骨架、契約檢查與測試；尚無執行中的 HTTP 服務、AI、Practice 或 MCP；下文描述既有實作。
+App保留Layout／Bind／Play／Phase 0，另有Practice。React的src/practice負責對話、本機紀錄、譜面與播放；唯一Python FastAPI入口server/api/app.py串接C供應商transport及D確定性工具。
 
-> 截至 2026-10-03 的程式現況。這頁說明**已實作**的 Build → Bind → Play 與 Phase 2.5 網頁 MIDI Out；Logic Pro 實機路由仍待驗收。Practice、MCP 等仍屬[路線圖](../product/mvp-and-roadmap.md)。
+文字主線：POST chat-practice → server/api/chat.py把原文、defaults、history、currentPractice交給C的call_model → 一次模型回傳reply與可選候選 → 本次verify決定D → 回覆及律動。原固定條件生成與舊interpret端點保留，score只有骨架。schema.json為共用來源，Python／TS型別生成同步；沒有完整MCP／Agent執行。
 
-MiDiD 目前是 React + TypeScript + Vite 的本機網頁原型，沒有帳號、後端或跨裝置同步。使用者可建立 Trigger Layout，將 MIDI Note 或電腦鍵盤綁到 Trigger，為 Trigger 指派 Sample 並設定 MIDI Out；Play 可向所選 MIDI Output 送出 Note 事件。Phase 0 的固定 4×4 MIDI／聲音診斷畫面保留為獨立入口。
+下列仍說明原MIDI／Layout模組，不代表已完成硬體／DAW實機驗收。
 
 ## 執行路徑
 

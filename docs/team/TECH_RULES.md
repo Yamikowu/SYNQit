@@ -1,10 +1,8 @@
 # 共同技術與環境（唯一維護位置）
 
-> 整合現況（2026-10-31）：`npm run dev` 仍只啟動 Vite；另一終端可用 `python -m server` 啟動新增 B 服務。依賴、`.env`、proxy 與驗收限制見 [B 交接](../development/b-server/HANDOFF.md)。下方「沒有服務」是整合前基線。
+[目前實作／驗收](../development/STATUS.md) · [範圍分級](SCOPE.md) · [團隊分工](README.md) · [Contract](../../contracts/README.md)
 
-[範圍分級](SCOPE.md) · [團隊分工](README.md) · [Contract](../../contracts/README.md)
-
-分級依 SCOPE，不因這裡保留函式/測試命令就要求實作全部未來功能。老師 UI 指引差異也見 SCOPE，本次保留既有 React 與 Python 決策。
+A使用React／TypeScript，B／C／D使用Python。npm run dev只啟Vite；Python HTTP服務需另開python -m server，設定與依賴見 [B交接](../development/b-server/HANDOFF.md)。
 
 ## 技術與邊界
 
@@ -29,7 +27,7 @@ python3.12 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r server/requirements-dev.txt
 python scripts/generate-contract-types.py --check
-python -m unittest discover -s server/tests -t . -v
+python -m unittest discover -s server -t . -v
 python -m mypy
 ```
 
@@ -47,7 +45,7 @@ npm test
 npm run build
 ```
 
-npm run dev 現在只啟動 Vite；目前沒有可啟動 HTTP/LLM 業務服務。以上共享測試證明型別/契約等基線，不代表真實模型或端到端流程完成。各模組實作後補對應測試與真實啟動命令；未建立的 CLI 不當現有命令。
+npm run dev只啟Vite，另一終端python -m server啟動已實作的HTTP／LLM服務。unittest需探索整個server，不能只跑server/tests而漏掉C／D模組測試。自動測試與真實模型／瀏覽器／實機結果分開記錄；最新命令結果和原件索引見STATUS，不把測試替身當端到端成功。
 
 ## 資料、安全與變更
 

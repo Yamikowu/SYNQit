@@ -10,7 +10,12 @@
 | --- | --- | --- | --- |
 | GET /api/practice-options | 無 body | 200 OptionsResponse | 500 ApiFailure |
 | POST /api/generate-practice | PracticeRequest | 200 GenerationSuccess | 下表 ApiFailure |
-| POST /api/score（P1） | ScoreRequest | 200 ScoreSuccess | 400/500 ApiFailure |
+| POST /api/chat-practice | ChatPracticeRequest，含選填history／currentPractice | 200 ChatPracticeSuccess（none/skipped/passed/rejected） | ApiFailure；詳細語意見下文 |
+| POST /api/generate-practice-experiment | PracticeRequest | 200 ExperimentalGenerationSuccess | ApiFailure |
+| POST /api/interpret-practice | InterpretationRequest | 200 InterpretationSuccess（舊流程相容） | ApiFailure |
+| GET /api/practice-responses/{requestId} | 路徑ID | 200 ResponseInspectionSuccess | 400/500 ApiFailure |
+
+/api/score僅有ScoreRequest／ScoreSuccess契約草案，沒有可用HTTP路由，不能按既有服務呼叫。下文固定條件request／envelope說明針對generate-practice；chat-practice的模型條件與D拒絕語意另見對應節。
 
 GET 選項包含三種 style、兩種 difficulty、三種 focus（含 requiredInstrument）、可用鼓聲、BPM 範圍與固定拍號/小節數。選項 ID 不重複且須完整涵蓋 Schema enums。中文 label/description 供 UI 顯示；Planner/Verifier 使用固定英文 ID。
 

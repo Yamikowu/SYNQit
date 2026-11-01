@@ -48,4 +48,4 @@ Sample MIDI Out Practice
 
 ## 團隊協作
 
-四人期中工作範圍、目錄擁有者與 Git 規則見 [協作指南](../team/README.md)；新增目錄僅為開發骨架，實作狀態仍以程式與驗證紀錄為準。
+四人期中工作範圍、目錄擁有者與 Git 規則見 [協作指南](../team/README.md)；這裡是長期產品概念，現行HTTP／對話／D／播放與驗收以 [STATUS](../development/STATUS.md) 為準。

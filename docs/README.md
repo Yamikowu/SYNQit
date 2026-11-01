@@ -1,5 +1,8 @@
 # docs 文件總覽
 
+> 目前已整合／驗收與待確認項目統一先讀 [STATUS](development/STATUS.md)；各角色任務書是責任規格，archive與作者原交接是歷史快照。
+
+
 > 目前整合狀態、啟動與驗收缺口請先看 [B 交接](development/b-server/HANDOFF.md)。
 
 > 必讀：[共同技術規則](team/TECH_RULES.md)。A 使用 TypeScript；B/C/D 使用 Python 3.12。各組遵守共同契約，不自行切換語言或另建執行環境。

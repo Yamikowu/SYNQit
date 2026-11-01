@@ -1,8 +1,8 @@
 # 團隊分工、模組交付與整合責任
 
-> 整合現況（2026-10-31）：A／C／D PR 已合併至 `codex/midterm-integration`，B 必做 API／設定／流程已實作；完整真實 E2E 待憑證。下方骨架檢查描述保留原任務時點，現況以 [B 交接](../development/b-server/HANDOFF.md) 為準。
+[目前實作／驗收](../development/STATUS.md) · [範圍與老師要求](SCOPE.md) · [技術規則](TECH_RULES.md) · [整合清單](INTEGRATION.md) · [Contract](../../contracts/README.md)
 
-[範圍與老師要求](SCOPE.md) · [技術規則](TECH_RULES.md) · [B 的整合清單](INTEGRATION.md) · [Contract](../../contracts/README.md)
+2026-11-01：A／C／D均已交付，B服務／接線、多輪對話與D開關已實作，成果已進main。任務書保留責任與原交付標準，不代表仍在等待開工；各作者原HANDOFF為當時快照。
 
 ## 開始方式
 
@@ -14,12 +14,12 @@
 
 | 人員 | 個人交付 | 任務書 | 工作區 / 分支 |
 | --- | --- | --- | --- |
-| A | UI、播放、API adapter、模組/操作測試與接線說明 | [A](../development/a-ui/README.md) | src/practice/、必要前端入口；codex/practice-ui |
-| B（你） | Server/API、設定/工具、流程串接、跨組整合與驗收 | [B](../development/b-server/README.md) | server/api/、data/、scoring/、入口與整合配置；codex/server-data |
+| A | UI、播放、API adapter、模組/操作測試與接線說明 | [A](../development/a-ui/README.md) | src/practice/、必要前端入口；原PR #1：syu |
+| B（你） | Server/API、設定/工具、流程串接、跨組整合與驗收 | [B](../development/b-server/README.md) | server/api/、data/、scoring/、入口與整合配置；原整合：codex/midterm-integration |
 | C | LLM/Prompt/生成解析、可呼叫函式、測試與原始輸出 | [C](../development/c-planner/README.md) | server/planner/；codex/planner |
-| D | 確定性工具/測試、真實失敗診斷、Verification Log | [D](../development/d-verifier/README.md) | server/verifier/、evaluation/、報告分析；codex/verifier |
+| D | 確定性工具/測試、真實失敗診斷、Verification Log | [D](../development/d-verifier/README.md) | server/verifier/、evaluation/、報告分析；原PR #2：Gua |
 
-期中必做/加分/未來依 SCOPE。Planner/Verifier Agent、MCP 的設計保留；已有介面不代表組員要在本輪全部實作。檢查時現有生成/驗證/評分 service.py 仍為骨架，本次文件修改不宣稱已完成業務功能。
+期中必做／加分／未來依SCOPE。生成與確定性驗證已實作；評分仍是骨架。Planner／Verifier Agent與MCP僅設計，不能把既有函式介面當作完整代理。
 
 ## 共用準備（B 負責協調）
 
@@ -41,7 +41,17 @@
 
 ## Git 與修改權責
 
-各自 clone/branch，在乾淨工作目錄同步 main，不任意 force push。組員只改自己的範圍，不擅自合併或改寫別組模組。
+各自clone／branch，從最新main建立功能分支，組員只改自己的範圍，不任意force push。推送前同時確認「目前分支」和「追蹤分支」，兩者可以不同：
+
+```sh
+git fetch origin
+git switch --no-track -c codex/your-feature origin/main
+git branch -vv
+# 明確推到同名遠端，不推HEAD:main
+git push -u origin codex/your-feature
+```
+
+沒有明確授權時透過PR更新main；本次文件同步已取得使用者直接更新main的授權。2026-11-01曾查到本機整合分支追蹤origin/main，也確認最新整合內容已在遠端main；不能只憑追蹤設定斷言當時使用的推送指令；不要為了補PR而強制退回main。推送目標和GitHub實際狀態須另行確認。
 
 A 開發時管理必要前端入口與 npm/Vite/前端配置；B 管 Python 共用依賴、contracts、服務入口與共享整合測試。C/D 測試放自己模組。**B 接手整合後可合併各分支，修改跨模組接線、前端入口/proxy 與整合配置；涉及模組邏輯缺陷優先交原作者修，不以原本檔案分工阻擋 B 整合。** 技術與 Contract 仍須遵守原規則，不任意重建或刪除功能。
 

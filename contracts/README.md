@@ -1,10 +1,10 @@
 # SYNQit Contract v2：曲風節奏練習
 
-A 維持 TypeScript；B/C/D 使用 Python 3.12。這裡提供共享格式與人工範例；整合分支已實作 HTTP／LLM／確定性檢查，另新增自然語言解讀擴充，實測狀態見 B 交接。[技術規則](../docs/team/TECH_RULES.md) · [團隊分工與模組交付](../docs/team/README.md)
+A維持TypeScript；B／C／D使用Python 3.12。這裡提供共享格式與人工範例；HTTP／LLM／D已整合並進main，現行文字入口使用ChatPracticeRequest及選填上下文，原固定條件與舊interpret端點保留。實測與缺口見 [STATUS](../docs/development/STATUS.md)。[技術規則](../docs/team/TECH_RULES.md) · [團隊分工與模組交付](../docs/team/README.md)
 
 ## 共同產品流程
 
-使用者指定曲風、程度、BPM、練習重點與可用鼓聲 → Planner 直接生成符合限制的四小節鼓譜 → Verifier → UI 播放/鍵盤跟練。無歌曲來源、MIDI 匯入或原曲簡化步驟，不先生成複雜版本再轉換。
+文字／近期對話／目前譜面→一次模型回覆與生成→依verify選擇D→對話與四小節譜顯示。D通過且前端驗過才可播放；跳過或拒絕只預覽。固定選項流程保留，鍵盤跟練／評分未新增。無歌曲來源、MIDI 匯入或原曲簡化步驟，不先生成複雜版本再轉換。
 
 第一版曲風 rock / funk / hiphop，程度 beginner / standard，重點 steady_backbeat / offbeat_hihat / kick_coordination。v2 為直拍量化，尚無 swing/microtiming，不能宣稱還原所有曲風特徵。
 
@@ -43,16 +43,16 @@ npm run contracts:check
 
 # 已啟用 Python 3.12 .venv
 python scripts/generate-contract-types.py --check
-python -m unittest discover -s server/tests -t . -v
+python -m unittest discover -s server -t . -v
 python -m mypy
 ```
 
 修改 schema 後先 `python scripts/generate-contract-types.py` 產生 Python/TS 型別，再同步 API、規則、範例和測試。scripts/check-contracts.mjs 只是無依賴的 fixture 參考檢查器，不是完整 Schema 引擎或正式 Verifier；生成與確定性檢查已實作，評分保留骨架。
 
-## 自然語言入口
+## 自然語言與對話入口
 
-新增解讀端點／型別，沿用 version=2；既有 PracticeRequest、GenerationSuccess、PlannerCandidate 與三個 Python Protocol 不變。先理解、顯示預設來源並由使用者確認後，才走原生成／D／播放流程，詳見 [API 擴充](API.md#自然語言解讀擴充v22026-10-31)。原始文字與解讀結果分開保存。
+現行ChatPracticeRequest沿用version=2，帶原文、缺項預設、verify及選填history／currentPractice。一次模型呼叫回reply與可選候選，依本次模式檢查，不先理解確認。已知版本／來源與原文分開保存，詳見 [API](API.md#直接對話生成新增)。舊InterpretationRequest與端點保留給相容呼叫者，不是新UI流程。
 
 ## 未驗證實驗模式
 
-使用者要求的 D 開關另增實驗端點／兩個型別；原成功／ValidationResult 不變，不以 passed=true 表示略過。實驗結果不可播放，見 [使用與事後補驗](../docs/development/b-server/D_EXPERIMENT.md)。
+固定條件實驗走ExperimentalGenerationResponse，chat-practice則以verification字串none／skipped／passed／rejected區分，不將跳過包成passed=true。只有實際通過且前端驗過才可播放；未驗證或拒絕只預覽。舊正式GenerationSuccess／ValidationResult及三個Python Protocol保持原語意，見 [API](API.md) 與 [目前狀態](../docs/development/STATUS.md)。

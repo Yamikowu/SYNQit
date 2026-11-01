@@ -1,6 +1,9 @@
 # C 交接：LLM 生成模組（Planner）
 
-> B 整合補記（2026-10-31）：#3 `c5c6efe` 已合併整合分支，無候選訊息洩漏已修；D 正式重驗與兩案例見 [Verification Log](../../school/verification/VERIFICATION_LOG.md)。下方未建立 PR／未交付字樣為歷史；新增真實 E2E 待本機憑證。
+> 歷史作者交接：下文保留PR #3原作者結果。#3已Merged，D已正式重驗，OpenRouter及多輪已整合；當前實測與缺口見 [STATUS](../STATUS.md)。
+
+
+> B 整合補記（2026-10-31）：#3 `c5c6efe` 已合併整合分支，無候選訊息洩漏已修；D 正式重驗與兩案例見 [Verification Log](../../school/verification/VERIFICATION_LOG.md)。下方未建立PR／未交付字樣為歷史；後續E2E與當前缺口見STATUS。
 
 [分級](../../team/SCOPE.md) · [分工與交付](../../team/README.md) · [C 任務書](README.md) · [工作區](../../../server/planner/README.md)
 

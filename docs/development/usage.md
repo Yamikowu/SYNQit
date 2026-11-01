@@ -1,12 +1,8 @@
 # 現有功能操作與啟動
 
-> 自然語言入口使用方法與最新真實驗收見 [自然語言交接](b-server/NATURAL_LANGUAGE.md)。
+[目前實作／驗收](STATUS.md) · [文件導覽](../README.md) · [現有架構](architecture.md) · [團隊分工](../team/README.md)
 
-> Practice 與 Python API 的新增啟動方式見 [B 整合交接](b-server/HANDOFF.md)；本頁保留既有 Layout／Bind／Play 操作。
-
-[文件導覽](../README.md) · [現有架構](architecture.md) · [團隊分工](../team/README.md)
-
-本頁說明已實作的 Layout、Bind、Play、MIDI Out 與 Phase 0；不包含尚未實作的 AI 跟練功能。
+Practice對話已可直接送出、接續修改、回看律動與本機保存；D開啟且通過才可播放，關閉只預覽。既有Layout／Bind／Play／MIDI Out保留，新增跟練／評分未實作。
 
 ## 啟動
 
@@ -27,7 +23,15 @@ npm run dev
 
 目前儲存庫沒有 Dockerfile、Compose、CI workflow 或部署平台設定，無法從專案確認外部建置機器的 Node.js 版本。日後設定 Docker、CI 或託管平台的建置環境時，請使用 Node.js 24.22.1，並在升級安全修補時同步更新版本檔。建置流程為 `npm ci` → `npm run build`，既有自動測試為 `npm test`。
 
-此專案為 Vite 靜態前端，部署產物是 `dist/`；提供靜態檔案的正式環境不需要 Node.js runtime。`npm run preview` 僅供本機檢查建置結果。
+前端部署產物為dist，靜態檔案服務本身不需要Node runtime；Practice另外需要Python API與反向代理。npm run preview僅檢查前端建置，不啟動後端。
+
+## Python API 與 Practice
+
+先依 [B啟動](b-server/HANDOFF.md#啟動)建Python環境、首次建立.env、在後端填OPENROUTER_API_KEY，再以另一終端python -m server啟動8000。範例選低價付費Gemini Flash Lite，會按量計費；npm run dev本身不啟後端。正式部署須同時提供Python服務與/api反向代理，僅放dist無法生成。
+
+進Practice輸入需求按「送出」，可接續「降到70 BPM」。回覆留在對話區，譜面在律動區；每段可回看，下一次修改參考所選譜面。新對話清除目前本機上下文並取消在途請求；同瀏覽器／同網址重整可恢復、不自動播放。近期上下文裁切、最多50組與儲存失敗提示見 [對話說明](b-server/CONVERSATION.md)。
+
+D開啟檢查本次候選，通過後啟用聲音即可播放／停止／重播；關閉時只預覽、不播放。D拒絕與理解錯誤不同，不能用D通過保證語意或音樂品質。網路／供應商／格式錯誤可手動重試，沒有人工成功fallback。
 
 ## Phase 1：Layout 編輯
 

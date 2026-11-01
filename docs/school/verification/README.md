@@ -16,6 +16,6 @@
 
 自動稽核 Log、Verifier Agent 證據鏈、Planner 自動修正成效比較。期中提出設計並保留現有能力，不要求完成實作。
 
-2026-10-31 已完成 [Verification Log v1.0](VERIFICATION_LOG.md) 與 [逐筆正式重驗](record-review.json)，原始失敗未覆蓋；新增真實模型端到端驗收仍待憑證。
+2026-10-31 已完成 [Verification Log v1.0](VERIFICATION_LOG.md) 與 [逐筆正式重驗](record-review.json)，原始失敗未覆蓋；後續真實對話／D／UI及多輪驗收已完成有限樣本，見 [目前狀態與證據](../../development/STATUS.md)；聽感、乾淨環境重現及模型理解品質仍須分開確認。
 
 自然語言擴充的真實樣本、理解／生成分階段判定與限制見 [新增 Log](NATURAL_LANGUAGE_LOG.md)，既有兩失敗原件不變。

@@ -14,4 +14,4 @@
 
 MCP transport、Agent 自主工具選擇、自動修正協調；本輪提出藍圖。
 
-2026-10-31：`app.py` 提供 `create_app` 與兩個必做端點，`python -m server` 啟動唯一 HTTP 服務；[B 交接](../../docs/development/b-server/HANDOFF.md) 記錄操作、替身／HTTP 模擬與待真實模型驗收項目。
+2026-11-01：app.py提供create_app、選項／固定條件生成／實驗／對話／相容解讀及只讀回應路由；chat.py負責近期上下文與一次呼叫。python -m server為唯一正常入口，score尚無路由。完整路由、真實驗收及待驗項目見 [STATUS](../../docs/development/STATUS.md) 與 [B交接](../../docs/development/b-server/HANDOFF.md)。

@@ -1,5 +1,8 @@
 # A／Practice 前端交接
 
+> 歷史作者交接：下文為PR #1交付時點，未建立PR等敘述不代表現況。#1已Merged至main；新功能與跨組驗收以 [STATUS](../STATUS.md) 為準。
+
+
 > B 整合補記（2026-10-31）：本交接對應 #1 `7e8c376`，已合併整合分支。下方未提交／未建立 PR 為交付前歷史；目前狀態與新增驗收見 [B 交接](../b-server/HANDOFF.md)。
 
 依 [交接模板](../../team/HANDOFF_TEMPLATE.md) 記錄；範圍依 [SCOPE](../../team/SCOPE.md)，資料格式與數值依 [Contract](../../../contracts/README.md)。
