@@ -58,14 +58,14 @@ Practice / MIDI File Import 暫時後移。
 
 MCP 是正式產品方向，同時可作為學校作業展示，但不應先於基本 Core 實作。
 
-原則：**人操作 UI 與 AI 操作 MCP，最後都呼叫同一套 MiDiD Core。**
+原則：**人操作 UI 與 AI 操作 MCP，最後都呼叫同一套 SYNQit Core。**
 
 例如：
 
 ```text
 React UI ─┐
           ↓
-      MiDiD Core
+      SYNQit Core
           ↑
 AI → MCP ─┘
 ```
@@ -119,7 +119,7 @@ UI 先求操作清楚，不急著做精緻視覺。
 
 ### Phase 2 — Mapping + Sample + Play
 
-完成真正可玩的 MiDiD：
+完成真正可玩的 SYNQit：
 
 - MIDI Learn
 - Computer Keyboard Mapping

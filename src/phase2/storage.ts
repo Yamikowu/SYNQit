@@ -2,6 +2,7 @@ import { validateLayout, type LayoutV1 } from '../layout/core';
 import { LAYOUT_STORAGE_KEY } from '../layout/storage';
 import { migrateProfileV1, validateProfile, type ControllerProfileV2 } from './core';
 
+// Stable legacy storage identifier: retain existing saved layouts, profiles and audio after the SYNQit rename.
 export const PROFILE_STORAGE_KEY = 'midid.profile.v2';
 export const LEGACY_PROFILE_STORAGE_KEY = 'midid.profile.v1';
 

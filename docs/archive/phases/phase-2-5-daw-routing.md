@@ -4,7 +4,7 @@
 
 ## 目標與完成條件
 
-使用者在同一份 Layout／Profile 中，替 Trigger 設定輸出的 Channel（1–16）與 Note（0–127），選擇一個可用的 MIDI Output，明確啟用路由後，以 MIDI Controller、鍵盤或畫面 Trigger 演奏。MiDiD 依 Trigger ID 送出 Note On／Off；Sample 與 MIDI Out 可各自開關，也可同時使用。Logic Pro 能接收並錄下正確的 Note、Channel、Velocity 與長度。
+使用者在同一份 Layout／Profile 中，替 Trigger 設定輸出的 Channel（1–16）與 Note（0–127），選擇一個可用的 MIDI Output，明確啟用路由後，以 MIDI Controller、鍵盤或畫面 Trigger 演奏。SYNQit 依 Trigger ID 送出 Note On／Off；Sample 與 MIDI Out 可各自開關，也可同時使用。Logic Pro 能接收並錄下正確的 Note、Channel、Velocity 與長度。
 
 完成判定分兩層：
 
@@ -45,7 +45,7 @@ Output 端口物件、選取狀態與工作階段啟用開關屬於執行期，�
 - 對同一個 Output Channel + Note 同時由多個來源觸發時，以來源集合追蹤：新的敲擊需能重新觸發該音符；只有最後一個來源放開才送最終 Note Off。重複的同來源 Note On／放開不得留下未配對音符。這項策略需用實機驗證 Logic 的重觸發表現。
 - 切離 Play、視窗失焦、關閉 MIDI 路由、切換 Output、Input 斷線或元件卸載時，先對目前端口送出所有已追蹤的 Note Off 並清空狀態；提供使用者可見的「停止所有輸出音符」操作。Output 已斷線時不能保證 Note Off 送達，須顯示警告並保持路由關閉，讓使用者在 DAW 端處理殘留音符後再啟用。
 - `send()` 失敗或端口狀態不再可用時停止後續 MIDI 傳送並提示。不得把網頁 Sample 失敗當成 MIDI Out 失敗，或因 MIDI Out 失敗阻斷已可用的 Sample。
-- 避免選擇會把 MiDiD 輸出回送到目前 Input 的路由；若使用者選到同名或疑似回送端口，先提示檢查設定，實機檢查是否出現 MIDI 回授。網頁無法單靠端口名稱證明沒有環路。
+- 避免選擇會把 SYNQit 輸出回送到目前 Input 的路由；若使用者選到同名或疑似回送端口，先提示檢查設定，實機檢查是否出現 MIDI 回授。網頁無法單靠端口名稱證明沒有環路。
 
 ## 實作順序與檢查點
 
@@ -53,7 +53,7 @@ Output 端口物件、選取狀態與工作階段啟用開關屬於執行期，�
 2. **Profile V2 與純邏輯**：完成 V1 遷移、輸出設定驗證（Channel／Note 範圍、Trigger 參照）、Sample／MIDI 開關及儲存還原；加上輸入事件到輸出動作與按下來源配對的測試。
 3. **Output 端口與 UI**：列出端口、明確選擇／啟用、斷線提示、單一 Trigger 的 MIDI Out Channel／Note 編輯與 Sample 開關；用現有 Play 入口接入輸出協調層。
 4. **收尾與回歸**：處理 Note Off、失焦、切頁、改設定、端口切換、重連、快速連打、多來源重疊及 Panic；確認 Phase 2 的 Sample、MIDI Learn、儲存與 Phase 0 診斷不退化。
-5. **實機驗收與文件**：用 Controller → MiDiD → 虛擬 MIDI → Logic Pro 錄下原樣與 Remap Note，分別測 Sample only、MIDI only、兩者同時；記下測試環境、預期與實際事件、卡音及體感延遲。若要宣稱毫秒延遲，另用外部端到端量測，不能以 `send()` 呼叫時間代替。
+5. **實機驗收與文件**：用 Controller → SYNQit → 虛擬 MIDI → Logic Pro 錄下原樣與 Remap Note，分別測 Sample only、MIDI only、兩者同時；記下測試環境、預期與實際事件、卡音及體感延遲。若要宣稱毫秒延遲，另用外部端到端量測，不能以 `send()` 呼叫時間代替。
 
 macOS 的可測路徑可先試 Apple 文件所述的 [Logic Pro Virtual In](https://support.apple.com/guide/logicpro/record-midi-messages-from-another-music-app-lgcp9f309701/12.3/mac/15.6)，並以 [Audio MIDI Setup 的 IAC Driver](https://support.apple.com/guide/audio-midi-setup/transfer-midi-information-between-apps-ams1013/3.6/mac/27) 作為另一條虛擬 MIDI 路徑。兩者是否出現在實際瀏覽器的 Output 清單、Logic 是否接收，都要記錄實測結果，不能視為已通過。
 
@@ -62,7 +62,7 @@ macOS 的可測路徑可先試 Apple 文件所述的 [Logic Pro Virtual In](http
 - 舊 Profile 載入後，原有輸入、Sample 指派、Trim、Volume 和播放方式保持一致；新設定可儲存並在重整後恢復，但路由不會自行啟用。
 - Controller、鍵盤與畫面觸發同一 Trigger 時，依設定送出正確 Channel、Note、Velocity；Note Off 能與 Note On 成對。未綁定或 MIDI Out 關閉的 Trigger 不送出 MIDI。
 - Sample only、MIDI only、Sample + MIDI 三種組合皆可操作；沒有指定 Sample 的 Trigger 仍可送 MIDI。Sample 的單次／按住設定不改變 MIDI 按下／放開語義。
-- 快速敲擊、同音重觸發、雙來源按住、失焦、切離 Play、切換／拔除 Output 及停用路由時，不會由 MiDiD 保留錯誤的按下狀態；無法送達的 Note Off 有明確警告及恢復步驟。
+- 快速敲擊、同音重觸發、雙來源按住、失焦、切離 Play、切換／拔除 Output 及停用路由時，不會由 SYNQit 保留錯誤的按下狀態；無法送達的 Note Off 有明確警告及恢復步驟。
 - `npm test`、`npm run build` 通過；瀏覽器測試覆蓋權限拒絕、無 Output、儲存／重整與操作回歸。Logic Pro 實機測試另記錄收到的事件、錄音結果與測試環境。只有實機證據齊全才標記 Phase 2.5 完成。
 
 ## 本階段不做

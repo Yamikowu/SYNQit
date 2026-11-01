@@ -254,7 +254,7 @@ const Phase2 = forwardRef<Phase2Handle, {
       setRouteActive(true);
       setRouteStatus(`正在輸出到 ${selectedOutput.name || selectedOutput.id}`);
       if (selectedInput?.name && selectedInput.name === selectedOutput.name) {
-        setMessage('Input 與 Output 名稱相同，請確認虛擬 MIDI 沒有回送到 MiDiD。');
+        setMessage('Input 與 Output 名稱相同，請確認虛擬 MIDI 沒有回送到 SYNQit。');
       }
     } catch (error) { setRouteStatus(`無法啟用 MIDI 路由：${String(error)}`); }
   }

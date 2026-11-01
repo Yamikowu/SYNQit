@@ -19,9 +19,9 @@ export default function App() {
   const [saveSerial, setSaveSerial] = useState(0);
   const phase2Ref = useRef<Phase2Handle>(null);
   return <>
-    <nav className="app-nav" aria-label="MiDiD 功能">
+    <nav className="app-nav" aria-label="SYNQit 功能">
       <div className="app-nav-inner">
-        <strong>MiDiD</strong>
+        <strong>SYNQit</strong>
         <button className={view === 'layout' ? 'current' : ''} aria-current={view === 'layout' ? 'page' : undefined} onClick={() => setView('layout')}>Layout 編輯</button>
         <button className={view === 'bind' ? 'current' : ''} aria-current={view === 'bind' ? 'page' : undefined} onClick={() => setView('bind')}>綁定與 Sample</button>
         <button className={view === 'play' ? 'current' : ''} aria-current={view === 'play' ? 'page' : undefined} onClick={() => setView('play')}>Play</button>

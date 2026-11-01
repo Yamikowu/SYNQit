@@ -3,7 +3,7 @@
 > 長期產品背景；期中工作以 [團隊範圍](../team/README.md) 與 [Contract v2](../../contracts/README.md) 為準。返回 [規劃導覽](README.md)。
 
 
-> MiDiD 不只自己發聲，也可以把演奏結果送到 Logic Pro 等 DAW。Output 應該是可組合的，而不是只能二選一。
+> SYNQit 不只自己發聲，也可以把演奏結果送到 Logic Pro 等 DAW。Output 應該是可組合的，而不是只能二選一。
 
 ## Output 概念
 
@@ -13,9 +13,9 @@
 
 ## Sample Output
 
-MiDiD 自己播放 Sample。Sample 來源規劃：
+SYNQit 自己播放 Sample。Sample 來源規劃：
 
-- MiDiD 內建 Sample
+- SYNQit 內建 Sample
 - 使用者上傳音檔
 - 使用者直接錄音
 
@@ -23,7 +23,7 @@ MiDiD 自己播放 Sample。Sample 來源規劃：
 
 ## MIDI Out / DAW Mode
 
-MiDiD 可以將 Trigger 轉成 MIDI Output，送到 Logic Pro、Ableton、FL Studio 等 DAW，再由使用者自己的 Plugin / Software Instrument 發聲與錄音。
+SYNQit 可以將 Trigger 轉成 MIDI Output，送到 Logic Pro、Ableton、FL Studio 等 DAW，再由使用者自己的 Plugin / Software Instrument 發聲與錄音。
 
 可支援：
 
@@ -34,12 +34,12 @@ MiDiD 可以將 Trigger 轉成 MIDI Output，送到 Logic Pro、Ableton、FL Stu
 
 不要限制為 Sample OR MIDI Out。使用者可依情境開關：
 
-- Sample ✓ / MIDI Out ✗：MiDiD 獨立演奏
+- Sample ✓ / MIDI Out ✗：SYNQit 獨立演奏
 - Sample ✗ / MIDI Out ✓：DAW / Plugin 負責聲音
 - Sample ✓ / MIDI Out ✓：兩者同時運作
 
-## MiDiD 與 DAW 的分工
+## SYNQit 與 DAW 的分工
 
-MiDiD 負責 Layout、Mapping、視覺演奏／練習與 MIDI Routing；Logic 等 DAW 負責專業音源、錄音、混音。MiDiD 不需要長成另一套 DAW。
+SYNQit 負責 Layout、Mapping、視覺演奏／練習與 MIDI Routing；Logic 等 DAW 負責專業音源、錄音、混音。SYNQit 不需要長成另一套 DAW。
 
 原始來源：[Notion「Sound、Sample 與 DAW Output」](https://app.notion.com/p/3d488ed3e9318187967dff372826baf7)。

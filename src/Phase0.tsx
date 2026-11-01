@@ -160,7 +160,7 @@ export default function Phase0() {
   return (
     <main className="shell">
       <header className="header">
-        <div className="brand">MiDiD <span>/ PHASE 0</span></div>
+        <div className="brand">SYNQit <span>/ PHASE 0</span></div>
         <h1>敲下去，看見訊號，聽見聲音。</h1>
         <p>Web MIDI → 固定 4×4 Pad → 預載 Sample。此畫面用來驗證輸入與聲音路徑。</p>
       </header>

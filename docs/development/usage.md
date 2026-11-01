@@ -56,7 +56,7 @@ D開啟檢查本次候選，通過後啟用聲音即可播放／停止／重播�
 ## Phase 2.5：MIDI Out／DAW 路由
 
 1. 在「綁定與 Sample」選 Trigger，開啟「啟用此 Trigger 的 MIDI Out」，設定輸出 Channel（1–16）與 Note（0–127）。可保留 Sample 指派，並用「啟用 Sample 輸出」決定是否同時由網頁播放。
-2. 在 macOS 的 Logic Pro 可先嘗試啟用 Logic Pro Virtual In，或在 Audio MIDI Setup 啟用 IAC Driver 並建立 Bus。啟動虛擬端口後，回到 MiDiD 按「連接 MIDI」，在「選擇 MIDI Output」選對應端口。
+2. 在 macOS 的 Logic Pro 可先嘗試啟用 Logic Pro Virtual In，或在 Audio MIDI Setup 啟用 IAC Driver 並建立 Bus。啟動虛擬端口後，回到 SYNQit 按「連接 MIDI」，在「選擇 MIDI Output」選對應端口。
 3. 切到 Play，按「啟用 MIDI 路由」。敲已綁定的 Controller／鍵盤，或點按 Trigger；Note On 依各 Trigger 的輸出設定送出，放開時送 Note Off。MIDI Out 不要求先啟用網頁聲音。要停止時按「停止 MIDI 路由」或「停止所有輸出音符」。
 4. 重新整理後，輸出 Channel／Note 與各 Trigger 的開關會恢復；Output 端口與路由啟用狀態不會自動恢復。端口斷線或視窗失焦時路由會停止。若 Note Off 因斷線無法送達，需在 DAW 停止殘留音符，再重新選擇端口並啟用路由。
 

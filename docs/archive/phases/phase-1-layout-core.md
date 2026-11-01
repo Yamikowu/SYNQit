@@ -1,6 +1,6 @@
 # Phase 1 — Layout Core｜實作 Brief
 
-本文件規劃 MiDiD 的第一個可編輯 Layout。範圍依[開發路線圖](../../product/mvp-and-roadmap.md)與[輸入、Mapping 與 Controller Profile](../../product/input-mapping-controller-profile.md)整理；以下數值與操作規則是 Phase 1 的建議預設，實作時若有變更，應同步更新本文件。
+本文件規劃 SYNQit 的第一個可編輯 Layout。範圍依[開發路線圖](../../product/mvp-and-roadmap.md)與[輸入、Mapping 與 Controller Profile](../../product/input-mapping-controller-profile.md)整理；以下數值與操作規則是 Phase 1 的建議預設，實作時若有變更，應同步更新本文件。
 
 ## 目標
 

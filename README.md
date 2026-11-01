@@ -4,7 +4,7 @@
 
 [目前實作與驗收狀態](docs/development/STATUS.md) · [啟動與操作](docs/development/usage.md) · [團隊分工](docs/team/README.md)
 
-A使用React／TypeScript，B／C／D使用Python 3.12。本機範例選OpenRouter的低價付費Gemini 2.5 Flash Lite，需自備後端金鑰；不保證免費端點可用。自然語言與多輪對話為本組產品選擇，完整Agent／MCP、跟練／評分未新增。現有部分介面仍顯示MiDiD名稱。
+A使用React／TypeScript，B／C／D使用Python 3.12。本機範例選OpenRouter的低價付費Gemini 2.5 Flash Lite，需自備後端金鑰；不保證免費端點可用。自然語言與多輪對話為本組產品選擇，完整Agent／MCP、跟練／評分未新增。介面與專案名稱統一為SYNQit。
 
 截至2026-11-01，整合成果已在main，原三個PR已Merged；後續修改應另開分支經PR。[最新證據與待驗項目](docs/development/STATUS.md)區分真實模型、測試替身與歷史結果；聽感與學習成效不能由D通過推定。
 

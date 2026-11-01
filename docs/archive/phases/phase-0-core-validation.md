@@ -4,7 +4,7 @@
 
 ## 給 coding agent 的任務
 
-請在 MiDiD 現有程式庫中實作 **Phase 0 核心技術驗證原型**。先檢查現有專案、可執行指令與慣例；若尚無前端骨架，以 React + TypeScript + Vite 建立最小 Web Prototype。交付可在本機啟動、接上 MIDI Controller 後立即觀察輸入與聽到 Sample 的版本。請以實際執行結果回報，勿把靜態檢查當成硬體或音訊延遲驗證。
+請在 SYNQit 現有程式庫中實作 **Phase 0 核心技術驗證原型**。先檢查現有專案、可執行指令與慣例；若尚無前端骨架，以 React + TypeScript + Vite 建立最小 Web Prototype。交付可在本機啟動、接上 MIDI Controller 後立即觀察輸入與聽到 Sample 的版本。請以實際執行結果回報，勿把靜態檢查當成硬體或音訊延遲驗證。
 
 ## 目標與成功條件
 

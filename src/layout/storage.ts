@@ -1,5 +1,6 @@
 import { validateLayout, type LayoutV1 } from './core';
 
+// Stable legacy storage identifier: retain existing saved layouts, profiles and audio after the SYNQit rename.
 export const LAYOUT_STORAGE_KEY = 'midid.layout.v1';
 
 export function saveLayout(storage: Storage, layout: LayoutV1): void {

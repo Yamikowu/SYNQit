@@ -1,4 +1,4 @@
-"""Generate original MiDiD snare and hi-hat samples (CC0)."""
+"""Generate original SYNQit snare and hi-hat samples (CC0)."""
 
 import math
 import random

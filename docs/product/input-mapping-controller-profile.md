@@ -3,7 +3,7 @@
 > 長期產品背景；期中工作以 [團隊範圍](../team/README.md) 與 [Contract v2](../../contracts/README.md) 為準。返回 [規劃導覽](README.md)。
 
 
-> 這一頁記錄 MiDiD 如何把各種實體輸入統一成可玩的虛擬 Controller。核心原則：**Input ≠ Layout ≠ Output**。
+> 這一頁記錄 SYNQit 如何把各種實體輸入統一成可玩的虛擬 Controller。核心原則：**Input ≠ Layout ≠ Output**。
 
 ## DIY Layout
 
@@ -44,7 +44,7 @@ Layout 預設協助使用者排整齊，但不限制自由排列。
 
 ## Velocity
 
-只要硬體有送出 MIDI Velocity，MiDiD Input Engine 應保留這個資料，不把輸入簡化成單純的「按下／放開」。
+只要硬體有送出 MIDI Velocity，SYNQit Input Engine 應保留這個資料，不把輸入簡化成單純的「按下／放開」。
 
 例如 Finger Drum Mode 可用 Velocity：
 
@@ -52,7 +52,7 @@ Layout 預設協助使用者排整齊，但不限制自由排列。
 - 做視覺回饋
 - 未來 Practice 判斷 Accent / Ghost Note 等演奏表現
 
-若硬體只送固定 Velocity，MiDiD 仍可正常使用，只是沒有力度資訊。
+若硬體只送固定 Velocity，SYNQit 仍可正常使用，只是沒有力度資訊。
 
 ## Device 與 Mode 分離
 

@@ -1,5 +1,6 @@
 export const MAX_SAMPLE_BYTES = 10 * 1024 * 1024;
 export const MAX_SAMPLE_SECONDS = 30;
+// Stable legacy storage identifier: retain existing saved layouts, profiles and audio after the SYNQit rename.
 const DATABASE = 'midid.samples.v1';
 const STORE = 'samples';
 

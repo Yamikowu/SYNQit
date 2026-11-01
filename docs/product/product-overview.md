@@ -4,15 +4,15 @@
 
 本頁保留原始產品構想。期中工作範圍以 [團隊規格](../team/README.md) 與 [Contract](../../contracts/README.md) 為準。
 
-# MiDiD 產品概念雛形
+# SYNQit 產品概念雛形
 
 > **一句話定位**：讓任何人把自己的輸入裝置映射成可玩的虛擬樂器／Controller，並用它來演奏、路由與練習 MIDI。
 >
 > 核心方向：**Build → Bind → Play → Practice**。
 
-## MiDiD 是什麼
+## SYNQit 是什麼
 
-MiDiD 不綁死特定品牌、4×4 Drum Pad 或單一樂器。使用者可以建立自己的 Layout，把 MIDI Device、Computer Keyboard、Mouse / Touch 等輸入綁到虛擬 Trigger，再決定要由 MiDiD 播 Sample、送 MIDI 到 DAW，或進入 Practice Engine 做練習與 Timing 判定。
+SYNQit 不綁死特定品牌、4×4 Drum Pad 或單一樂器。使用者可以建立自己的 Layout，把 MIDI Device、Computer Keyboard、Mouse / Touch 等輸入綁到虛擬 Trigger，再決定要由 SYNQit 播 Sample、送 MIDI 到 DAW，或進入 Practice Engine 做練習與 Timing 判定。
 
 第一階段仍以自己的 4×4 MIDI Drum Pad 作為主要測試裝置，但底層不寫死 4×4。
 
@@ -44,7 +44,7 @@ Sample MIDI Out Practice
 
 這份首頁保留產品總覽；目前程式模組、資料與事件流程見[實作架構](../development/architecture.md)，功能細節和後續規劃見對應文件。
 
-原始來源：[Notion「MiDiD 產品概念雛形」](https://app.notion.com/p/3d488ed3e931816bba04cebfcdcd3d63)。後續以 `docs/` 內文件維護規劃。
+原始來源：[Notion產品概念原始來源](https://app.notion.com/p/3d488ed3e931816bba04cebfcdcd3d63)。後續以 `docs/` 內文件維護規劃。
 
 ## 團隊協作
 

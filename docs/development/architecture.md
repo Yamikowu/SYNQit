@@ -1,4 +1,4 @@
-# MiDiD 目前實作架構
+# SYNQit 目前實作架構
 
 [目前實作／驗收](STATUS.md) · [使用方式](usage.md) · [Contract](../../contracts/README.md)
 
@@ -78,3 +78,6 @@ MIDI Controller 提供的是**輸入訊號**；網頁 Sample 由 Web Audio 播�
 ## 本輪開發方向
 
 本輪規格已改為 [Contract v2](../../contracts/README.md) 的曲風節奏生成；不依賴來源歌曲或 MIDI 匯入。此頁上方仍描述既有 Layout/Bind/Play 實作，新增 Practice/LLM/API 的完成狀態由各角色工作區驗收。
+
+
+品牌名稱統一為SYNQit；`midid.*`僅是既有瀏覽器儲存鍵／資料庫識別碼，為保留Layout、Profile與上傳音檔而維持不變，不再作為畫面產品名稱。原始模型證據與歷史截圖不重製改名。

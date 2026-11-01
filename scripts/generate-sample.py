@@ -1,4 +1,4 @@
-"""Generate MiDiD's original Phase 0 kick sample (CC0)."""
+"""Generate SYNQit's original Phase 0 kick sample (CC0)."""
 
 import math
 import struct
