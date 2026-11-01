@@ -3,6 +3,7 @@ import type { ChatPracticeSuccess, ExperimentalGenerationSuccess, Interpretation
 import type { PracticeApi } from './api';
 import { PracticeApiError, messageOf } from './errors';
 import { FIXTURE_REQUEST } from './fixture-api';
+import { chatContext, readConversation, saveConversation, MAX_TURNS, type ChatTurn } from './conversation';
 import { PracticePlayer, type PracticeAudio } from './player';
 import { validateChat, validateChatRequest, validateExperiment, validateInterpretation, validateInterpretationRequest, validateGeneration, validateOptions, validateRequest } from './validation';
 
@@ -15,14 +16,29 @@ const initialDraft = (): PracticeDraft => {
   return { ...rest, targetBpm: String(targetBpm) };
 };
 
+function playableChat(value: ChatPracticeSuccess | undefined): GenerationSuccess | null {
+  if (!value || value.verification !== 'passed' || !value.request || !value.candidateJson) return null;
+  try {
+    const candidate = JSON.parse(value.candidateJson);
+    const result = validateGeneration({ version:2, ok:true, requestId:value.requestId,clientRequestId:value.clientRequestId,
+      request:value.request, pattern:candidate.pattern, explanation:candidate.explanation,generation:value.generation,validation:value.validation },value.request);
+    return result.ok ? result : null;
+  } catch { return null; }
+}
+
 export function usePractice(api: PracticeApi, active: boolean, createPlayer: PlayerFactory = defaultPlayerFactory, textFirst = false) {
+  const [restored] = useState(() => textFirst ? readConversation() : {conversation:{version:1 as const,turns:[] as ChatTurn[],draftText:''},warning:''});
+  const [chatTurns, setChatTurns] = useState<ChatTurn[]>(restored.conversation.turns);
+  const [storageWarning, setStorageWarning] = useState(restored.warning);
+  const [canPersist, setCanPersist] = useState(!restored.warning);
+  const [conversationOwner, setConversationOwner] = useState(api);
   const [draft, setDraft] = useState(initialDraft);
   const [verificationEnabled, setVerificationEnabled] = useState(true);
   const [experimentResult, setExperimentResult] = useState<ExperimentalGenerationSuccess | null>(null);
   const [inputMode, setInputMode] = useState<'text' | 'options'>(textFirst ? 'text' : 'options');
-  const [inputText, setInputText] = useState('');
-  const [chatResult, setChatResult] = useState<ChatPracticeSuccess | null>(null);
-  const [chatDefaults, setChatDefaults] = useState<PracticeRequest | null>(null);
+  const [inputText, setInputText] = useState(restored.conversation.draftText);
+  const [chatResult, setChatResult] = useState<ChatPracticeSuccess | null>(restored.conversation.turns.at(-1)?.response ?? null);
+  const [chatDefaults, setChatDefaults] = useState<PracticeRequest | null>(restored.conversation.turns.at(-1)?.defaults ?? null);
   const [interpretation, setInterpretation] = useState<InterpretationSuccess | null>(null);
   const [interpretationStatus, setInterpretationStatus] = useState<Status>('idle');
   const [interpretationError, setInterpretationError] = useState<Error | null>(null);
@@ -123,10 +139,15 @@ export function usePractice(api: PracticeApi, active: boolean, createPlayer: Pla
     optionsRef.current = null;
     setOptions(null);
     setOptionsStatus('idle');
-    setResult(null); setExperimentResult(null); setChatResult(null); setChatDefaults(null);
-    setGenerationStatus('idle');
+    const saved = textFirst ? readConversation() : {conversation:{version:1 as const,turns:[] as ChatTurn[],draftText:''},warning:''};
+    const last = saved.conversation.turns.at(-1);
+    setChatTurns(saved.conversation.turns); setStorageWarning(saved.warning); setCanPersist(!saved.warning); setInputText(saved.conversation.draftText);
+    setConversationOwner(api);
+    setResult(playableChat(last?.response)); setExperimentResult(null); setChatResult(last?.response ?? null); setChatDefaults(last?.defaults ?? null);
+    setGenerationStatus(last ? 'ready' : 'idle');
     setGenerationError(null);
-    setDraft(initialDraft());
+    if (last) { const {clientRequestId:_,targetBpm,...rest}=last.defaults;setDraft({...rest,targetBpm:String(targetBpm)}); } else setDraft(initialDraft());
+    if (last) setNotice(`已恢復 ${saved.conversation.turns.length} 組對話；尚未自動播放。`);
     setInputMode(textFirst ? 'text' : 'options');
     setTextChanged(false);
     setVerificationEnabled(true);
@@ -135,6 +156,12 @@ export function usePractice(api: PracticeApi, active: boolean, createPlayer: Pla
     setInterpretationStatus('idle');
     return () => { cancel(); optionsEpoch.current += 1; optionsController.current?.abort(); };
   }, [api, cancel, stop, textFirst]);
+
+  useEffect(() => {
+    if (!textFirst || conversationOwner !== api || !canPersist) return;
+    if (!saveConversation({version:1,turns:chatTurns,draftText:inputText}))
+      setStorageWarning('本機儲存失敗，重新整理可能遺失對話；目前仍可繼續操作。');
+  }, [chatTurns,inputText,textFirst,api,conversationOwner,canPersist]);
 
   useEffect(() => {
     if (active) { if (!optionsRef.current) void loadOptions(); }
@@ -161,7 +188,7 @@ export function usePractice(api: PracticeApi, active: boolean, createPlayer: Pla
   }, [stop]);
 
   function changeVerification(enabled: boolean) {
-    cancel(); stop(); setChatResult(null); setVerificationEnabled(enabled); setResult(null); setExperimentResult(null);
+    cancel(); stop(); setVerificationEnabled(enabled); setResult(null); setExperimentResult(null);
     setGenerationError(null); setGenerationStatus('idle');
     setNotice(enabled ? 'D 已開啟，生成後必須通過確定性檢查才可播放。' : 'D 已關閉：只觀察模型原始輸出，未驗證結果不播放。');
   }
@@ -210,12 +237,28 @@ export function usePractice(api: PracticeApi, active: boolean, createPlayer: Pla
     }
   }
 
+  function newConversation() {
+    cancel();stop();setChatTurns([]);setChatResult(null);setChatDefaults(null);setInputText('');
+    setResult(null);setExperimentResult(null);setInterpretation(null);setInterpretationError(null);setInterpretationStatus('idle');
+    setGenerationError(null);setGenerationStatus('idle');setTextChanged(false);setStorageWarning('');setCanPersist(true);
+    setNotice('已開始新對話，先前上下文不會再送給模型。');
+  }
+
+  function selectChatTurn(index: number) {
+    const turn=chatTurns[index];if(!turn)return;
+    cancel();stop();setChatResult(turn.response);setChatDefaults(turn.defaults);setExperimentResult(null);
+    setResult(playableChat(turn.response));setGenerationError(null);setGenerationStatus('ready');setTextChanged(false);
+    setNotice(`正在查看第 ${index+1} 段回覆的律動；下一次修改以這段譜面為參考。`);
+  }
+
   async function sendChat() {
     if (!activeRef.current || generating.current || !options || optionsStatus !== 'ready') return;
+    if (chatTurns.length >= MAX_TURNS) {setGenerationError(new Error('此對話已達 50 組，請開始新對話。'));return;}
     let request;
     try {
       const clientRequestId=crypto.randomUUID();
-      request=validateChatRequest({version:2,clientRequestId,inputText:inputText.trim(),defaults:{...draft,targetBpm:Number(draft.targetBpm),clientRequestId},verify:verificationEnabled});
+      const {scoreOmitted:_,...context}=chatContext(chatTurns,chatResult);
+      request=validateChatRequest({version:2,clientRequestId,inputText:inputText.trim(),defaults:{...draft,targetBpm:Number(draft.targetBpm),clientRequestId},verify:verificationEnabled,...context});
       if (!api.chat) throw new Error('目前服務不支援直接對話生成，請更新後端。');
     } catch(error) {setGenerationError(new Error(messageOf(error)));setGenerationStatus('error');return;}
     cancel();stop();const serial=++epoch.current;const controller=new AbortController();requestController.current=controller;generating.current=true;
@@ -233,7 +276,8 @@ export function usePractice(api: PracticeApi, active: boolean, createPlayer: Pla
         if(!accepted.ok)throw new PracticeApiError(accepted);
         setResult(accepted);
       }
-      setChatResult(value);setChatDefaults(request.defaults);setGenerationStatus('ready');setTextChanged(false);
+      setChatResult(value);setChatDefaults(request.defaults);setChatTurns(turns=>[...turns,{response:value,defaults:request.defaults}]);
+      setInputText('');setGenerationStatus('ready');setTextChanged(false);
       setNotice(value.verification==='passed'?'律動已通過 D，可啟用聲音播放。':value.verification==='skipped'?'D 未執行，僅預覽、不播放。':value.verification==='rejected'?'D 未通過；保留模型回覆與譜面預覽，不播放。':'模型已回覆；這次沒有生成鼓譜。');
     } catch(error) {
       if(serial!==epoch.current || controller.signal.aborted || !activeRef.current || currentApi.current!==api)return;
@@ -303,7 +347,7 @@ export function usePractice(api: PracticeApi, active: boolean, createPlayer: Pla
 
   function play() {
     const player = playerRef.current;
-    if (!result || !player || !activeRef.current || !player.ready || !player.running) return;
+    if (!verificationEnabled || !result || !player || !activeRef.current || !player.ready || !player.running) return;
     try {
       validateGeneration(result, result.request);
       player.play(result.pattern, () => { if (playerRef.current === player) setPlaying(false); });
@@ -312,7 +356,7 @@ export function usePractice(api: PracticeApi, active: boolean, createPlayer: Pla
     } catch (error) { setPlaying(false); setAudioError(messageOf(error)); }
   }
 
-  return { chatResult, chatDefaults, sendChat, verificationEnabled, changeVerification, experimentResult, inputMode, changeMode, inputText, changeText, interpretation, interpretationStatus, interpretationError, interpret,
+  return { chatTurns, storageWarning, newConversation, selectChatTurn, contextInfo:chatContext(chatTurns,chatResult), chatResult, chatDefaults, sendChat, verificationEnabled, changeVerification, experimentResult, inputMode, changeMode, inputText, changeText, interpretation, interpretationStatus, interpretationError, interpret,
     textChanged, draft, setDraft, options, optionsStatus, optionsError, loadOptions, generationStatus, generationError,
     result, notice, generate, cancel, samplesStatus, audioEnabled, audioBusy, audioError, prepareAudio, enableAudio, playing, play, stop };
 }

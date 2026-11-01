@@ -241,6 +241,8 @@ class ChatPracticeRequest(TypedDict):
     inputText: str
     defaults: PracticeRequest
     verify: bool
+    history: NotRequired[list[ChatContextTurn]]
+    currentPractice: NotRequired[ChatCurrentPractice]
 
 class ChatPracticeSuccess(TypedDict):
     version: Literal[2]
@@ -256,6 +258,17 @@ class ChatPracticeSuccess(TypedDict):
     validation: NotRequired[ValidationResult]
 
 ChatPracticeResponse: TypeAlias = ChatPracticeSuccess | ApiFailure
+
+class ChatContextTurn(TypedDict):
+    requestId: str
+    inputText: str
+    reply: str
+
+class ChatCurrentPractice(TypedDict):
+    requestId: str
+    request: NotRequired[PracticeRequest]
+    candidateJson: NotRequired[str]
+    verification: Literal['none', 'skipped', 'passed', 'rejected']
 
 class PlannerResult(TypedDict):
     candidate: object

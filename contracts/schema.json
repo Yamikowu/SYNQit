@@ -1129,6 +1129,16 @@
         },
         "verify": {
           "type": "boolean"
+        },
+        "history": {
+          "type": "array",
+          "maxItems": 6,
+          "items": {
+            "$ref": "#/$defs/ChatContextTurn"
+          }
+        },
+        "currentPractice": {
+          "$ref": "#/$defs/ChatCurrentPractice"
         }
       },
       "required": [
@@ -1209,6 +1219,61 @@
         {
           "$ref": "#/$defs/ApiFailure"
         }
+      ]
+    },
+    "ChatContextTurn": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "requestId": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{32}$"
+        },
+        "inputText": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "reply": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000
+        }
+      },
+      "required": [
+        "requestId",
+        "inputText",
+        "reply"
+      ]
+    },
+    "ChatCurrentPractice": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "requestId": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{32}$"
+        },
+        "request": {
+          "$ref": "#/$defs/PracticeRequest"
+        },
+        "candidateJson": {
+          "type": "string",
+          "maxLength": 20000
+        },
+        "verification": {
+          "type": "string",
+          "enum": [
+            "none",
+            "skipped",
+            "passed",
+            "rejected"
+          ]
+        }
+      },
+      "required": [
+        "requestId",
+        "verification"
       ]
     }
   }

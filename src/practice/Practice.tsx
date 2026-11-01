@@ -44,7 +44,7 @@ function PracticeWorkspace({ active, api, mode, createPlayer }: {
   const previous = flow.chatResult ? flow.textChanged || (!!flow.chatDefaults && !sameConditions(flow.chatDefaults,currentDefaults)) : displayed && (flow.textChanged || !sameConditions(displayed.request,currentDefaults));
   const textMode = mode === 'http' && flow.inputMode === 'text';
   const chatPreview = flow.chatResult?.candidateJson ? experimentPreview(flow.chatResult.candidateJson) : null;
-  const canPlay = active && !!result && flow.samplesStatus === 'ready' && flow.audioEnabled;
+  const canPlay = active && flow.verificationEnabled && !!result && flow.samplesStatus === 'ready' && flow.audioEnabled;
   const audioStatus = flow.samplesStatus === 'loading' ? '音檔預載中…' : flow.samplesStatus === 'error' ? '音檔載入失敗'
     : flow.audioBusy ? '正在啟用音訊…' : !flow.audioEnabled ? '音檔已就緒，請啟用聲音' : flow.playing ? '正在播放四小節練習' : '聲音已啟用';
   return <main className="practice-page">

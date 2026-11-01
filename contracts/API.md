@@ -107,3 +107,8 @@ GET `/api/practice-responses/{requestId}` 使用 32 位小寫十六進位 ID，�
 POST `/api/chat-practice` 接受 ChatPracticeRequest（version:2、clientRequestId、inputText、defaults、verify）；一次模型呼叫回 ChatPracticeSuccess 或既有 ApiFailure。defaults.clientRequestId 必須與外層相同。文字明確要求優先，缺項參考 defaults。成功 reply 是模型對話文字；request 與 candidateJson 必須成對出現。沒有候選時 verification=none，不呼叫 D；有候選且 verify=false 時 skipped，不含 validation；verify=true 時 passed/rejected 並附 ValidationResult。D 拒絕仍以 200 保留對話與候選，絕不當作 GenerationSuccess 或啟用播放。這個新增端點的 rejected 語意不影響舊生成端點的 422 VALIDATION_FAILED。
 
 模型格式錯誤仍為 422 LLM_OUTPUT_INVALID，供應商／逾時／內部錯誤沿用 503／504／500。不經理解確認關卡，不使用 interpretation provenance header。舊端點、型別與協定不變。新增型別由 Schema 生成；chat-* 範例為人工契約測試。原文、預設、模型條件、回覆、候選與 D 結果分開保存；D 不驗證自然語言理解。見 B 的 CHAT_ENTRY.md。
+
+
+### 對話上下文（2026-11-01，向後相容）
+
+ChatPracticeRequest 可加 history（0–6組ChatContextTurn）和currentPractice（ChatCurrentPractice）。前者保留先前使用者／模型文字及來源requestId；後者指目前要修改的譜面／條件及其歷史verification標記。這些欄位是模型參考，不是認證或新候選已通過D的證明；每次仍依verify執行。未提供欄位的舊呼叫保留單次行為。後端保存實際上下文，若system＋user prompt超過20000 UTF-8 bytes則400且不呼叫模型。回應格式不變。保存／裁切策略與原文責任見B的CONVERSATION.md。

@@ -141,5 +141,10 @@
     "file": "chat-clarification.json",
     "definition": "ChatPracticeSuccess",
     "schemaValid": true
+  },
+  {
+    "file": "chat-followup.json",
+    "definition": "ChatPracticeRequest",
+    "schemaValid": true
   }
 ]

@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { ChatPracticeSuccess, ApiFailure, ExperimentalGenerationSuccess, GenerationSuccess, InterpretationSuccess, ResponseInspectionSuccess } from '../../contracts';
 import type { PracticeApi } from './api';
 import { PracticeApiError } from './errors';
@@ -102,18 +102,32 @@ function SavedResponseLookup({ api, active }: { api: PracticeApi; active: boolea
 export default function ModelResponses({ flow, api, active, fixture, previous, children }: {
   children?: ReactNode; flow: Flow; api: PracticeApi; active: boolean; fixture: boolean; previous: boolean;
 }) {
+  const historyRef = useRef<HTMLDivElement>(null);
+  useEffect(() => { const node=historyRef.current;if(node)node.scrollTop=node.scrollHeight; },[flow.chatTurns.length]);
   const generationData = flow.chatResult ?? flow.experimentResult ?? flow.result ?? failureOf(flow.generationError);
   const showingGeneration = flow.generationStatus === 'loading' || !!generationData || !!flow.generationError;
   const data = showingGeneration ? generationData : flow.interpretation ?? failureOf(flow.interpretationError);
   const error = showingGeneration ? flow.generationError : flow.interpretationError;
   const explanation = flow.chatResult?.reply ?? flow.result?.explanation ?? (flow.experimentResult ? experimentPreview(flow.experimentResult.candidateJson)?.explanation : undefined);
   return <section className="practice-responses" aria-label="LLM 對話">
-    <h2>LLM 對話</h2>
-    {flow.chatResult && <div className="practice-chat-user"><strong>你</strong><p>{flow.chatResult.inputText}</p></div>}
-    <div className="practice-chat-assistant" aria-live="polite"><strong>LLM</strong>{flow.textChanged && flow.chatResult && <small> · 上次回覆</small>}
-      {error ? <p>本次請求未完成，可在此重試；詳細錯誤見上方提示。</p> : flow.generationStatus === 'loading' || flow.interpretationStatus === 'loading' ? <p>正在回應…</p> : showingGeneration && explanation ? <p>{explanation}</p>
-        : flow.interpretation ? <p>{flow.interpretation.interpretation.status === 'ready' ? '系統提示：請確認左側的條件，再生成律動。' : '系統提示：需求需要調整，請查看左側的問題並修改後重送。'}</p>
-        : <p>輸入需求後，回應會顯示在這裡；鼓譜會放在下方律動區。</p>}
+    <div className="practice-chat-heading"><h2>LLM 對話</h2>{!fixture && <button type="button" className="practice-secondary" onClick={flow.newConversation}>新對話</button>}</div>
+    {!fixture && <p>對話保留在此瀏覽器本機；重新整理可恢復。新對話會清除目前訊息與上下文。</p>}
+    {flow.storageWarning && <p role="status">{flow.storageWarning}</p>}
+    <div ref={historyRef} className="practice-chat-history" aria-label="對話紀錄">
+      {flow.chatTurns.map((turn,index)=><section key={`${turn.response.requestId}-${index}`} aria-label={`第 ${index+1} 組對話`}>
+        <div className="practice-chat-user"><strong>你</strong><p>{turn.response.inputText}</p></div>
+        <div className="practice-chat-assistant"><strong>LLM</strong><p>{turn.response.reply}</p>
+          {turn.response.candidateJson !== undefined && <>
+            <small>{turn.response.verification==='passed'?'D 通過':turn.response.verification==='rejected'?'D 未通過':'D 未執行'}</small>
+            <button type="button" className="practice-secondary" onClick={()=>flow.selectChatTurn(index)} aria-pressed={flow.chatResult?.requestId===turn.response.requestId}>查看第 {index+1} 段律動</button>
+          </>}
+        </div>
+      </section>)}
+    </div>
+    <div aria-live="polite">
+      {error ? <p>本次請求未完成，可在此重試；已完成的對話仍保留。</p> : flow.generationStatus==='loading' || flow.interpretationStatus==='loading' ? <p>LLM 正在回應…</p>
+        : !flow.chatTurns.length && explanation ? <div className="practice-chat-assistant"><strong>LLM</strong><p>{explanation}</p></div>
+        : !flow.chatTurns.length && <p>輸入需求後，回應會顯示在這裡；鼓譜會放在下方律動區。</p>}
     </div>
     <div className="practice-chat-composer">{children}</div>
     <ResponseCard title="回應詳情" stage={showingGeneration ? 'generation' : 'interpretation'}

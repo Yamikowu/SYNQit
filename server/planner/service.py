@@ -374,7 +374,7 @@ def _call_chat_sync(
         "temperature": 0.2,
         "response_format": {"type": "json_object"},
     }
-    if generation['provider'] == 'openrouter' and generation['promptVersion'] == 'chat-practice-v1.0':
+    if generation['provider'] == 'openrouter' and generation['promptVersion'].startswith('chat-practice-v'):
         contract = json.loads((Path(__file__).resolve().parents[2] / 'contracts/schema.json').read_text(encoding='utf-8'))
         definitions = contract['$defs']
         def inline(value: object) -> object:

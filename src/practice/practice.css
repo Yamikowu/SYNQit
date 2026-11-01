@@ -164,3 +164,9 @@
 
 .practice-chat-composer .practice-request { margin: 0 0 1rem; }
 .practice-chat-composer textarea { width: 100%; box-sizing: border-box; }
+
+.practice-chat-heading { display:flex; align-items:center; justify-content:space-between; gap:1rem; }
+.practice-chat-heading h2 { margin:0; }
+.practice-chat-history { max-height: 520px; overflow:auto; overscroll-behavior:contain; padding-right:4px; }
+.practice-chat-assistant button { margin-top:.6rem; margin-left:.6rem; }
+.practice-context-note { font-size:12px; }

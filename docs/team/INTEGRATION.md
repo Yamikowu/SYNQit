@@ -68,3 +68,5 @@
 
 
 2026-10-31 對話入口更新：文字 UI 使用新增 chat-practice 一次呼叫，舊選項主線保留。D 開關只影響生成後檢查，非理解關卡。實作與限制見 [B 對話交接](../development/b-server/CHAT_ENTRY.md)。
+
+2026-11-01：文字對話新增近期上下文、歷史譜面回看、本機保存／重整恢復與新對話重設，見 [多輪對話交接](../development/b-server/CONVERSATION.md)。舊單次說明保留作歷史，D開關不清除對話。

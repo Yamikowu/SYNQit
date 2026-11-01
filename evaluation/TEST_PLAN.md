@@ -36,3 +36,5 @@
 ## 直接對話生成回歸（2026-10-31）
 
 文字入口改為 chat-practice 單次模型呼叫，舊兩階段測試僅驗舊 API／hook 相容性，主 UI 不再經理解確認。D 開／關、純文字澄清、格式／網路／期限／保存錯誤及過期回應分開驗證，見 [CHAT_ENTRY](../docs/development/b-server/CHAT_ENTRY.md) 與真實驗收索引。Fixtures 不能計入真實生成成功率。
+
+2026-11-01 多輪回歸：前端104／Python113項通過；涵蓋上下文附帶目前譜面、回看舊譜、重整保存、不自動播放、新對話取消晚到回應、儲存損壞不覆寫與額度不足提示、D切換不清除紀錄。真實三輪結果與語意待確認事項見 [CONVERSATION](../docs/development/b-server/CONVERSATION.md)。

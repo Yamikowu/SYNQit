@@ -30,3 +30,17 @@ IAB（本機 5181，後端 8011）可觀察文字理解、確認與真實譜面�
 D 通過只代表生成候選符合最後確認條件；不證明模型完整理解原文或 Funk 風格品質。解讀與生成的 LLM_OUTPUT_INVALID 分階段記錄，網路／供應商／額度／逾時分開，不當幻覺。未執行的 Windows 實機、另一組員重現、實際聽感及更多自然語言矩陣保留待驗。
 
 English: We separate intent extraction from music generation. Users review explicit and defaulted conditions before confirming. The deterministic verifier checks the confirmed request, not the correctness of language understanding. In this small real batch, conflicting and unsupported requests were held for revision; these are successful diagnoses, not model hallucinations.
+
+
+## 2026-11-01 多輪上下文補驗
+
+供應商／模型為 openrouter / google/gemini-2.5-flash-lite，Prompt chat-practice-v1.1。此處驗的是新版對話記憶，前面的理解確認流程保留作歷史。[機讀索引](../../development/b-server/evidence/conversation-acceptance.json)，原件保留本機 evaluation/records/<requestId>。
+
+| 原文與關聯 | 預期／實際 | 判定 |
+|---|---|---|
+| a3b21ece351c4f74b133bb382d5d5934：「80 BPM 的初學 Funk，練反拍 Hi-Hat，只用大鼓、小鼓和 Hi-Hat。」 | 80 BPM、Funk、初學、offbeat_hihat、三鼓聲；實際一致，D通過，小鼓8筆 | 基準回合通過 |
+| a5c776a315d844feb38ab89889e225c7：「降到70 BPM，其他保持一樣」；送入上一輪文字及原譜 | 實際70 BPM，其他事件陣列完全相同，D通過 | 上下文修改通過 |
+| 85c98f4b6a7c48ba8f49f4fe6836d86d：「小鼓少一點，其他保持一樣」；送入前兩輪及70 BPM原譜，本輪D關閉 | 實際保留70 BPM，非小鼓事件完全相同；小鼓8→0 | 接續及D跳過流程通過；「少一點」是否允許全部移除屬修改幅度待人工確認，不宣稱語意全對 |
+| 95efb0d59e8a4f1c962d8b6843d9d4cb：初次驗收請求 | 供應商finish_reason=length，B拒絕為LLM_OUTPUT_INVALID，未修補／使用截斷結果 | 失敗原件保留；不是成功樣本，也不單憑終止原因判模型幻覺 |
+
+真實瀏覽器重整後恢復三組對話與最後譜面、沒有自動播放；可回看第一／第二段80／70 BPM，不重新呼叫模型。儲存位於同一瀏覽器與網址的localStorage，沒有跨裝置同步。模型理解正確率不能由D通過率代替。

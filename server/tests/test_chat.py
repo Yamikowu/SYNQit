@@ -107,3 +107,26 @@ class ChatTests(unittest.IsolatedAsyncioTestCase):
         inspected=inspect_response(self.directory,data['requestId'])
         self.assertIn('這是模型對話回覆',inspected['rawModelText'])
         self.assertEqual(inspected['stage'],'generation');self.assertEqual(self.calls,1)
+
+    async def test_history_and_current_practice_reach_one_model_call(self) -> None:
+        captured: list[str] = []
+        self.request['inputText']='降到70 BPM'
+        self.request['history']=[{'requestId':'a'*32,'inputText':'做個80 BPM Rock','reply':'已建立80 BPM'}]
+        self.request['currentPractice']={'requestId':'a'*32,'request':self.request['defaults'],'candidateJson':json.dumps(self.candidate),'verification':'skipped'}
+        def transport(_s: str,user: str,_g: object,_t: float) -> str:
+            captured.append(user)
+            return json.dumps(self.output,ensure_ascii=False)
+        app=create_app(records_dir=self.directory,chat_transport=transport)
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app),base_url='http://test') as client:
+            response=await client.post('/api/chat-practice',json=self.request)
+        self.assertEqual(response.status_code,200);self.assertEqual(len(captured),1)
+        context=json.loads(captured[0]);self.assertEqual(context['history'],self.request['history']);self.assertEqual(context['currentPractice'],self.request['currentPractice'])
+        saved=json.loads((self.directory/response.json()['requestId']/'chat-input.json').read_text(encoding='utf-8'))
+        self.assertEqual(saved['history'],self.request['history'])
+
+    async def test_malformed_or_oversized_context_never_calls_model(self) -> None:
+        self.request['history']=[{'requestId':'a'*32,'inputText':'x','reply':'x'}]*7
+        self.assertEqual((await self.send()).status_code,400)
+        self.request['history']=[{'requestId':'a'*32,'inputText':'中'*2000,'reply':'文'*4000}]*6
+        self.assertEqual((await self.send()).status_code,400)
+        self.assertEqual(self.calls,0)

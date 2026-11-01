@@ -1,0 +1,44 @@
+{
+  "version": 2,
+  "clientRequestId": "interpret-001",
+  "inputText": "降到70 BPM，其他保持一樣",
+  "defaults": {
+    "version": 2,
+    "clientRequestId": "interpret-001",
+    "style": "rock",
+    "difficulty": "beginner",
+    "targetBpm": 80,
+    "focus": "steady_backbeat",
+    "allowedInstruments": [
+      "kick",
+      "snare",
+      "hihat"
+    ]
+  },
+  "verify": false,
+  "history": [
+    {
+      "requestId": "11111111111111111111111111111111",
+      "inputText": "幫我做80 BPM的初學Funk鼓譜",
+      "reply": "人工範例：這是80 BPM Funk練習。"
+    }
+  ],
+  "currentPractice": {
+    "requestId": "11111111111111111111111111111111",
+    "request": {
+      "version": 2,
+      "clientRequestId": "interpret-001",
+      "style": "rock",
+      "difficulty": "beginner",
+      "targetBpm": 80,
+      "focus": "steady_backbeat",
+      "allowedInstruments": [
+        "kick",
+        "snare",
+        "hihat"
+      ]
+    },
+    "candidateJson": "{\n  \"pattern\": {\n    \"version\": 1,\n    \"bpm\": 80,\n    \"timeSignature\": [\n      4,\n      4\n    ],\n    \"bars\": 4,\n    \"events\": [\n      {\n        \"beat\": 0.0,\n        \"instrumentId\": \"kick\",\n        \"velocity\": 90\n      },\n      {\n        \"beat\": 0.0,\n        \"instrumentId\": \"hihat\",\n        \"velocity\": 90\n      },\n      {\n        \"beat\": 0.5,\n        \"instrumentId\": \"hihat\",\n        \"velocity\": 90\n      },\n      {\n        \"beat\": 1.0,\n        \"instrumentId\": \"snare\",\n        \"velocity\": 90\n      },\n      {\n        \"beat\": 1.0,\n        \"instrumentId\": \"hihat\",\n        \"velocity\": 90\n      },\n      {\n        \"beat\": 1.5,\n        \"instrumentId\": \"hihat\",\n        \"velocity\": 90\n      },\n      {\n        \"beat\": 2.0,\n        \"instrumentId\": \"kick\",\n        \"velocity\": 90\n      },\n      {\n        \"beat\": 2.0,\n        \"instrumentId\": \"hihat\",\n        \"velocity\": 90\n      },\n      {\n        \"beat\": 2.5,\n        \"instrumentId\": \"hihat\",\n        \"velocity\": 90\n      },\n      {\n        \"beat\": 3.0,\n        \"instrumentId\": \"snare\",\n        \"velocity\": 90\n      },\n      {\n        \"beat\": 3.0,\n        \"instrumentId\": \"hihat\",\n        \"velocity\": 90\n      },\n      {\n        \"beat\": 3.5,\n        \"instrumentId\": \"hihat\",\n        \"velocity\": 90\n      },\n      {\n        \"beat\": 4.0,\n        \"instrumentId\": \"kick\",\n        \"velocity\": 90\n      },\n      {\n        \"beat\": 4.0,\n        \"instrumentId\": \"hihat\",\n        \"velocity\": 90\n      },\n      {\n        \"beat\": 4.5,\n        \"instrumentId\": \"hihat\",\n        \"velocity\": 90\n      },\n      {\n        \"beat\": 5.0,\n        \"instrumentId\": \"snare\",\n        \"velocity\": 90\n      },\n      {\n        \"beat\": 5.0,\n        \"instrumentId\": \"hihat\",\n        \"velocity\": 90\n      },\n      {\n        \"beat\": 5.5,\n        \"instrumentId\": \"hihat\",\n        \"velocity\": 90\n      },\n      {\n        \"beat\": 6.0,\n        \"instrumentId\": \"kick\",\n        \"velocity\": 90\n      },\n      {\n        \"beat\": 6.0,\n        \"instrumentId\": \"hihat\",\n        \"velocity\": 90\n      },\n      {\n        \"beat\": 6.5,\n        \"instrumentId\": \"hihat\",\n        \"velocity\": 90\n      },\n      {\n        \"beat\": 7.0,\n        \"instrumentId\": \"snare\",\n        \"velocity\": 90\n      },\n      {\n        \"beat\": 7.0,\n        \"instrumentId\": \"hihat\",\n        \"velocity\": 90\n      },\n      {\n        \"beat\": 7.5,\n        \"instrumentId\": \"hihat\",\n        \"velocity\": 90\n      },\n      {\n        \"beat\": 8.0,\n        \"instrumentId\": \"kick\",\n        \"velocity\": 90\n      },\n      {\n        \"beat\": 8.0,\n        \"instrumentId\": \"hihat\",\n        \"velocity\": 90\n      },\n      {\n        \"beat\": 8.5,\n        \"instrumentId\": \"hihat\",\n        \"velocity\": 90\n      },\n      {\n        \"beat\": 9.0,\n        \"instrumentId\": \"snare\",\n        \"velocity\": 90\n      },\n      {\n        \"beat\": 9.0,\n        \"instrumentId\": \"hihat\",\n        \"velocity\": 90\n      },\n      {\n        \"beat\": 9.5,\n        \"instrumentId\": \"hihat\",\n        \"velocity\": 90\n      },\n      {\n        \"beat\": 10.0,\n        \"instrumentId\": \"kick\",\n        \"velocity\": 90\n      },\n      {\n        \"beat\": 10.0,\n        \"instrumentId\": \"hihat\",\n        \"velocity\": 90\n      },\n      {\n        \"beat\": 10.5,\n        \"instrumentId\": \"hihat\",\n        \"velocity\": 90\n      },\n      {\n        \"beat\": 11.0,\n        \"instrumentId\": \"snare\",\n        \"velocity\": 90\n      },\n      {\n        \"beat\": 11.0,\n        \"instrumentId\": \"hihat\",\n        \"velocity\": 90\n      },\n      {\n        \"beat\": 11.5,\n        \"instrumentId\": \"hihat\",\n        \"velocity\": 90\n      },\n      {\n        \"beat\": 12.0,\n        \"instrumentId\": \"kick\",\n        \"velocity\": 90\n      },\n      {\n        \"beat\": 12.0,\n        \"instrumentId\": \"hihat\",\n        \"velocity\": 90\n      },\n      {\n        \"beat\": 12.5,\n        \"instrumentId\": \"hihat\",\n        \"velocity\": 90\n      },\n      {\n        \"beat\": 13.0,\n        \"instrumentId\": \"snare\",\n        \"velocity\": 90\n      },\n      {\n        \"beat\": 13.0,\n        \"instrumentId\": \"hihat\",\n        \"velocity\": 90\n      },\n      {\n        \"beat\": 13.5,\n        \"instrumentId\": \"hihat\",\n        \"velocity\": 90\n      },\n      {\n        \"beat\": 14.0,\n        \"instrumentId\": \"kick\",\n        \"velocity\": 90\n      },\n      {\n        \"beat\": 14.0,\n        \"instrumentId\": \"hihat\",\n        \"velocity\": 90\n      },\n      {\n        \"beat\": 14.5,\n        \"instrumentId\": \"hihat\",\n        \"velocity\": 90\n      },\n      {\n        \"beat\": 15.0,\n        \"instrumentId\": \"snare\",\n        \"velocity\": 90\n      },\n      {\n        \"beat\": 15.0,\n        \"instrumentId\": \"hihat\",\n        \"velocity\": 90\n      },\n      {\n        \"beat\": 15.5,\n        \"instrumentId\": \"hihat\",\n        \"velocity\": 90\n      }\n    ]\n  },\n  \"explanation\": \"Rock 入門開發範例：每小節第 2、4 拍 Snare、八分音符 Hi-Hat，80 BPM。人工資料，非真實 AI 生成。\"\n}\n",
+    "verification": "skipped"
+  }
+}

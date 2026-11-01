@@ -1,0 +1,134 @@
+{
+  "date": "2026-11-01",
+  "model": "google/gemini-2.5-flash-lite",
+  "promptVersion": "chat-practice-v1.1",
+  "tests": {
+    "frontend": 104,
+    "python": 113,
+    "contractDefinitions": 42,
+    "fixtures": 28,
+    "mypyFiles": 36
+  },
+  "browserVerified": [
+    "three message pairs accumulate",
+    "second turn changes tempo 80 to70 using first candidate",
+    "third turn retains70 after D switched off",
+    "reload restores all3 turns and last candidate without autoplay",
+    "selecting turn1 then turn2 switches displayed tempo80 then70 without model call"
+  ],
+  "tempoEditPreservedEvents": true,
+  "thirdTurnPreservedNonSnareEvents": true,
+  "qualityPending": "第三輪「小鼓少一點」將8個小鼓事件全部移除；幅度仍需人工確認，不宣稱語意完全正確。",
+  "reportedCostUsd": 0.00177086,
+  "previousAcceptanceCostUsd": 0.0032257,
+  "combinedReportedCostUsd": 0.00499656,
+  "budgetUsd": 0.05,
+  "rawEvidence": "evaluation/records/<requestId> retained locally; not rewritten",
+  "records": [
+    {
+      "requestId": "95efb0d59e8a4f1c962d8b6843d9d4cb",
+      "inputText": "幫我做四小節、80 BPM 的初學 Funk，練反拍 Hi-Hat，只用大鼓、小鼓和 Hi-Hat。",
+      "contextTurns": 0,
+      "sourcePracticeId": null,
+      "usage": {
+        "prompt_tokens": 783,
+        "completion_tokens": 609,
+        "total_tokens": 1392,
+        "cost": 0.0003219
+      },
+      "verification": null,
+      "reply": null,
+      "request": null,
+      "patternBpm": null,
+      "snareEvents": null,
+      "classification": "provider_finish_reason_length_rejected_no_repair"
+    },
+    {
+      "requestId": "a3b21ece351c4f74b133bb382d5d5934",
+      "inputText": "80 BPM 的初學 Funk，練反拍 Hi-Hat，只用大鼓、小鼓和 Hi-Hat。",
+      "contextTurns": 0,
+      "sourcePracticeId": null,
+      "usage": {
+        "prompt_tokens": 775,
+        "completion_tokens": 737,
+        "total_tokens": 1512,
+        "cost": 0.0003723
+      },
+      "verification": "passed",
+      "reply": "好的，這是一個 80 BPM 的初學 Funk 節奏，著重於反拍 Hi-Hat 的練習，並使用大鼓、小鼓和 Hi-Hat。",
+      "request": {
+        "version": 2,
+        "clientRequestId": "1a310824-4648-42ad-9fef-3bdd8a8d1e07",
+        "style": "funk",
+        "difficulty": "beginner",
+        "targetBpm": 80,
+        "focus": "offbeat_hihat",
+        "allowedInstruments": [
+          "kick",
+          "snare",
+          "hihat"
+        ]
+      },
+      "patternBpm": 80,
+      "snareEvents": 8
+    },
+    {
+      "requestId": "a5c776a315d844feb38ab89889e225c7",
+      "inputText": "降到70 BPM，其他保持一樣",
+      "contextTurns": 1,
+      "sourcePracticeId": "a3b21ece351c4f74b133bb382d5d5934",
+      "usage": {
+        "prompt_tokens": 1864,
+        "completion_tokens": 1349,
+        "total_tokens": 3213,
+        "cost": 0.000726
+      },
+      "verification": "passed",
+      "reply": "好的，已將節奏速度調整為 70 BPM，其他設定保持不變。",
+      "request": {
+        "version": 2,
+        "clientRequestId": "bf111781-546d-41e9-8a23-ef6ba0a62b27",
+        "style": "funk",
+        "difficulty": "beginner",
+        "targetBpm": 70,
+        "focus": "offbeat_hihat",
+        "allowedInstruments": [
+          "kick",
+          "snare",
+          "hihat"
+        ]
+      },
+      "patternBpm": 70,
+      "snareEvents": 8
+    },
+    {
+      "requestId": "85c98f4b6a7c48ba8f49f4fe6836d86d",
+      "inputText": "小鼓少一點，其他保持一樣",
+      "contextTurns": 2,
+      "sourcePracticeId": "a5c776a315d844feb38ab89889e225c7",
+      "usage": {
+        "prompt_tokens": 1935,
+        "completion_tokens": 581,
+        "total_tokens": 2516,
+        "cost": 0.00035066
+      },
+      "verification": "skipped",
+      "reply": "好的，已將小鼓的出現頻率降低，其他設定保持不變。",
+      "request": {
+        "version": 2,
+        "clientRequestId": "031e23e6-9fb2-48bf-8abb-a1c5874d4fae",
+        "style": "funk",
+        "difficulty": "beginner",
+        "targetBpm": 70,
+        "focus": "offbeat_hihat",
+        "allowedInstruments": [
+          "kick",
+          "snare",
+          "hihat"
+        ]
+      },
+      "patternBpm": 70,
+      "snareEvents": 0
+    }
+  ]
+}

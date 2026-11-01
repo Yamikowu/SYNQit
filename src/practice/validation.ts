@@ -1,5 +1,5 @@
 import Ajv2020 from 'ajv/dist/2020.js';
-import type { ChatPracticeRequest, ChatPracticeResponse, ResponseInspectionSuccess, ExperimentalGenerationResponse, PlannerCandidate, ApiFailure, InterpretationRequest, InterpretationResponse, GenerationResponse, InstrumentId, OptionsResponse, PracticeRequest } from '../../contracts';
+import type { ChatPracticeRequest, ChatPracticeResponse, ChatPracticeSuccess, ResponseInspectionSuccess, ExperimentalGenerationResponse, PlannerCandidate, ApiFailure, InterpretationRequest, InterpretationResponse, GenerationResponse, InstrumentId, OptionsResponse, PracticeRequest } from '../../contracts';
 import schema from '../../contracts/schema.json';
 import referenceOptions from '../../contracts/examples/options-response.json';
 import { PracticeClientError } from './errors';
@@ -164,4 +164,13 @@ export function validateChat(value: unknown, request: ChatPracticeRequest): Chat
     if (request.verify && (!value.validation || value.validation.passed !== (value.verification === 'passed'))) invalid('對話驗證結果不一致。');
   } else if (value.verification !== 'none' || value.validation !== undefined) invalid('對話驗證結果不一致。');
   return value;
+}
+
+const storedChatShape = ajv.compile<ChatPracticeSuccess>({ ...schema, $ref: '#/$defs/ChatPracticeSuccess' });
+export function validateStoredChat(response: unknown, defaults: unknown): { response: ChatPracticeSuccess; defaults: PracticeRequest } {
+  if (!storedChatShape(response)) invalid('保存對話格式無效。');
+  const request = validateRequest(defaults);
+  validateChat(response, {version:2,clientRequestId:response.clientRequestId,inputText:response.inputText,
+    defaults:{...request,clientRequestId:response.clientRequestId},verify:response.verification==='passed'||response.verification==='rejected'});
+  return {response,defaults:request};
 }

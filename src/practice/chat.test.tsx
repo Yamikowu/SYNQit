@@ -7,7 +7,7 @@ import {createFixtureApi} from './fixture-api';
 import {usePractice,type PlayerFactory} from './usePractice';
 import Practice from './Practice';
 import candidate from '../../contracts/examples/planner-candidate.json';
-afterEach(cleanup);
+afterEach(()=>{cleanup();localStorage.removeItem('synqit.practice.conversation.v1');});
 const player:PlayerFactory=()=>({ready:true,running:false,prepare:vi.fn(async()=>{}),enable:vi.fn(async()=>{}),play:vi.fn(),stop:vi.fn(),close:vi.fn(async()=>{})});
 function response(request:ChatPracticeRequest):ChatPracticeSuccess {
  return {version:2,ok:true,requestId:'d'.repeat(32),clientRequestId:request.clientRequestId,inputText:request.inputText,

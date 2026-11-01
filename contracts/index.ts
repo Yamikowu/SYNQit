@@ -250,6 +250,8 @@ export type ChatPracticeRequest = {
   inputText: string;
   defaults: PracticeRequest;
   verify: boolean;
+  history?: Array<ChatContextTurn>;
+  currentPractice?: ChatCurrentPractice;
 };
 
 export type ChatPracticeSuccess = {
@@ -267,3 +269,16 @@ export type ChatPracticeSuccess = {
 };
 
 export type ChatPracticeResponse = (ChatPracticeSuccess) | (ApiFailure);
+
+export type ChatContextTurn = {
+  requestId: string;
+  inputText: string;
+  reply: string;
+};
+
+export type ChatCurrentPractice = {
+  requestId: string;
+  request?: PracticeRequest;
+  candidateJson?: string;
+  verification: "none" | "skipped" | "passed" | "rejected";
+};
