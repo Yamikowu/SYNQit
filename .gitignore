@@ -10,3 +10,11 @@ __pycache__/
 .env
 .env.*
 !.env.example
+
+# Local presentation previews and generated exports. Reviewed deliverables belong in docs/school/.
+/tmp/
+/output/
+
+# Runtime model evidence stays local by default. Existing tracked evidence remains tracked.
+/evaluation/records/*
+!/evaluation/records/README.md
