@@ -1,6 +1,6 @@
 # B 子工作區：曲風與練習設定
 
-[任務書](../../docs/development/b-server/README.md) · [共同分級](../../docs/team/SCOPE.md) · [Contract 選項範例](../../contracts/examples/options-response.json)
+[分工與期末交付](../../docs/team/README.md) · [Contract 選項範例](../../contracts/examples/options-response.json)
 
 ## 期中必做
 

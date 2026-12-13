@@ -1,58 +1,21 @@
-# docs 文件總覽
+# 文件入口
 
-> 目前已整合／驗收與待確認項目統一先讀 [STATUS](development/STATUS.md)；各角色任務書是責任規格，archive與作者原交接是歷史快照。
+開工先讀前三份，其餘依工作需要閱讀。
 
-
-> 目前整合狀態、啟動與驗收缺口請先看 [B 交接](development/b-server/HANDOFF.md)。
-
-> 必讀：[共同技術規則](team/TECH_RULES.md)。A 使用 TypeScript；B/C/D 使用 Python 3.12。各組遵守共同契約，不自行切換語言或另建執行環境。
-
-
-[專案首頁](../README.md)
-
-## 先讀什麼
-
-開發方式：**A/C/D 各自交付模組與測試；B 負責整合、端到端驗收與展示**。四份角色任務書內含可直接貼給 AI 的指令、工作清單與交付標準。
-
-所有人：[共同分級與老師要求](team/SCOPE.md) → [團隊範圍與 Git 分工](team/README.md) → [Contract v2](../contracts/README.md) → [自己的開發文件](development/README.md)。
-
-## 資料夾分類
-
-```text
-docs/
-├── README.md                文件入口
-├── team/                    共同開發規則、分工與模組交付與整合責任
-├── development/             開發參考與各角色入口
-│   ├── architecture.md      現有程式架構
-│   ├── usage.md             啟動與現有功能操作
-│   ├── a-ui/                  A：UI 與播放（跟練加分）
-│   ├── b-server/              B：API、設定/工具、串接
-│   ├── c-planner/             C：LLM、Prompt、生成
-│   └── d-verifier/            D：測試、失敗診斷與 Log
-├── school/                  學校原始要求與報告文件
-│   ├── mcp/                 System 2 MCP／多代理藍圖
-│   └── verification/        真實失敗案例的報告分析
-├── product/                 產品概念與長期路線圖
-└── archive/
-    └── phases/              舊 Phase brief 與測試紀錄
-```
-
-| 我想找… | 要看哪裡 |
+| 文件 | 用途 |
 | --- | --- |
-| 期中必做／加分／未來、老師簡報對照 | [SCOPE](team/SCOPE.md) |
-| 本週要做什麼、誰改哪裡 | [team](team/README.md) |
-| A / UI 的必讀文件與工作區 | [development/a-ui](development/a-ui/README.md) |
-| B / Server 的必讀文件與工作區 | [development/b-server](development/b-server/README.md) |
-| C / Planner 的必讀文件與工作區 | [development/c-planner](development/c-planner/README.md) |
-| D / Verifier 的必讀文件與工作區 | [development/d-verifier](development/d-verifier/README.md) |
-| 老師要求、報告與未來 MCP | [school](school/README.md) |
-| 長期產品方向 | [product](product/README.md) |
-| 舊功能開發與驗證紀錄 | [archive](archive/README.md) |
+| [根目錄 README](../README.md) | 安裝、免金鑰試跑、真實模型啟動與檢查命令 |
+| [團隊分工](team/README.md) | 角色、每輪交付、功能順序與期末要求 |
+| [技術規則](team/TECH_RULES.md) | 共用契約、環境與資料安全規則 |
+| [產品範圍](product/README.md) | 目標使用者、期末功能與仍需決定的項目 |
+| [現有架構](development/architecture.md) | 程式位置、資料模型與事件流程 |
+| [操作說明](development/usage.md) | Practice、Layout、綁定、Play 與 MIDI Out |
+| [對話與上下文](development/conversation.md) | 本機保存、歷史律動、上下文裁切與取消行為 |
+| [模型設定](development/providers.md) | 供應商、逾時、錯誤與費用限制設定 |
+| [實作與驗收狀態](development/STATUS.md) | 已有功能、軟體檢查與待驗項目 |
+| [MCP 架構設計](school/mcp/BLUEPRINT.md) | 工具、代理、修正與終止流程；目前為設計 |
+| [學校交付](school/README.md) | 海報、GitHub 與老師原始期中要求 |
+| [驗證紀錄入口](school/verification/README.md) | 至少三個案例的記錄方式與現有 Log |
+| [歷史驗收與證據](evidence/README.md) | 既有功能測試、期中驗收與原始截圖／JSON |
 
-## 不放在 docs 的共用資料
-
-- [contracts](../contracts/README.md)：唯一共用 Schema、型別、API、規則與人工範例；docs 只引用，不複製。
-- [evaluation](../evaluation/README.md)：測試資料、真實模型原始執行紀錄與評估腳本；報告摘要放 school/verification。
-- src/、server/：實際程式與各工作區任務 README；development 的角色入口連回這些位置。
-
-新增文件放對應類別並從該資料夾 README 連入。規劃與歷史紀錄不能當成已完成實作；人工範例不能當成真實 AI 失敗證據。
+共用 API、Schema、型別和範例放 [contracts](../contracts/README.md)。評估腳本與模型原件放 [evaluation](../evaluation/README.md)。

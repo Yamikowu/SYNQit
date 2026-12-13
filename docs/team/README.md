@@ -1,62 +1,67 @@
-# 團隊分工、模組交付與整合責任
+# 本次團隊分工與交付方式
 
-[目前實作／驗收](../development/STATUS.md) · [範圍與老師要求](SCOPE.md) · [技術規則](TECH_RULES.md) · [整合清單](INTEGRATION.md) · [Contract](../../contracts/README.md)
+依本次討論整理期末合作方式。環境見 [專案首頁](../../README.md)，技術見 [TECH_RULES](TECH_RULES.md)，資料格式見 [Contract](../../contracts/README.md)。
 
-2026-11-01：A／C／D均已交付，B服務／接線、多輪對話與D開關已實作，成果已進main。任務書保留責任與原交付標準，不代表仍在等待開工；各作者原HANDOFF為當時快照。
+## 四個角色
 
-## 開始方式
+| 角色 | 責任 | 交付 |
+| --- | --- | --- |
+| 規劃 | 定義功能、流程、共用資料格式、順序與驗收標準；釐清需求 | 任務規格、文件與海報內容 |
+| [實作一](實作一/README.md) | 簡化匯入、播放、Pad 跟打與結果介面 | 前端與可操作的完整流程 |
+| [實作二](實作二/README.md) | 評分、AI／MCP、建議與歷程 | 後端與可操作的完整流程 |
+| [驗證](驗證/README.md) | 開工前定案例，交付後操作全流程並重測 | 驗收、失敗／改善證據與 Verification Log |
 
-先讀 SCOPE → TECH_RULES → 自己的任務書與相關 Contract。分級只以 SCOPE 為準，資料/數值只以 contracts 為準，技術環境只以 TECH_RULES 為準。文件不再指定幾天完成或共同整合時段。
+兩位實作者共同接通每項功能，再交驗證者操作。接線問題由實作者共同處理；需求歧義由規劃者釐清。驗證者也要檢查 Verifier Agent 的判斷是否符合工具證據。
 
-**A、C、D 各自完成模組、測試與交接；B（專案負責人／你）負責跨模組整合、端到端測試與整體展示。** 組員不必等其他模組上線，也不必自己把整個系統接完才能交件。B 回報某模組缺陷時，由該作者針對自己的部分修正；這不等於承擔全系統整合。
+## 每輪怎麼做
 
-## 分工與入口
+1. 規劃者與驗證者確認輸入、預期輸出與完成標準。
+2. 兩位實作者約定資料格式、修改範圍與對接方式。
+3. 實作者完成並接通，在同一版本跑完整功能。
+4. 驗證者附上重現步驟、預期／實際結果與證據。
+5. 實作者修正並交重測，通過後才算完成。
 
-| 人員 | 個人交付 | 任務書 | 工作區 / 分支 |
-| --- | --- | --- | --- |
-| A | UI、播放、API adapter、模組/操作測試與接線說明 | [A](../development/a-ui/README.md) | src/practice/、必要前端入口；原PR #1：syu |
-| B（你） | Server/API、設定/工具、流程串接、跨組整合與驗收 | [B](../development/b-server/README.md) | server/api/、data/、scoring/、入口與整合配置；原整合：codex/midterm-integration |
-| C | LLM/Prompt/生成解析、可呼叫函式、測試與原始輸出 | [C](../development/c-planner/README.md) | server/planner/；codex/planner |
-| D | 確定性工具/測試、真實失敗診斷、Verification Log | [D](../development/d-verifier/README.md) | server/verifier/、evaluation/、報告分析；原PR #2：Gua |
+可以並行：實作者處理本輪、驗證者測上一輪、規劃者準備下一輪。共用檔案的改動先協調。
 
-期中必做／加分／未來依SCOPE。生成與確定性驗證已實作；評分仍是骨架。Planner／Verifier Agent與MCP僅設計，不能把既有函式介面當作完整代理。
+## 功能順序
 
-## 共用準備（B 負責協調）
+先用現有四小節 JSON 接通跟打和評分，再加入 MIDI 簡化匯入、MCP 查證、建議與歷程。三個角色依同一份資料格式、錯誤碼和範例開工。[共用 API 規格](../../contracts/API.md#期末跟打與建議-api待實作)
 
-- 推送共同文件/契約/骨架與起始 commit，組員從同版本開自己的分支。
-- 依 TECH_RULES 建環境；B/C 確認 LLM 供應商、模型、金鑰取得方式、費用/timeout。缺金鑰完成可做的離線部分並明確回報，不捏造真實紀錄。
-- 共用 contracts/examples 的資料開發；資料格式/版本不各自改。跨組需求寫入交接，Contract 必要變更先列原因/影響。
-- B 告知 API 接線設定，A 寫相同契約的 HTTP adapter。後端尚未可用時，A 的人工 fixture 模式可獨立測試且必須標示。
-- D 不等 UI：先測人工資料的工具結果，再取得 C 的真實輸出做失敗診斷。人工 fixture 不可代替真實案例。
+1. 載入共同節奏範例，正確顯示並播放／停止／重播。
+2. 接收 Pad 跟打，保存與播放起點一致的打擊時間。
+3. 分析漏打、多打、搶拍與慢拍，顯示結果。
+4. Tutor 根據證據安排下一步，Verifier 透過 MCP 工具查證；保存練習歷程。
+5. 接上本輪 MIDI 簡化匯入，確認 BPM、拍號和映射後，沿用同一個跟打流程。PDF 讀譜待後續規劃。
 
-## 個人完成與交接標準
+共同 MIDI 素材附 BPM、拍號、小節數、鼓件與 mapping。驗證者另準備可預期結果的打擊紀錄。現有 [Contract 範例](../../contracts/examples/README.md) 可支援匯入完成前的開發。
 
-1. 自己的期中必做有實際實作，可透過共用 fixture、函式呼叫或模組測試獨立驗證。
-2. 提供 B 能使用的 API adapter／Python 函式、實際執行方式、輸入/輸出、依賴與錯誤介面。
-3. 實跑相關測試並記錄結果；無法驗的項目標未執行，外部依賴缺項明列。不要求 A/C/D 在個人分支完成全系統端到端驗收。
-4. 提交可檢查的小 PR，依 [交接模板](HANDOFF_TEMPLATE.md) 填角色 HANDOFF.md，區分必做/加分/未來與真實/人工資料。
-5. 交付後由 B 決定合併與接線；若發現個人模組問題，原作者修該模組並補回歸測試，不另開整套服務代替 B。
+## 老師的期末交付要求
 
-加分功能未完成不阻擋必做模組交接；未來程式/介面保留，不以全專案沒有 NotImplementedError 當門檻。若必做仍是 stub，則必須清楚標為未完成。
+- 公開 GitHub，附可執行的 UI、MCP Client orchestrator、MCP Servers 與多代理邏輯。
+- `docs/` 內提供與 A3 海報一致的高解析架構圖。
+- 英文或雙語 README：目標使用者、痛點、KPI、架構、MCP 元件、外部服務／儲存、安裝啟動，以及姓名／學號／具體分工。
+- 至少三個具體 System 1 失敗案例，記錄 System 2 護欄、前後對照與反思。人工測試資料與真實模型輸出分開標示。
+- `.env.example` 提供設定格式，實際金鑰與敏感資料留本機。
+- A3 直式海報 297 × 420 mm，字型嵌入，圖片至少 300 DPI；主體為問題／目標、MCP 架構、介面／成果與 GitHub QR。
+- 海報檔名 `[Group_XX]_ProjectTitle_Poster.pdf`，2026-12-13 23:59（Asia/Taipei）前上傳 TronClass 可由助教印製。
 
-## Git 與修改權責
+KPI 先定義量測方式與分母。目標值、歷史數據與本輪實測分開標示。MCP 連接工具，改善效果由工具診斷、系統行為及前後比較支持。
 
-各自clone／branch，從最新main建立功能分支，組員只改自己的範圍，不任意force push。推送前同時確認「目前分支」和「追蹤分支」，兩者可以不同：
+## Git 協作
+
+每人使用自己的 clone／功能分支，從團隊確認的共同基線開工。範例：
 
 ```sh
 git fetch origin
 git switch --no-track -c codex/your-feature origin/main
 git branch -vv
-# 明確推到同名遠端，不推HEAD:main
 git push -u origin codex/your-feature
 ```
 
-沒有明確授權時透過PR更新main；本次文件同步已取得使用者直接更新main的授權。2026-11-01曾查到本機整合分支追蹤origin/main，也確認最新整合內容已在遠端main；不能只憑追蹤設定斷言當時使用的推送指令；不要為了補PR而強制退回main。推送目標和GitHub實際狀態須另行確認。
+推送前確認目前分支與追蹤分支，經 PR 檢查與合併。兩位實作者協調接線、衝突與共同測試；合併後由驗證者在共同版本重測。
 
-A 開發時管理必要前端入口與 npm/Vite/前端配置；B 管 Python 共用依賴、contracts、服務入口與共享整合測試。C/D 測試放自己模組。**B 接手整合後可合併各分支，修改跨模組接線、前端入口/proxy 與整合配置；涉及模組邏輯缺陷優先交原作者修，不以原本檔案分工阻擋 B 整合。** 技術與 Contract 仍須遵守原規則，不任意重建或刪除功能。
+## 交付資訊
 
-## B 的整體整合與報告
+每項功能在 PR 或任務紀錄附上版本、修改內容、依賴／介面、實際檢查結果、已知限制與重現步驟。驗證案例依 [案例指南](../school/verification/README.md) 保存。
 
-B 按 [INTEGRATION](INTEGRATION.md) 收件、接上真實模型/檢查/API/UI、做端到端測試與展示；A/C/D 提供模組說明、原始證據與必要修正。這份清單是工作檢核，不是日期安排。
-
-英文報告仍依老師要求分段，不是開發時間線：A 說問題/KPI（B 協助）、C 說生成流程、D 說真實失敗、B 說 MCP/多代理藍圖；簡報時間與要求見 SCOPE。B 統籌操作/錄影/彩排，組員提供自己的素材與問答。
+舊任務書與分級文件已移除，必要的歷史驗收保留在 [證據索引](../evidence/README.md)。

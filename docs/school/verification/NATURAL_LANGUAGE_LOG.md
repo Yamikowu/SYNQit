@@ -5,7 +5,7 @@
 
 2026-10-31（Asia/Taipei）；操作者：B 整合工作／Codex。這是本輪真實模型觀測，不以單元測試替身作證據。與 [既有兩個模型失敗案例](VERIFICATION_LOG.md) 分開，原件全保留。
 
-解讀使用 `gemini / gemini-3.6-flash / interpretation-v1.0`；生成使用同模型及 `planner-v2.1-strict`，Contract v2、內層譜 v1。原始 request／模型回應／解析／B 結果分別保存在 `evaluation/records/<ID>/`。[機讀摘要](../../development/b-server/evidence/natural-language/acceptance-summary.json) 與 [HTTP 實測原回應](../../../evaluation/natural-language-live-results.json) 可追溯。
+解讀使用 `gemini / gemini-3.6-flash / interpretation-v1.0`；生成使用同模型及 `planner-v2.1-strict`，Contract v2、內層譜 v1。原始 request／模型回應／解析／B 結果分別保存在 `evaluation/records/<ID>/`。[機讀摘要](../../evidence/runtime/natural-language/acceptance-summary.json) 與 [HTTP 實測原回應](../../../evaluation/natural-language-live-results.json) 可追溯。
 
 ## 逐案例人工比對
 
@@ -22,7 +22,7 @@
 
 ## UI／播放證據
 
-IAB（本機 5181，後端 8011）可觀察文字理解、確認與真實譜面。正常案例已操作音訊啟用、播放、從頭重播、停止；播放中顯示「正在播放四小節練習」，停止後顯示「聲音已啟用」並重新啟用播放按鈕。[停止畫面](../../development/b-server/evidence/natural-language/real-generation-stopped.png) 同時顯示解讀來源及音訊控制。
+IAB（本機 5181，後端 8011）可觀察文字理解、確認與真實譜面。正常案例已操作音訊啟用、播放、從頭重播、停止；播放中顯示「正在播放四小節練習」，停止後顯示「聲音已啟用」並重新啟用播放按鈕。[停止畫面](../../evidence/runtime/natural-language/real-generation-stopped.png) 同時顯示解讀來源及音訊控制。
 
 未取得揚聲器錄音／聽感量測，不把瀏覽器狀態當成可聽品質證明。取消／晚到／改字／切頁／失焦與舊流程另外由自動測試覆蓋，不把它們冒稱每一項都已做真實模型瀏覽器操作。
 
@@ -37,7 +37,7 @@ English: We separate intent extraction from music generation. Users review expli
 
 ## 2026-11-01 多輪上下文補驗
 
-供應商／模型為 openrouter / google/gemini-2.5-flash-lite，Prompt chat-practice-v1.1。此處驗的是新版對話記憶，前面的理解確認流程保留作歷史。[機讀索引](../../development/b-server/evidence/conversation-acceptance.json)，原件保留本機 evaluation/records/<requestId>。
+供應商／模型為 openrouter / google/gemini-2.5-flash-lite，Prompt chat-practice-v1.1。此處驗的是新版對話記憶，前面的理解確認流程保留作歷史。[機讀索引](../../evidence/runtime/conversation-acceptance.json)，原件保留本機 evaluation/records/<requestId>。
 
 | 原文與關聯 | 預期／實際 | 判定 |
 |---|---|---|

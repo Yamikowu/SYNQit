@@ -63,3 +63,10 @@ style 固定 rock/funk/hiphop，C 在 Prompt 提供風格方向並遵守難度/f
 expectedCount=pattern.events.length，performedCount=performance.length；hitCount=matches.length，missCount=expectedCount-hitCount，extraCount=performedCount-hitCount。accuracy=hitCount/expectedCount（0–1，不乘 100），meanAbsoluteOffsetMs 為命中配對絕對偏差平均，沒有命中時為 null。額外敲擊獨立顯示，不暗中扣 accuracy；v1 不評力度或計算綜合分數。索引唯一、未越界，matches/missed 與 matches/extra 各自完整覆蓋原事件。
 
 ScoreRequest 同時是 POST /api/score 的請求格式；路由尚未實作。Schema 驗證形狀；跨欄位計數與上述配對必須由實作另外驗證。
+
+## 期末 MIDI 簡化與跟打時間
+
+- 匯入選段以 4/4 計算。選第 `n` 小節後，擷取來源 beat 落在 `[4 × (n - 1), 4 × (n - 1) + 16)` 的打擊並轉成相對 beat。使用者確認 40–200 的整數 BPM 及各來源音符的鼓件映射。
+- 略過的來源音符不進入量化。其餘取最近的 0.25 拍，等距往較晚格，結果最多為 15.75。保留力度。同一量化 beat 與鼓件保留力度最大者，力度相同保留來源順序較早者。輸出依基本譜規則排序。移動數計算去重前 beat 改變的事件，合併數計算去重移除的事件，略過數計算映射為略過的事件。
+- 匯入譜和跟打評分共用 `PracticePattern` 的基本譜規則。生成專用的 style、difficulty、focus 限制仍由各生成路徑查證。
+- 跟打第一拍為 `0 ms`，`durationMs = bars × timeSignature[0] × 60000 / bpm`。前端只捕捉半開區間 `[0, durationMs)` 內的已綁定 Note On，保留原順序。這是跟打介面的收集區間。評分 API 沿用 `PerformanceEvent.timeMs` 的非負有限數值與既有配對規則。

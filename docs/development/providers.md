@@ -1,6 +1,6 @@
 # OpenRouter 設定與實測
 
-2026-11-01。[目前狀態](../STATUS.md) · [B啟動](HANDOFF.md) · [歷史免費選型／缺憑證紀錄](../../archive/integration/README.md)
+2026-11-01。[目前狀態](STATUS.md) · [B啟動](../../README.md) · [歷史免費選型／缺憑證紀錄](../evidence/README.md)
 
 ## 目前使用方式
 
@@ -30,9 +30,9 @@ SYNQIT_GENERATION_TIMEOUT=130
 
 每次以requestId保存provider/model/promptVersion、原文、候選、usage與結果，已知key去敏，原件分享前仍須審查。D不證明語意理解全對。操作證據、測試數字與未驗項目見STATUS，不能把模擬當真實模型結果。
 
-- [付費初次驗收](evidence/openrouter-paid-acceptance.json)
-- [直接對話驗收](evidence/chat-acceptance.json)
-- [多輪／本機恢復](evidence/conversation-acceptance.json)：含真實失敗及小鼓8→0幅度待確認。
-- [免費重測摘要](evidence/openrouter-model-recheck.json)：歷史失敗，不是目前仍缺key。
+- [付費初次驗收](../evidence/runtime/openrouter-paid-acceptance.json)
+- [直接對話驗收](../evidence/runtime/chat-acceptance.json)
+- [多輪／本機恢復](../evidence/runtime/conversation-acceptance.json)：含真實失敗及小鼓8→0幅度待確認。
+- [免費重測摘要](../evidence/runtime/openrouter-model-recheck.json)：歷史失敗，不是目前仍缺key。
 
 上述授權驗收總供應商回報US$0.00499656（含多輪），不代表帳號目前餘額或之後操作都免費。沒有於本次文件同步再次呼叫模型。

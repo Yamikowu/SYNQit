@@ -1,6 +1,6 @@
 # A 工作區：Practice UI 與播放
 
-[目前實作／驗收](../../docs/development/STATUS.md) · [多輪對話](../../docs/development/b-server/CONVERSATION.md) · [A任務書](../../docs/development/a-ui/README.md) · [原A交接](../../docs/development/a-ui/HANDOFF.md) · [Contract](../../contracts/README.md)
+[目前實作／驗收](../../docs/development/STATUS.md) · [多輪對話](../../docs/development/conversation.md) · [本次分工](../../docs/team/README.md) · [歷史 UI 驗收](../../docs/evidence/README.md#practice-ui) · [Contract](../../contracts/README.md)
 
 ## 現況
 
@@ -28,7 +28,7 @@ Windows PowerShell 可先設定 `$env:VITE_PRACTICE_MODE="fixture"`，再執行 
 | --- | --- |
 | `VITE_PRACTICE_MODE=http` | 使用真實選項／生成 API；未知模式會顯示設定錯誤。 |
 | `VITE_API_BASE_URL` | 可留空走同源；也可指定後端 origin 或前綴路徑，末尾不要加 `/api`。 |
-| `PRACTICE_API_PROXY_TARGET` | 本機 Vite 的 `/api` proxy 目標，由 B 提供實際服務位址。使用 proxy 時將 API base 留空。 |
+| `PRACTICE_API_PROXY_TARGET` | 本機 Vite 的 `/api` proxy 目標，依後端實際服務位址設定。使用 proxy 時將 API base 留空。 |
 
 選項：`GET /api/practice-options`。生成：`POST /api/generate-practice`。路徑、回應與錯誤依 [API](../../contracts/API.md)；更改環境變數後重啟 Vite，正式 build 的 VITE_ 設定在建置時決定。上述前端變數只放公開設定，模型金鑰不得放入。
 
@@ -60,4 +60,4 @@ npm test
 npm run build
 ```
 
-測試區分純函式／HTTP 替身、jsdom 元件流程與 Web Audio 替身。實跑結果與瀏覽器操作範圍見 HANDOFF，不能拿替身當真實 API 或實體出聲證據。跟練、倒數、播放線與評分為加分，本次未新增；完整 Agent／MCP 為後續。
+測試區分純函式／HTTP 替身、jsdom 元件流程與 Web Audio 替身。實跑結果與瀏覽器操作範圍見 [歷史驗收](../../docs/evidence/README.md#practice-ui)，不能拿替身當真實 API 或實體出聲證據。跟練、倒數、播放線、評分與 Agent／MCP 為本次待開發功能，優先序見團隊文件。

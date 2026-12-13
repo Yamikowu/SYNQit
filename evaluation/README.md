@@ -1,6 +1,6 @@
 # D 工作區：測試與真實失敗證據
 
-[目前實作／驗收](../docs/development/STATUS.md) · [D任務書](../docs/development/d-verifier/README.md) · [證據規則](../docs/team/SCOPE.md) · [紀錄保存政策](records/README.md)
+[目前實作／驗收](../docs/development/STATUS.md) · [本次分工](../docs/team/README.md) · [證據規則](../docs/team/README.md) · [紀錄保存政策](records/README.md)
 
 已具備C真實原件、D正式工具與CLI重驗、至少兩個歷史失敗Log，以及新版對話／多輪驗收摘要。舊樣本與現行OpenRouter分開統計。
 

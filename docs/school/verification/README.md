@@ -1,21 +1,28 @@
-# D：Verification Log 與失敗診斷報告
+# 驗證紀錄與案例指南
 
-[共同分級/證據規則](../../team/SCOPE.md) · [D 任務書](../../development/d-verifier/README.md) · [原始紀錄](../../../evaluation/records/README.md) · [改造藍圖](../mcp/README.md)
+[期末交付要求](../../team/README.md) · [原始紀錄政策](../../../evaluation/records/README.md) · [MCP 設計](../mcp/BLUEPRINT.md)
 
-## 期中必做
+## 本次要交什麼
 
-從真實模型執行中完成至少兩個具體失敗分析，引用原始紀錄而非人工候選；必要欄位與判定標準只在 SCOPE 維護。解釋簡單 LLM 為何不足、已有基本工具能否檢出、未來哪個 MCP 工具/代理可改善，以及尚未驗證的限制。
+至少三個具體 System 1 問題，每個案例都要有 System 2 工具／代理護欄的處理方式，以及可重現的前後對照。真實模型輸出與人工測試資料明確區分；沒有測得的改善標待驗。
 
-保留 System 1 原始失敗，即使 Prompt 後來改善仍可追溯。沒有失敗就記實際通過與缺口、繼續測，不預填虛構 Log。曲風適切性若由人工判斷，要寫評估人與理由，不以格式通過證明。
+每個案例記錄：
 
-## 期中加分
+- caseId／requestId、日期、程式版本、模型／Prompt 版本及契約版本。
+- 使用者輸入、上下文、預期結果、System 1 原始輸出與實際影響。
+- 重現步驟、原件／截圖位置及已分享原件的範圍。
+- 工具輸入／輸出、診斷 code／path、Verifier 決定與修正歷程。
+- System 2 最後接受或拒絕的結果，及前後差異。
+- 未解決問題、人工判斷理由與限制。統計說明分母，供應商故障另列。
 
-更多案例、前後版本比較、統計與圖表，資料/分母如實。
+候選修正前先保存，每輪另存。Schema 通過、音樂規則通過、意圖理解、曲風與教學效果分開評估。只有保存的原件能支持該次執行結果。
 
-## 未來／期末
+## 現有證據
 
-自動稽核 Log、Verifier Agent 證據鏈、Planner 自動修正成效比較。期中提出設計並保留現有能力，不要求完成實作。
+- [Verification Log v1.0](VERIFICATION_LOG.md)：歷史兩個模型失敗案例及 prompt 批次比較，尚非期末三個 System 2 改善案例。
+- [逐筆重驗結果](record-review.json)：原歷史候選的正式規則檢查。
+- [自然語言與多輪紀錄](NATURAL_LANGUAGE_LOG.md)：解讀／生成與修改幅度的觀察。
+- [實作與驗收狀態](../../development/STATUS.md)：真實驗收及目前待確認項目。
+- [歷史驗收與 runtime 摘要](../../evidence/README.md)：原始截圖與 JSON 摘要。
 
-2026-10-31 已完成 [Verification Log v1.0](VERIFICATION_LOG.md) 與 [逐筆正式重驗](record-review.json)，原始失敗未覆蓋；後續真實對話／D／UI及多輪驗收已完成有限樣本，見 [目前狀態與證據](../../development/STATUS.md)；聽感、乾淨環境重現及模型理解品質仍須分開確認。
-
-自然語言擴充的真實樣本、理解／生成分階段判定與限制見 [新增 Log](NATURAL_LANGUAGE_LOG.md)，既有兩失敗原件不變。
+新增案例可在本目錄建立個別文件，從此入口連入；保留原有案例的時間與結果。

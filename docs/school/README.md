@@ -1,10 +1,11 @@
-# 學校期中要求與報告入口
+# 學校交付
 
-[文件總覽](../README.md) · [要求對照與共同分級](../team/SCOPE.md) · [團隊分工](../team/README.md)
+[期末要求與分工](../team/README.md) · [MCP 架構設計](mcp/BLUEPRINT.md) · [Verification Log](verification/README.md)
 
-- [老師原始簡報](<Midterm Report Guideline_20261016.pdf>) 是來源；頁碼對照、報告/KPI 與 Python UI 差異統一維護在 SCOPE，不在多份 README 重寫。
-- [期中講稿／Demo 腳本／證據索引](midterm/README.md)：整理後的報告交付文件。
-- [Verification Log / 失敗分析](verification/README.md)：D 主責真實測試證據與報告。
-- [MCP / 多代理藍圖](mcp/README.md)：B/C/D 的期中設計交付，完整實作屬後續。
+期末 GitHub 需公開並提供可執行的 MCP／多代理系統、UI、架構圖、英文或雙語 README，以及至少三個 System 1 → System 2 失敗／改善案例。README 補齊組員姓名、學號與責任，並提供可重現安裝與啟動方式。
 
-本輪保持既有程式/Contract/歷史資料，只整理必做、加分與未來，不能把格式檢查當 Agent、把人工 fixture 當模型失敗或把藍圖當已實作。
+海報以問題、目標使用者、MCP 架構、介面和成果為主。GitHub QR 需能由外部評審開啟。版型、檔名與 2026-12-13 23:59 截止時間見團隊文件。
+
+[老師期中原始簡報](<Midterm Report Guideline_20261016.pdf>) 保留作來源。原期中任務書、開發 brief 與講稿已移除；必要的驗收結果見 [歷史證據](../evidence/README.md)。
+
+原期中簡報建議使用 Python UI（Gradio／Streamlit）；本專案沿用 React／TypeScript 前端與 Python 後端。這項差異尚無已獲核准的紀錄，對外說明時需如實呈現。

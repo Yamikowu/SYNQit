@@ -399,7 +399,7 @@ LLM 的輸出不固定，可能「說」自己符合規則但實際沒有。確�
 - [ ] 步驟 6–7：跑真實模型，存 `evaluation/records/`，**找出至少 2 個真實失敗**
 - [ ] 步驟 8：Verification Log＋失敗分析＋英文段落（`docs/school/verification/`）
 - [ ] 步驟 9：和 B 寫 MCP 藍圖（`docs/school/mcp/`）
-- [ ] 步驟 10：`docs/development/d-verifier/HANDOFF.md`、PR
+- [ ] 步驟 10：`docs/team/README.md`、PR
 
 **容易逼出 AI 失敗的測試條件**（第二階段用）：
 - 只允許 snare → AI 習慣性加 kick、hihat

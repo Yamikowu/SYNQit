@@ -1,38 +1,93 @@
 # SYNQit
 
-自然語言對話式四小節鼓譜練習：可接續修改、回看每段律動、本機保存與重整恢復。一次模型呼叫回覆與生成，D開啟且檢查通過才可播放；D關閉只預覽。固定條件入口與既有MIDI／Sample功能保留。
+SYNQit is a finger-drumming practice prototype with conversational exercise generation, rule validation, and browser playback. The final-project direction adds guided practice, performance feedback, and MCP-based Tutor / Verifier coordination.
 
-[目前實作與驗收狀態](docs/development/STATUS.md) · [啟動與操作](docs/development/usage.md) · [團隊分工](docs/team/README.md)
+現有程式支援對話生成四小節節奏、修改、規則檢查與播放。跟打評分、MIDI 檔案匯入、MCP 與多代理仍待實作。既有 Play 可接收 MIDI／鍵盤演奏，與 Practice 的跟練評分是不同功能。
 
-A使用React／TypeScript，B／C／D使用Python 3.12。本機範例選OpenRouter的低價付費Gemini 2.5 Flash Lite，需自備後端金鑰；不保證免費端點可用。自然語言與多輪對話為本組產品選擇，完整Agent／MCP、跟練／評分未新增。介面與專案名稱統一為SYNQit。
+## Start here / 開發入口
 
-截至2026-11-01，整合成果已在main，原三個PR已Merged；後續修改應另開分支經PR。[最新證據與待驗項目](docs/development/STATUS.md)區分真實模型、測試替身與歷史結果；聽感與學習成效不能由D通過推定。
+1. 依下方設定，用人工範例確認自己的電腦能啟動。
+2. 閱讀 [本次分工與交付方式](docs/team/README.md)，確認角色與第一輪任務。
+3. 修改程式前閱讀 [技術規則](docs/team/TECH_RULES.md) 與 [共用資料契約](contracts/README.md)。
 
-## 新組員從這裡開始
+## Repository map / 目錄用途
 
-1. 先讀 [期中必做／加分／未來的唯一範圍規則](docs/team/SCOPE.md)，再讀 [團隊分工與模組交付](docs/team/README.md)。
-2. 再讀 [Contract v2](contracts/README.md)，確認 API、資料格式與範例。
-3. 打開自己工作區的 README，依責任與驗收標準開發。
+| 位置 | 用途 |
+| --- | --- |
+| `src/` | React / TypeScript 前端；`practice/` 為練習頁，`layout/`、`phase2/` 為既有編輯與演奏功能 |
+| `server/` | Python 後端；`api/` 為 HTTP 入口，`planner/` 為 LLM 生成，`verifier/` 為規則檢查，`scoring/` 為評分骨架 |
+| `contracts/` | 共用 Schema、型別、API 規格與範例 |
+| `evaluation/` | 驗證腳本、測試資料與歷史執行證據 |
+| `docs/` | 開發、團隊、學校交付與歷史文件 |
+| `postman/` | 既有外部服務模擬資料 |
+| `tmp/`、`output/` | 本機暫存與匯出，不預設提交 Git |
 
-| 角色 | 工作入口 | 主要修改位置 |
-| --- | --- | --- |
-| A：UI／Practice | [工作說明](src/practice/README.md) | src/practice/、前端入口 |
-| B：Server／API／設定與工具 | [工作說明](server/README.md) | server/api/、data/、scoring/ |
-| C：LLM 生成（未來 Planner Agent） | [工作說明](server/planner/README.md) | server/planner/ |
-| D：測試／診斷／Log（未來 Verifier Agent） | [工作說明](server/verifier/README.md)、[評估紀錄](evaluation/README.md) | server/verifier/、evaluation/ |
+## Setup & execution / 環境與啟動
 
-## 啟動與檢查
+命令均從專案根目錄執行。使用 Node.js 24.22.1（`.nvmrc`）與 Python 3.12（`.python-version`）。
 
-使用 Node.js 24.22.1（見 .nvmrc）；在專案根目錄執行：
+### Frontend dependencies
 
 ```sh
 nvm install
 nvm use
 npm ci
+```
+
+### First run without an API key
+
+macOS / Linux：
+
+```sh
+VITE_PRACTICE_MODE=fixture npm run dev
+```
+
+Windows PowerShell：
+
+```powershell
+$env:VITE_PRACTICE_MODE = "fixture"
 npm run dev
 ```
 
-上述命令啟動前端；Python 後端在另一終端執行 `python -m server`。先依 [B 整合交接](docs/development/b-server/HANDOFF.md) 安裝 Python 依賴、建立本機 `.env` 與填後端金鑰。
+開啟終端顯示的網址，進入 Practice，載入人工範例、啟用聲音並播放。此模式不需後端或金鑰，畫面明示為人工範例。停止服務後再切換模式；PowerShell 使用真實 API 前執行 `Remove-Item Env:VITE_PRACTICE_MODE`。
+
+### Python dependencies
+
+macOS / Linux：
+
+```sh
+python3.12 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r server/requirements-dev.txt
+```
+
+Windows PowerShell：
+
+```powershell
+py -3.12 -m venv .venv
+.venv\Scripts\Activate.ps1
+python -m pip install -r server/requirements-dev.txt
+```
+
+### Run with the real model
+
+首次使用時複製 `.env.example` 為 `.env`；已有設定時保留原檔。在本機填入後端金鑰。範例供應商為 OpenRouter，模型為 `google/gemini-2.5-flash-lite`，真實呼叫會使用帳號額度。
+
+終端一，啟用 `.venv` 後：
+
+```sh
+python -m server
+```
+
+終端二：
+
+```sh
+npm run dev
+```
+
+後端使用 `http://127.0.0.1:8000`，前端以 Vite 顯示的網址為準。`.env.example` 的開發 proxy 將 `/api` 導向後端。修改設定後重啟對應服務。[詳細操作](docs/development/usage.md)。
+
+## Development checks / 開發檢查
 
 ```sh
 npm run contracts:check
@@ -40,12 +95,39 @@ npm test
 npm run build
 ```
 
-## 其他文件
+啟用 `.venv` 後：
 
-- [完整文件導覽](docs/README.md)：依角色、現況、規劃與報告找資料。
-- [現有功能操作](docs/development/usage.md)：啟動細節、Layout／綁定／Sample／MIDI Out。
-- [現有程式架構](docs/development/architecture.md)：修改既有模組前閱讀。
-- [產品長期規劃](docs/product/README.md)：背景參考，不是本週工作清單。
-- [學校報告入口](docs/school/README.md)：原始需求與 MCP 改造藍圖。
+```sh
+python scripts/generate-contract-types.py --check
+python -m unittest discover -s server -t .
+python -m mypy
+```
 
-Python 環境與後端檢查方式見 [Server README](server/README.md)。前端 Node/npm 與後端 Python 各自管理依賴，透過 HTTP/JSON 串接。
+自動測試、真實模型、實體 Pad、聲音延遲的驗收分別記錄。
+
+## Architecture & final delivery / 架構與期末交付
+
+現行流程為 UI → Python API → LLM 生成 → 確定性規則檢查 → 可播放的節奏。`server/verifier/` 目前是規則工具；MCP Client / Servers 與 Tutor / Verifier Agents 為後續實作。
+
+期末需交付可執行程式、與海報一致的高解析架構圖、英文或雙語 README、至少三個 System 1 → System 2 驗證案例，以及可公開存取的 GitHub。要求與功能順序見 [團隊文件](docs/team/README.md)。
+
+- [現有程式架構](docs/development/architecture.md)
+- [MCP 設計背景](docs/school/mcp/BLUEPRINT.md)
+- [歷史驗證紀錄](docs/school/verification/VERIFICATION_LOG.md)
+- [2026-11-01 驗收快照](docs/development/STATUS.md)
+- [文件總覽](docs/README.md)
+
+## Team contributions / 組員貢獻
+
+姓名與學號待團隊補齊。
+
+| 姓名 / Name | 學號 / Student ID | 責任 / Responsibilities |
+| --- | --- | --- |
+| 待填 | 待填 | 規劃：需求、共用介面、驗收標準與文件 |
+| 待填 | 待填 | 實作一：介面、演奏與前後端對接 |
+| 待填 | 待填 | 實作二：後端、AI / MCP 與前後端對接 |
+| 待填 | 待填 | 驗證：案例、完整流程測試與證據 |
+
+## Local files & credentials / 本機檔案與金鑰
+
+設定範本為 `.env.example`。實際 `.env`、金鑰、`.venv/` 與 `node_modules/` 留本機。模型金鑰放後端；`VITE_` 變數會進入前端，僅放公開設定。執行證據分享前依 [紀錄政策](evaluation/records/README.md) 審查。

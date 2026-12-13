@@ -29,7 +29,7 @@ flowchart LR
 
 ## 角色與錯誤回饋
 
-Planner Agent 未來自行選取選項／限制工具後生成候選；由 B 保存未修正輸出及版本，再交 Verifier Agent。Verifier Agent 先選 Schema／確定性工具取得可追溯結果，引用 caseId、code、path，另區分人工曲風評估；不可憑模型自評放行。
+Planner Agent 未來自行選取選項／限制工具後生成候選；由 Host 保存未修正輸出及版本，再交 Verifier Agent。Verifier Agent 先選 Schema／確定性工具取得可追溯結果，引用 caseId、code、path，另區分人工曲風評估；不可憑模型自評放行。
 
 V1-01 對應 Schema 工具抓力度與 beat 範圍；V1-02 在形狀修正後，才由確定性工具抓 focus／排序。不以 MCP transport 本身宣稱消除幻覺。每輪保留原件、新候選與診斷，不覆寫失敗證據。
 

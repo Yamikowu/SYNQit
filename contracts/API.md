@@ -15,7 +15,7 @@
 | POST /api/interpret-practice | InterpretationRequest | 200 InterpretationSuccess（舊流程相容） | ApiFailure |
 | GET /api/practice-responses/{requestId} | 路徑ID | 200 ResponseInspectionSuccess | 400/500 ApiFailure |
 
-/api/score僅有ScoreRequest／ScoreSuccess契約草案，沒有可用HTTP路由，不能按既有服務呼叫。下文固定條件request／envelope說明針對generate-practice；chat-practice的模型條件與D拒絕語意另見對應節。
+評分、建議與歷程的期末介面見 [待實作規格](#期末跟打與建議-api待實作)。下文固定條件request／envelope說明針對generate-practice；chat-practice的模型條件與D拒絕語意另見對應節。
 
 GET 選項包含三種 style、兩種 difficulty、三種 focus（含 requiredInstrument）、可用鼓聲、BPM 範圍與固定拍號/小節數。選項 ID 不重複且須完整涵蓋 Schema enums。中文 label/description 供 UI 顯示；Planner/Verifier 使用固定英文 ID。
 
@@ -64,7 +64,7 @@ score 端點先驗 ScoreRequest 形狀與獨立的排序/重複/有限時間等�
 
 ## 開發邊界
 
-route 測試可明確注入 Planner/Verifier 替身，正式路由不得偷偷回人工成功。固定曲風選項不需要歌曲資料庫、MIDI parser、網路搜尋或 MCP transport。選項／生成主線已實作，score 仍是加分骨架；實測狀態見 B 交接。
+route 測試可明確注入 Planner/Verifier 替身，正式路由不得偷偷回人工成功。固定曲風選項不需要歌曲資料庫、MIDI parser、網路搜尋或 MCP transport。選項／生成主線已實作。評分仍是骨架，列為期末交付。實測見 [實作與驗收狀態](../docs/development/STATUS.md)。
 
 ## 自然語言解讀擴充（v2，2026-10-31）
 
@@ -104,16 +104,58 @@ B 的 request 紀錄標 verificationMode=enforced/skipped，實驗 outcome 記 s
 
 ## 保存回應查閱（新增能力）
 
-GET `/api/practice-responses/{requestId}` 使用 32 位小寫十六進位 ID，回傳 ResponseInspectionSuccess 或既有 ApiFailure。此端點只讀保存資料，不觸發生成、驗證或播放；不存在／無效 ID 回 400，內部讀取錯誤回安全的 500。原始模型文字與候選為選填；供應商錯誤原文不提供。providerErrorCode 僅表示供應商回應中的錯誤碼。保存投影不是當時完整 HTTP 回應，既有 v2 生成 API 不變。詳見 B 的 MODEL_RESPONSES.md。
+GET `/api/practice-responses/{requestId}` 使用 32 位小寫十六進位 ID，回傳 ResponseInspectionSuccess 或既有 ApiFailure。此端點只讀保存資料，不觸發生成、驗證或播放；不存在／無效 ID 回 400，內部讀取錯誤回安全的 500。原始模型文字與候選為選填；供應商錯誤原文不提供。providerErrorCode 僅表示供應商回應中的錯誤碼。保存投影不是當時完整 HTTP 回應，既有 v2 生成 API 不變。詳見 [對話與上下文](../docs/development/conversation.md)。
 
 
 ## 直接對話生成（新增）
 
 POST `/api/chat-practice` 接受 ChatPracticeRequest（version:2、clientRequestId、inputText、defaults、verify）；一次模型呼叫回 ChatPracticeSuccess 或既有 ApiFailure。defaults.clientRequestId 必須與外層相同。文字明確要求優先，缺項參考 defaults。成功 reply 是模型對話文字；request 與 candidateJson 必須成對出現。沒有候選時 verification=none，不呼叫 D；有候選且 verify=false 時 skipped，不含 validation；verify=true 時 passed/rejected 並附 ValidationResult。D 拒絕仍以 200 保留對話與候選，絕不當作 GenerationSuccess 或啟用播放。這個新增端點的 rejected 語意不影響舊生成端點的 422 VALIDATION_FAILED。
 
-模型格式錯誤仍為 422 LLM_OUTPUT_INVALID，供應商／逾時／內部錯誤沿用 503／504／500。不經理解確認關卡，不使用 interpretation provenance header。舊端點、型別與協定不變。新增型別由 Schema 生成；chat-* 範例為人工契約測試。原文、預設、模型條件、回覆、候選與 D 結果分開保存；D 不驗證自然語言理解。見 B 的 CHAT_ENTRY.md。
+模型格式錯誤仍為 422 LLM_OUTPUT_INVALID，供應商／逾時／內部錯誤沿用 503／504／500。不經理解確認關卡，不使用 interpretation provenance header。舊端點、型別與協定不變。新增型別由 Schema 生成；chat-* 範例為人工契約測試。原文、預設、模型條件、回覆、候選與 D 結果分開保存；D 不驗證自然語言理解。見 [對話與上下文](../docs/development/conversation.md)。
 
 
 ### 對話上下文（2026-11-01，向後相容）
 
-ChatPracticeRequest 可加 history（0–6組ChatContextTurn）和currentPractice（ChatCurrentPractice）。前者保留先前使用者／模型文字及來源requestId；後者指目前要修改的譜面／條件及其歷史verification標記。這些欄位是模型參考，不是認證或新候選已通過D的證明；每次仍依verify執行。未提供欄位的舊呼叫保留單次行為。後端保存實際上下文，若system＋user prompt超過20000 UTF-8 bytes則400且不呼叫模型。回應格式不變。保存／裁切策略與原文責任見B的CONVERSATION.md。
+ChatPracticeRequest 可加 history（0–6組ChatContextTurn）和currentPractice（ChatCurrentPractice）。前者保留先前使用者／模型文字及來源requestId；後者指目前要修改的譜面／條件及其歷史verification標記。這些欄位是模型參考，不是認證或新候選已通過D的證明；每次仍依verify執行。未提供欄位的舊呼叫保留單次行為。後端保存實際上下文，若system＋user prompt超過20000 UTF-8 bytes則400且不呼叫模型。回應格式不變。保存／裁切策略與原文責任見 [對話與上下文](../docs/development/conversation.md)。
+
+## 期末跟打與建議 API（待實作）
+
+此節供本輪前後端對接。現有 Schema 已定義評分資料，建議及歷程型別由本輪實作者依下列格式加入。瀏覽器在本機解析 MIDI，使用者確認後以 `PracticePattern` 接入相同跟打流程。[MIDI 簡化與計時規則](RULES.md#期末-midi-簡化與跟打時間)
+
+| 方法與路徑 | 輸入 | 成功 |
+| --- | --- | --- |
+| `POST /api/score` | 既有 `ScoreRequest`，選填 `X-SYNQit-Attempt-Id` | `200 ScoreSuccess` |
+| `POST /api/practice-advice` | `{version: 2, attemptId: string}` | `200 PracticeAdviceSuccess` |
+| `GET /api/practice-attempts` | 無 body 或查詢參數 | `200 PracticeAttemptsSuccess` |
+
+### 評分與重送
+
+`ScoreRequest` 為 `{version: 2, pattern, performance, options}`。`performance` 每筆為 `{instrumentId, timeMs}`，允許空陣列及未排序的打擊。前端送 `options: {hitWindowMs: 100}`。後端先檢查 Schema、有限數值、譜面順序及唯一性，再執行確定性配對並保存結果。空打擊保留全漏打結果。成功沿用 `{version: 2, ok: true, requestId, result}`，其中 `result.version = 1`。[評分請求](examples/score-request.json) · [成功回應](examples/score-success.json) · [配對規則](RULES.md#評分-v1)
+
+前端每次新跟打產生小寫 32 位 hex UUID，放入 `X-SYNQit-Attempt-Id`。重送沿用該 header 和請求。後端以 header 為唯一鍵，按解析後 JSON 值比較內容，物件鍵順序無關，陣列順序保留。相同內容回同一筆保存的 `ScoreSuccess`，不同內容或 header 格式錯誤回 400。未帶 header 的有效請求各自建立新紀錄。後端生成的 `requestId` 同樣採 32 位小寫 hex UUID，為其餘端點使用的 `attemptId`。
+
+### 下一步建議與歷程欄位
+
+| 型別 | JSON 欄位 |
+| --- | --- |
+| `Advice` | `{action, targetBpm, evidence, message, nextPattern}` |
+| `PracticeAdviceSuccess` | `{version: 2, ok: true, requestId, attemptId, advice: Advice}` |
+| `PracticeAttempt` | `{attemptId, createdAt, bpm, durationMs, result: ScoreResult, advice: Advice \| null}` |
+| `PracticeAttemptsSuccess` | `{version: 2, ok: true, requestId, attempts: PracticeAttempt[]}` |
+
+所有列出的欄位為必填。ID 為 32 位小寫 hex。建議及歷程回應的 `requestId` 用於追查該次 HTTP 請求，`attemptId` 指原評分紀錄。`createdAt` 為 UTC ISO 8601 字串，`durationMs` 為原譜 16 拍的毫秒數。`attempts` 最多 20 筆，依建立時間降冪，同時間以 `attemptId` 降冪，沒有資料時回空陣列。
+
+`action` 為 `repeat` 或 `slow_down`。`repeat` 使用原 BPM。`slow_down` 使用 `max(40, 原 BPM - 10)`，且原 BPM 必須大於 40。降速需至少引用一項正值的 `lateCount` 或 `missCount`。`evidence` 是非空 `{metric, value}` 陣列，同一 metric 只出現一次。metric 可取 `hitCount`、`missCount`、`extraCount`、`lateCount`、`earlyCount`、`meanAbsoluteOffsetMs`。value 為有限數值，且等於同一次嘗試的工具回應。沒有命中時，略去值為 `null` 的平均偏差。早／晚各按負／正偏差的命中數計算。
+
+Host 在 Verifier 與工具判定均通過後，依 `action`、`targetBpm` 和引用值產生非空 `message`。由原譜拷貝 `nextPattern`，只更新 BPM。查到已成功的建議時回保存的 `Advice`。建議失敗仍保留可查詢的評分。
+
+### 新端點錯誤
+
+| HTTP 與代碼 | 情況 |
+| --- | --- |
+| `400 INVALID_REQUEST` | 評分或建議輸入錯誤、重送 ID 與內容衝突、建議的嘗試不存在 |
+| `422 VALIDATION_FAILED` | 建議修正後仍未通過查證，或模型提案無法解析成契約 |
+| `503 LLM_UNAVAILABLE`／`504 LLM_TIMEOUT` | 建議所需的模型服務不可用或逾時 |
+| `500 INTERNAL_ERROR` | 評分、儲存或 MCP 工具處理失敗 |
+
+失敗沿用 `ApiFailure`。建議的 422 依既有 envelope 帶 `error.validation`，以 `SCHEMA_INVALID` 和對應 JSON Pointer 記錄格式、引用證據或行動條件錯誤。Verifier 的其他診斷保存在驗證紀錄，客戶端使用安全的 `error.message`。前端檢查 HTTP 狀態、應答型別及當前嘗試，畫面能保留已取得的評分。

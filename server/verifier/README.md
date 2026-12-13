@@ -1,6 +1,6 @@
 # D 工作區：測試用確定性工具（未來 Verifier Agent）
 
-[完整 D 任務書與 AI 指令](../../docs/development/d-verifier/README.md) · [共同分級](../../docs/team/SCOPE.md) · [規則](../../contracts/RULES.md) · [評估](../../evaluation/README.md)
+[分工與期末交付](../../docs/team/README.md) · [規則](../../contracts/RULES.md) · [評估](../../evaluation/README.md)
 
 ## 目前狀態
 
@@ -8,7 +8,7 @@
 
 ## 期中必做
 
-以既有契約為基線的確定性檢查/必要測試，支援真實主線；D 主責測試、失敗診斷與 Verification Log。不能縮減既定 passed 語意或自動補候選掩蓋錯誤。真實案例與紀錄規則只在 SCOPE 維護。
+以既有契約為基線的確定性檢查/必要測試，支援真實主線；D 主責測試、失敗診斷與 Verification Log。不能縮減既定 passed 語意或自動補候選掩蓋錯誤。真實案例與紀錄欄位依 [驗證指南](../../docs/school/verification/README.md)。
 
 ## 期中加分
 
@@ -20,4 +20,4 @@ Verifier Agent 的自主工具稽核/診斷、Planner 回饋、MCP 協作與自�
 
 ## 交付
 
-交付基礎工具/測試、評估清單與真實失敗/分析給 B；B 驗端到端，D 修自己的工具問題並補必要證據。原始紀錄到 evaluation，報告到 docs/school/verification，詳見 D 任務書。完成實作才更新可執行命令與完成狀態。
+兩位實作者負責工具與呼叫端接線，驗證者測完整流程並保存失敗／改善證據。原件到 evaluation，報告到 docs/school/verification；責任依團隊文件。

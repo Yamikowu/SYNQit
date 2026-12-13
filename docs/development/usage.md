@@ -4,32 +4,11 @@
 
 Practice對話已可直接送出、接續修改、回看律動與本機保存；D開啟且通過才可播放，關閉只預覽。既有Layout／Bind／Play／MIDI Out保留，新增跟練／評分未實作。
 
-## 啟動
+## 啟動與 Practice
 
-使用 Node.js **24.22.1 LTS**（包含 [2026-10-21 安全修補](https://nodejs.org/en/blog/release/v24.22.1)）。`.nvmrc` 與 `.node-version` 固定開發版本；`package.json` 的 `engines.node` 允許 24.22.1 以上的 24.x 修補版本。在專案根目錄執行：
+安裝、人工範例與真實模型啟動依 [根目錄 README](../../README.md)。以 Vite 顯示的網址開啟前端，Python API 另開終端執行。正式部署需同時提供 API 與 `/api` 反向代理。
 
-```sh
-nvm install
-nvm use
-npm ci
-npm run dev
-```
-
-開啟終端顯示的 `http://127.0.0.1:5173/`。建議用桌面版 Chrome、localhost 與有線 MIDI Controller；瀏覽器、OS 和設備支援情形需以實測為準。
-
-若未使用 nvm，請透過自己的版本管理工具安裝並選用上述版本。變更 Node.js 後，以 `node --version` 確認實際版本，再執行 `npm ci`、`npm run build` 和 `npm test`。
-
-### Docker、CI 與部署
-
-目前儲存庫沒有 Dockerfile、Compose、CI workflow 或部署平台設定，無法從專案確認外部建置機器的 Node.js 版本。日後設定 Docker、CI 或託管平台的建置環境時，請使用 Node.js 24.22.1，並在升級安全修補時同步更新版本檔。建置流程為 `npm ci` → `npm run build`，既有自動測試為 `npm test`。
-
-前端部署產物為dist，靜態檔案服務本身不需要Node runtime；Practice另外需要Python API與反向代理。npm run preview僅檢查前端建置，不啟動後端。
-
-## Python API 與 Practice
-
-先依 [B啟動](b-server/HANDOFF.md#啟動)建Python環境、首次建立.env、在後端填OPENROUTER_API_KEY，再以另一終端python -m server啟動8000。範例選低價付費Gemini Flash Lite，會按量計費；npm run dev本身不啟後端。正式部署須同時提供Python服務與/api反向代理，僅放dist無法生成。
-
-進Practice輸入需求按「送出」，可接續「降到70 BPM」。回覆留在對話區，譜面在律動區；每段可回看，下一次修改參考所選譜面。新對話清除目前本機上下文並取消在途請求；同瀏覽器／同網址重整可恢復、不自動播放。近期上下文裁切、最多50組與儲存失敗提示見 [對話說明](b-server/CONVERSATION.md)。
+進Practice輸入需求按「送出」，可接續「降到70 BPM」。回覆留在對話區，譜面在律動區；每段可回看，下一次修改參考所選譜面。新對話清除目前本機上下文並取消在途請求；同瀏覽器／同網址重整可恢復、不自動播放。近期上下文裁切、最多50組與儲存失敗提示見 [對話說明](conversation.md)。
 
 D開啟檢查本次候選，通過後啟用聲音即可播放／停止／重播；關閉時只預覽、不播放。D拒絕與理解錯誤不同，不能用D通過保證語意或音樂品質。網路／供應商／格式錯誤可手動重試，沒有人工成功fallback。
 
@@ -39,7 +18,7 @@ D開啟檢查本次候選，通過後啟用聲音即可播放／停止／重播�
 2. 可切換格線顯示、Snap 與格線尺寸。Auto Arrange 排列選取項目；未選取時排列全部，且會避開未選取的 Trigger。放不下時保持原狀並顯示提示。
 3. 按「儲存」會一起儲存 Layout 與 Phase 2 綁定設定。重新整理後自動載入最後一次存檔；「載入」可捨棄未儲存的工作內容並恢復存檔，頁面會先要求確認。僅管理一份本機 Layout。
 
-畫布使用 960 × 600 邏輯座標，視窗縮放不改變存檔數值。Layout 記錄 Trigger 的 ID、標籤、顏色、位置與尺寸；舊存檔沒有顏色時會補上中性灰。綁定與聲音另存於 Controller Profile。測試結果見 [Phase 1 測試紀錄](../archive/phases/phase-1-test-record.md)。
+畫布使用 960 × 600 邏輯座標，視窗縮放不改變存檔數值。Layout 記錄 Trigger 的 ID、標籤、顏色、位置與尺寸；舊存檔沒有顏色時會補上中性灰。綁定與聲音另存於 Controller Profile。測試結果見 [Phase 1 測試紀錄](../evidence/README.md#phase-1)。
 
 ## Phase 2：綁定、Sample 與 Play
 
@@ -49,7 +28,7 @@ D開啟檢查本次候選，通過後啟用聲音即可播放／停止／重播�
 4. 按「儲存工作空間」。Layout／Profile 存於此瀏覽器的 `localStorage`；自訂音檔 Blob 存於 IndexedDB。清除網站資料會刪除這些本機內容。
 5. 切到「Play」，按「啟用聲音」，即可敲已綁定的 Controller／鍵盤，或點按畫面上的 Trigger。聲音由**網頁**的音訊輸出播放；每次重新整理都須重新啟用聲音。鍵盤與畫面點按使用固定力度 100，MIDI 使用設備提供的 Velocity。
 
-同一份 Profile 中，一組 Channel + Note 或一個鍵盤鍵位只會綁定一個 Trigger；衝突時可明確選擇取代。沒有指派 Sample 的 Trigger 只會高亮，不會偷播 Phase 0 音效。自訂 Sample 被任何 Trigger 使用時不能刪除。測試結果與尚待實機驗證的項目見 [Phase 2 測試紀錄](../archive/phases/phase-2-test-record.md)。
+同一份 Profile 中，一組 Channel + Note 或一個鍵盤鍵位只會綁定一個 Trigger；衝突時可明確選擇取代。沒有指派 Sample 的 Trigger 只會高亮，不會偷播 Phase 0 音效。自訂 Sample 被任何 Trigger 使用時不能刪除。測試結果與尚待實機驗證的項目見 [Phase 2 測試紀錄](../evidence/README.md#phase-2)。
 
 「按住播放」適合需要放開即停的 Trigger：MIDI Note Off、鍵盤放開或畫面放開會停止該次播放；音檔若先播完，不會自動循環。既有 Trigger 預設維持單次播放，避免短敲時截斷鼓聲。
 
@@ -60,7 +39,7 @@ D開啟檢查本次候選，通過後啟用聲音即可播放／停止／重播�
 3. 切到 Play，按「啟用 MIDI 路由」。敲已綁定的 Controller／鍵盤，或點按 Trigger；Note On 依各 Trigger 的輸出設定送出，放開時送 Note Off。MIDI Out 不要求先啟用網頁聲音。要停止時按「停止 MIDI 路由」或「停止所有輸出音符」。
 4. 重新整理後，輸出 Channel／Note 與各 Trigger 的開關會恢復；Output 端口與路由啟用狀態不會自動恢復。端口斷線或視窗失焦時路由會停止。若 Note Off 因斷線無法送達，需在 DAW 停止殘留音符，再重新選擇端口並啟用路由。
 
-此階段的網頁功能與尚待 Logic Pro 實機驗證項目見 [Phase 2.5 測試紀錄](../archive/phases/phase-2-5-test-record.md)。
+此階段的網頁功能與尚待 Logic Pro 實機驗證項目見 [Phase 2.5 測試紀錄](../evidence/README.md#phase-2-5)。
 
 ## Phase 0：MIDI 與聲音測試
 
@@ -85,10 +64,18 @@ npm test
 npm run build
 ```
 
-實機測試步驟與結果記在 [Phase 0 測試紀錄](../archive/phases/phase-0-test-record.md)。
+實機測試步驟與結果記在 [Phase 0 測試紀錄](../evidence/README.md#phase-0)。
 
 ## Sample 來源
 
 `public/samples/phase0-kick.wav` 為此專案以 `scripts/generate-sample.py` 原創合成；`phase2-snare.wav` 與 `phase2-hat.wav` 由 `scripts/generate-phase2-samples.py` 原創合成。三個內建音效均採 CC0 釋出，可由對應腳本重建。
 
-OpenRouter 免費模型的後端設定與金鑰缺口見 [專用說明](b-server/OPENROUTER.md)；更換供應商後重啟 Python 服務，前端入口與 D 開關不變。
+供應商與模型設定見 [專用說明](providers.md)；更換供應商後重啟 Python 服務，前端入口與 D 開關不變。
+
+## 同一筆輸出的離線補驗
+
+```sh
+python -m evaluation.verify_record <requestId>
+```
+
+工具讀取已保存的 request 與 candidate，另存 `d-recheck-*.json`；不重新呼叫模型、不覆寫原始 skipped 結果。無候選的供應商／解析失敗不能以此判定。歷史 C raw 批次使用 `python -m evaluation.verify_records`，兩種資料來源分開記錄。

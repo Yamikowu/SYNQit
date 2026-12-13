@@ -1,6 +1,10 @@
-# 目前實作與驗收狀態
+# 實作與驗收狀態
 
-2026-11-01（Asia/Taipei）。本頁是現況入口；技術規則仍以 TECH_RULES、資料格式以 Contract、必做分級以 SCOPE 為準。這次文件同步沒有修改程式／Contract，也沒有新增真實模型呼叫或實機驗收。
+本頁的功能與真實模型證據來自 2026-11-01 原型；本次分工與期末要求見 [團隊文件](../team/README.md)。
+
+## 2026-12-12 軟體檢查
+
+本機既有環境：前端 104 項、Python 113 項測試通過；契約 42 定義／28 範例、型別同步、mypy 36 檔與 production build 通過。本輪整理文件，沒有新增真實模型、實體 MIDI 或乾淨環境安裝驗收。
 
 ## 已實作主線
 
@@ -28,30 +32,13 @@
 
 ## 檢查與證據
 
-2026-11-01於文件分支重新執行，程式基線為main的b030a0b：
-
-| 檢查 | 結果 |
-|---|---|
-| npm test | 104項，15檔 |
-| Python unittest discover | 113項，涵蓋共用／C／D／B |
-| mypy | 36檔通過 |
-| contracts:check | 42定義／28範例及邊界檢查通過 |
-| Python型別產生器 --check | 同步 |
-| npm run build | 通過 |
-
 真實驗收來自先前保存的原件，不與上述測試替身混算：
 
-- [對話生成驗收](b-server/evidence/chat-acceptance.json)：真實生成、D開關、UI譜面，以及啟用聲音／播放／停止／重播的狀態操作。
-- [多輪驗收](b-server/evidence/conversation-acceptance.json)：80→70 BPM保留事件，再減小鼓仍為70；重整恢復三輪、不自動播放，可回看舊譜。小鼓8→0的修改幅度待人工確認，不能宣稱語意全對。
+- [對話生成驗收](../evidence/runtime/chat-acceptance.json)：真實生成、D開關、UI譜面，以及啟用聲音／播放／停止／重播的狀態操作。
+- [多輪驗收](../evidence/runtime/conversation-acceptance.json)：80→70 BPM保留事件，再減小鼓仍為70；重整恢復三輪、不自動播放，可回看舊譜。小鼓8→0的修改幅度待人工確認，不能宣稱語意全對。
 - [歷史失敗Log](../school/verification/VERIFICATION_LOG.md)：C舊Gemini資料baseline6拒絕、strict7通過、另1供應商失敗；不能混稱現行OpenRouter模型成功率。
 - 日常原件留本機且預設忽略，已追蹤歷史原件保留；新摘要不等於原件已隨Git提供，另一人重現前須審查分享範圍，見 [紀錄政策](../../evaluation/records/README.md)。
 
 ## 尚待確認
 
-實際聽感／曲風品質與修改幅度、另一位組員乾淨環境重現、繁中Windows實機、硬體／DAW路由與延遲、完整人工失焦／過期情境、Demo錄影與英文彩排仍須各自提供證據。React與老師純Python UI指引的差異尚未宣稱獲准。MCP／多代理只交設計，沒有自主工具或自動修正迴圈。
-
-## 分支與文件版本
-
-2026-11-01查核：遠端main已包含b030a0b，原PR #1/#2/#3均為Merged，沒有整合PR；當時遠端沒有codex/midterm-integration。本次從該main建立codex/docs-current-status作本機文件整理，沒有追蹤origin/main；使用者後續明確授權這次文件直接同步main，以正常推送進行，不強制改寫歷史。這是狀態快照，後續仍需查GitHub。
-
-新工作從最新main開分支並明確推到同名遠端，見 [Git規則](../team/README.md)。早期缺憑證、單次／兩階段流程及測試數字只適用當時版本，見 [歷史索引](../archive/integration/README.md)。
+實際聽感／曲風品質與修改幅度、另一位組員乾淨環境重現、繁中Windows實機、硬體／DAW路由與延遲、完整人工失焦／過期情境、Demo錄影與英文彩排仍須各自提供證據。React 與原期中 Python UI 指引的差異見 [學校交付](../school/README.md)。MCP／多代理目前僅有設計，自主工具與修正迴圈仍待本次實作。

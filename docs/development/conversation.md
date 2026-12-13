@@ -30,6 +30,6 @@ Prompt版本為 chat-practice-v1.1；history與候選都是不可信的參考資
 
 前端104項、Python113項、mypy36檔、Contract42定義／28範例、型別同步及production build通過。真實瀏覽器累積三輪：80 BPM Funk→70 BPM（D通過）→小鼓減少（D關閉、不播放）；重整恢復三輪與最後譜面、沒有自動播放；切回第一／第二段顯示80／70 BPM、不再呼叫模型。新對話與取消晚到回應另有自動測試。
 
-本輪供應商回報合計 US$0.0017709；連同先前驗收合計 US$0.0049966，低於 US$0.05 授權額度。初次真實請求遇到供應商finish_reason=length而被拒絕，原件保留，沒有修補或當成功。第三輪將8個小鼓全移除，修改幅度列人工待確認，不以D狀態宣稱自然語言全對。見 [真實證據索引](evidence/conversation-acceptance.json)。
+本輪供應商回報合計 US$0.0017709；連同先前驗收合計 US$0.0049966，低於 US$0.05 授權額度。初次真實請求遇到供應商finish_reason=length而被拒絕，原件保留，沒有修補或當成功。第三輪將8個小鼓全移除，修改幅度列人工待確認，不以D狀態宣稱自然語言全對。見 [真實證據索引](../evidence/runtime/conversation-acceptance.json)。
 
-![對話紀錄](evidence/conversation-history.png)
+![對話紀錄](../evidence/runtime/conversation-history.png)

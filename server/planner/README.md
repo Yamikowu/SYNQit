@@ -1,6 +1,6 @@
 # C 工作區：LLM 生成（未來 Planner Agent）
 
-[目前實作／驗收](../../docs/development/STATUS.md) · [供應商設定](../../docs/development/b-server/OPENROUTER.md) · [C任務書](../../docs/development/c-planner/README.md) · [原C交接](../../docs/development/c-planner/HANDOFF.md) · [Contract](../../contracts/README.md)
+[目前實作／驗收](../../docs/development/STATUS.md) · [供應商設定](../../docs/development/providers.md) · [本次分工](../../docs/team/README.md) · [歷史生成驗收](../../docs/evidence/README.md#planner) · [Contract](../../contracts/README.md)
 
 OpenRouter為正式provider，範例設定選已授權付費Gemini Flash Lite；免費Xing僅是未指定model時的程式預設。價格／期限／錯誤規則依供應商設定文件，Gemini直連與OpenAI保留。
 
@@ -50,9 +50,9 @@ print(json.dumps(asyncio.run(generate_practice(req)), ensure_ascii=False, indent
 ## 期中加分、未來
 
 - 加分：獨立 CLI、批次與 Prompt 比較。尚未建立，不列為現成命令。
-- 未來：Planner Agent 自主規劃、MCP 工具選擇、與 Verifier Agent 自動修正。期中只交設計（見 HANDOFF），不實作。
+- 未來：Planner Agent 自主規劃、MCP 工具選擇、與 Verifier Agent 自動修正。原型尚未實作；本次交付依 [團隊文件](../../docs/team/README.md)。
 
 
 ## 自然語言解讀（2026-10-31）
 
-新增 `interpretation.interpret_practice(request)`，使用相同供應商 transport、獨立 `interpretation-v1.0` Prompt，僅抽取明確條件／問題；B 驗 Schema、補預設及處理確認。它不是生成函式或 Planner Agent，沒有聊天／修正循環；原 `generate_practice` 簽名／strict 行為保留。新原始紀錄與真實驗收見 [自然語言交接](../../docs/development/b-server/NATURAL_LANGUAGE.md)。
+新增 `interpretation.interpret_practice(request)`，使用相同供應商 transport、獨立 `interpretation-v1.0` Prompt，僅抽取明確條件／問題；B 驗 Schema、補預設及處理確認。它不是生成函式或 Planner Agent，沒有聊天／修正循環；原 `generate_practice` 簽名／strict 行為保留。新原始紀錄與真實驗收見 [自然語言交接](../../docs/development/usage.md)。

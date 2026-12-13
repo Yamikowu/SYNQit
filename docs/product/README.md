@@ -1,16 +1,43 @@
-# 產品背景與長期規劃
+# 產品範圍與待決定項目
 
-[文件導覽](../README.md) · [本週分工](../team/README.md)
+[分工與交付](../team/README.md) · [實作狀態](../development/STATUS.md) · [現有架構](../development/architecture.md)
 
-這裡保留原始概念與後續方向。內容可能包含尚未實作的能力、早期階段順序與待決策問題；不是本週待辦，也不覆蓋 Contract v2。
+## 目標與使用情境
 
-| 文件 | 什麼時候讀 |
+目標使用者為會基本操作 Pad Controller、需要練習引導的指鼓學習者。系統協助選擇可練的節奏、記錄實際演奏，再根據證據安排下一步。
+
+期末目標流程：選練習目標 → 取得短練習 → Pad 跟打 → 分析表現 → 查證練習建議 → 保存歷程。
+
+素材可由系統生成或由使用者自行匯入。匯入後的分段與難度調整需保留原素材及修改差異，供使用者核對。
+
+## 既有能力與本次方向
+
+| 部分 | 狀態 |
 | --- | --- |
-| [產品總覽](product-overview.md) | 想理解 Build → Bind → Play → Practice 的長期定位 |
-| [輸入與 Controller Profile](input-mapping-controller-profile.md) | 修改映射或裝置資料模型前 |
-| [Sample 與 DAW Output](sound-sample-daw-output.md) | 修改聲音與 MIDI 路由前 |
-| [Practice 與 MIDI Import](practice-midi-import-gameplay.md) | 理解練習系統後續擴充方向 |
-| [延遲與 Timing](latency-and-timing.md) | 實作播放排程、時間量測與評分前 |
-| [MVP 與路線圖](mvp-and-roadmap.md) | 討論期末及長期優先順序時 |
+| Layout、MIDI／鍵盤綁定、Sample、Play、MIDI Out | 已有程式；硬體與延遲的驗收範圍見歷史證據 |
+| 對話生成四小節節奏、規則驗證、播放與本機對話紀錄 | 已有原型 |
+| Pad 跟練、演奏評分與歷程 | 本次待實作 |
+| Tutor／Verifier Agents、MCP Client／Servers | 本次待實作；[架構設計](../school/mcp/BLUEPRINT.md) |
+| MIDI 檔案匯入 | 待拆任務；現有節奏 JSON 範例可先支援開發 |
+| PDF 讀譜 | 延伸候選，範圍與辨識核對方式待定 |
 
-要看已實作能力，改讀 [現有架構](../development/architecture.md) 或 [操作說明](../development/usage.md)。
+老師明列的交付與本組選擇的功能由 [團隊文件](../team/README.md) 區分。學習效果、多代理改善程度與素材簡化品質需實測。
+
+## 跟打實作要保留的原則
+
+- 輸入、Layout 與聲音輸出分開。以穩定 Trigger ID 與 mapping 對應鼓件，保留裝置送來的 Channel、Note 與 Velocity。
+- 收到打擊後，評分與發聲可以各自處理。演奏判定使用與播放起點一致的高精度時間，動畫呈現播放位置。
+- Sample 預載並解碼後再演奏。輸入、音訊與視覺的 offset／校準方式需定義；程式內時間不等於敲擊到實際出聲的端到端延遲。
+- MIDI 檔案附拍號、tempo、mapping 與小節位置，匯入結果提供預覽。AD2 與 GM 的音符對應要明確指定。
+- 既有聲音輸出可為 Sample、MIDI Out 或兩者同時。評分所需資料來自打擊紀錄。
+- Tutor 根據目標與分析安排練習，Verifier 依工具證據查證。Timing 誤差與漏打數量由程式計算。
+
+## 開工前要決定
+
+1. 第一版提示採格線高亮或其他形式。
+2. 第一版支援的鼓件與 mapping，匯入多餘鼓件的處理方式。
+3. 漏打、多打、早／晚拍的配對與容許誤差，以及校準流程。
+4. 是否把力度納入第一版評分。
+5. 簡化節奏必須保留哪些特徵，以及如何驗證練習建議。
+
+上述問題由規劃者、兩位實作者與驗證者在對應功能開工前共同確認，完成後同步契約與測試。

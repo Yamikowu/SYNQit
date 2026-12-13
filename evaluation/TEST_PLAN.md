@@ -1,6 +1,6 @@
 # 期中整合測試計畫與執行分類
 
-2026-10-31；B 整合工作／Codex。完整結果見 [B 交接](../docs/development/b-server/HANDOFF.md)，原始證據不以人工 fixtures 代替。
+2026-10-31；B 整合工作／Codex。完整結果見 [B 交接](../README.md)，原始證據不以人工 fixtures 代替。
 
 | 層次 | 測試內容 | 判定／本輪結果 |
 |---|---|---|
@@ -26,15 +26,15 @@
 
 ## D 開關實驗
 
-測試正式預設／略過 D／切回、錯 BPM 與壞結構原樣保存、未驗證 UI 不播放、晚到回應失效，以及同一筆補驗不重生／不覆寫。新增前端 8／Python 10 tests，總計 80／77 通過；只有測試替身及瀏覽器開關操作，沒有新增真實模型紀錄。使用 [D 實驗說明](../docs/development/b-server/D_EXPERIMENT.md) 的方法量測真實輸出，勿把 HTTP 200 當規則通過。
+測試正式預設／略過 D／切回、錯 BPM 與壞結構原樣保存、未驗證 UI 不播放、晚到回應失效，以及同一筆補驗不重生／不覆寫。新增前端 8／Python 10 tests，總計 80／77 通過；只有測試替身及瀏覽器開關操作，沒有新增真實模型紀錄。使用 [D 實驗說明](../docs/development/usage.md) 的方法量測真實輸出，勿把 HTTP 200 當規則通過。
 
 ## OpenRouter 供應商
 
-固定免費模型與零價格篩選、獨立 key／URL、metadata、錯誤原文保存去敏、401／402／429／HTTP 200 error、截斷／拒絕、socket timeout／同模型重試已離線驗證。Python 總計 89、前端 80 tests 通過；Postman 本機 HTTP 模擬四情境通過。官方目錄有免費端點不等於本帳號已能生成，實際解讀／生成／播放 E2E 待 OPENROUTER_API_KEY。見 [交接](../docs/development/b-server/OPENROUTER.md)。
+固定免費模型與零價格篩選、獨立 key／URL、metadata、錯誤原文保存去敏、401／402／429／HTTP 200 error、截斷／拒絕、socket timeout／同模型重試已離線驗證。Python 總計 89、前端 80 tests 通過；Postman 本機 HTTP 模擬四情境通過。官方目錄有免費端點不等於本帳號已能生成，實際解讀／生成／播放 E2E 待 OPENROUTER_API_KEY。見 [交接](../docs/development/providers.md)。
 
 
 ## 直接對話生成回歸（2026-10-31）
 
-文字入口改為 chat-practice 單次模型呼叫，舊兩階段測試僅驗舊 API／hook 相容性，主 UI 不再經理解確認。D 開／關、純文字澄清、格式／網路／期限／保存錯誤及過期回應分開驗證，見 [CHAT_ENTRY](../docs/development/b-server/CHAT_ENTRY.md) 與真實驗收索引。Fixtures 不能計入真實生成成功率。
+文字入口改為 chat-practice 單次模型呼叫，舊兩階段測試僅驗舊 API／hook 相容性，主 UI 不再經理解確認。D 開／關、純文字澄清、格式／網路／期限／保存錯誤及過期回應分開驗證，見 [CHAT_ENTRY](../docs/development/conversation.md) 與真實驗收索引。Fixtures 不能計入真實生成成功率。
 
-2026-11-01 多輪回歸：前端104／Python113項通過；涵蓋上下文附帶目前譜面、回看舊譜、重整保存、不自動播放、新對話取消晚到回應、儲存損壞不覆寫與額度不足提示、D切換不清除紀錄。真實三輪結果與語意待確認事項見 [CONVERSATION](../docs/development/b-server/CONVERSATION.md)。
+2026-11-01 多輪回歸：前端104／Python113項通過；涵蓋上下文附帶目前譜面、回看舊譜、重整保存、不自動播放、新對話取消晚到回應、儲存損壞不覆寫與額度不足提示、D切換不清除紀錄。真實三輪結果與語意待確認事項見 [CONVERSATION](../docs/development/conversation.md)。

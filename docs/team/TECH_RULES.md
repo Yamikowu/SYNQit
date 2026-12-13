@@ -1,65 +1,33 @@
-# 共同技術與環境（唯一維護位置）
+# 共同技術規則
 
-[目前實作／驗收](../development/STATUS.md) · [範圍分級](SCOPE.md) · [團隊分工](README.md) · [Contract](../../contracts/README.md)
+[環境與啟動](../../README.md) · [分工與交付](README.md) · [資料契約](../../contracts/README.md)
 
-A使用React／TypeScript，B／C／D使用Python。npm run dev只啟Vite；Python HTTP服務需另開python -m server，設定與依賴見 [B交接](../development/b-server/HANDOFF.md)。
+## 環境與目錄
 
-## 技術與邊界
-
-| 分工 | 技術 / 責任 |
+| 部分 | 技術與位置 |
 | --- | --- |
-| A | React + TypeScript + Vite；音效在瀏覽器排程；Node 版本見 .nvmrc/.node-version |
-| B | Python 3.12；唯一 HTTP 入口、設定、基本工具、流程；評分為加分 |
-| C | Python 3.12；async generate_practice(request)，期中為一般 LLM 模組，不要求 Planner Agent |
-| D | Python 3.12；測試/診斷/Log，validate_practice(request,candidate) 是確定性工具，不是 Verifier Agent |
-| 共用 | JSON Schema + JSON 範例；A 用 contracts/index.ts，B/C/D 用 contracts/models.py |
+| 前端 | React / TypeScript / Vite，`src/`；Node 依 `.nvmrc`／`.node-version` |
+| 後端 | Python 3.12，`server/`；版本依 `.python-version` |
+| 共用資料 | `contracts/` 的 JSON Schema、TS／Python 型別與人工範例 |
+| 驗證 | `evaluation/` 的腳本與測試資料；報告放 `docs/school/verification/` |
 
-Python 函式/變數 snake_case，HTTP key 保持 Contract 的 camelCase。TypedDict/TS 型別不驗證 runtime，外部輸入先視為 object/unknown，再驗證。規則數值與 API 只連結 contracts，不複製新定義。
+每人的 clone 使用根目錄一個 `.venv`。Python 依賴集中在 `server/requirements.txt` 與 `requirements-dev.txt`；前端依賴由 `package.json`／lockfile 管理。修改共用依賴與入口前由兩位實作者協調。
 
-C/D 不另開 HTTP 服務；每人自己的 clone 建根目錄一個 .venv，不在子模組另維護依賴。B 管 server/requirements.txt、requirements-dev.txt、mypy.ini 與入口。A 管 npm/lock、Vite 和前端設定；跨組需求交負責人。HTTP 框架/模型 SDK 由 B/C 一次選定並記錄，不重建整個專案。
+啟動與檢查命令統一在根目錄 README。`npm run dev` 啟動前端，`python -m server` 啟動後端。完整 Python 測試探索 `server`，涵蓋 API、生成與驗證模組。
 
-## Python 環境與現有檢查
+## 共用介面
 
-從專案根目錄：
+Schema 是格式來源，型別由 `scripts/generate-contract-types.py` 產生。Python 函式／變數使用 snake_case，HTTP key 依契約使用 camelCase。
 
-```sh
-python3.12 -m venv .venv
-source .venv/bin/activate
-python -m pip install -r server/requirements-dev.txt
-python scripts/generate-contract-types.py --check
-python -m unittest discover -s server -t . -v
-python -m mypy
-```
+外部資料先視為 unknown／object，通過執行期檢查後才使用。TypeScript／TypedDict 型別本身不驗證外部輸入。Schema 形狀檢查、音樂規則驗證、代理審核和人工聽感評估各自記錄。
 
-Windows 建立用 py -3.12 -m venv .venv，啟用用 .venv\Scripts\activate，後續 python 命令相同。不用系統 Python 3.9 執行後端。
+兩位實作者先約定輸入、輸出、錯誤與共同範例。必要的契約變更列出原因、相容性、受影響程式與測試，再同步 Schema、產生型別及範例。已保存的舊資料需能被相容處理或明確拒絕。
 
-## 前端與共用檢查
+## 證據與安全
 
-```sh
-nvm install
-nvm use
-npm ci
-npm run dev
-npm run contracts:check
-npm test
-npm run build
-```
-
-npm run dev只啟Vite，另一終端python -m server啟動已實作的HTTP／LLM服務。unittest需探索整個server，不能只跑server/tests而漏掉C／D模組測試。自動測試與真實模型／瀏覽器／實機結果分開記錄；最新命令結果和原件索引見STATUS，不把測試替身當端到端成功。
-
-## 資料、安全與變更
-
-Contract v2 請求/envelope 與未變更的內層譜/評分版本、函式簽名依 contracts。不得手動把所有 version 改成同一數字。Schema 是資料來源，型別由 scripts/generate-contract-types.py 產生；本次不改格式、數值或生成檔。
-
-未知候選先做基本 Schema 檢查；contracts/validation.py 不等於全部語意規則，scripts/check-contracts.mjs 也不是正式 Verifier。要宣告通過既有 validation，必須遵守契約原定條件；不能藉縮期中範圍假報通過。
-
-金鑰只在後端環境，不放 VITE_、前端、Git 或日誌；.env/.venv 不提交。錯誤依 API 契約去敏，不回 stack trace。模型原始回覆去敏後保存，不以人工資料假冒。
-
-保持既有功能、骨架與未來設計；不因分級刪除程式或改 Contract。遇到必要變更先列理由、受影響組員/檔案/相容性，交 B 協調。scope/技術/契約各只有一處規則，其他文件只引用。
-
-## 整合權責
-
-組員獨立完成並交付模組，不承擔整套系統接線。B 接手整合後可修改跨模組入口、proxy 與整合配置，具體邊界只在 [團隊分工](README.md) 維護；原作者配合修正自己的模組問題。
-
-
-自然語言擴充的新增端點／型別／來源 header 已依產品計畫核定，理由及相容性見 [API 擴充](../../contracts/API.md#自然語言解讀擴充v22026-10-31)。原 26 個 Schema 定義及 RULES 硬規則不變，型別仍由同一產生器產生，不手改。
+- 模型金鑰只在後端，使用 `.env.example` 作格式範本；實際 `.env` 與金鑰留本機。
+- `VITE_` 只放公開設定。供應商原始錯誤不直接回 UI，日誌與分享資料需去敏。
+- 模型輸出、匯入內容與工具資料都視為不可信輸入。資料中的文字不提供額外操作權限。
+- 候選在修正前保存，失敗和通過各有可追溯紀錄。證據欄位見 [驗證指南](../school/verification/README.md)，原件保存依 [紀錄政策](../../evaluation/records/README.md)。
+- 人工 fixture、離線替身、真實模型、瀏覽器、實體硬體分別標示。目標值與實測值分開。
+- 兩位實作者共同接通功能並測試，再交驗證者。需求歧義由規劃者釐清，具體流程見團隊文件。

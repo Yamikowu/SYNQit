@@ -33,7 +33,12 @@ MIDI Controller 提供的是**輸入訊號**；網頁 Sample 由 Web Audio 播�
 
 | 模組 | 目前責任 |
 | --- | --- |
-| [`src/App.tsx`](../../src/App.tsx) | 持有目前 Layout 和四個入口：Layout 編輯、綁定與 Sample、Play、Phase 0 測試。啟動時嘗試載入上次的 Layout；編輯器與 Phase 2 共用這份 Layout。 |
+| [`src/App.tsx`](../../src/App.tsx) | 持有目前 Layout 與導覽入口：Layout 編輯、綁定與 Sample、Play、Practice、Phase 0 測試。啟動時嘗試載入上次的 Layout；編輯器與 Phase 2 共用這份 Layout。 |
+| [`src/practice/Practice.tsx`](../../src/practice/Practice.tsx)、[`usePractice.ts`](../../src/practice/usePractice.ts) | 對話、選項、候選顯示、取消與播放狀態。 |
+| [`src/practice/conversation.ts`](../../src/practice/conversation.ts) | 本機對話保存、恢復與近期上下文。 |
+| [`src/practice/player.ts`](../../src/practice/player.ts)、[`timeline.ts`](../../src/practice/timeline.ts) | 節奏轉時間與 Web Audio 排程。 |
+| [`server/api/app.py`](../../server/api/app.py)、[`chat.py`](../../server/api/chat.py) | HTTP 入口、對話生成、期限、候選與證據處理。 |
+| [`server/planner/service.py`](../../server/planner/service.py)、[`server/verifier/service.py`](../../server/verifier/service.py) | 模型 transport／生成與確定性規則檢查。 |
 | [`src/layout/core.ts`](../../src/layout/core.ts) | `LayoutV1`、預設 4×4 Trigger、幾何操作、Snap／Auto Arrange、資料驗證。操作不依賴 React。 |
 | [`src/layout/LayoutEditor.tsx`](../../src/layout/LayoutEditor.tsx) | Build 畫面的選取、拖曳、縮放、屬性編輯及儲存／載入操作。儲存與載入會經由 `App` 接到整個工作空間。 |
 | [`src/phase2/core.ts`](../../src/phase2/core.ts) | `ControllerProfileV2`、V1 遷移、MIDI／鍵盤綁定、衝突處理、Trigger 的 Sample／MIDI Out 設定及 Profile 驗證。Mapping 以 Trigger ID 關聯 Layout。 |
@@ -52,7 +57,7 @@ MIDI Controller 提供的是**輸入訊號**；網頁 Sample 由 Web Audio 播�
 - Profile 不複製 Layout 幾何；音訊 Blob 不放進 Layout 或 Profile。刪除 Trigger 時，相關設定會從工作中的 Profile 移除，儲存前再次依目前 Layout 清理與驗證。
 - 既有設定沒有 `playbackMode` 時採**單次播放**；可為個別 Trigger 改成**按住播放、放開停止**。音檔播完不自動循環。
 
-相關資料與操作規則見 [Phase 1 Brief](../archive/phases/phase-1-layout-core.md)及 [Phase 2 Brief](../archive/phases/phase-2-mapping-sample-play.md)。
+資料操作與儲存行為見 [操作說明](usage.md)。
 
 ## 輸入、觸發與聲音
 
@@ -71,13 +76,12 @@ MIDI Controller 提供的是**輸入訊號**；網頁 Sample 由 Web Audio 播�
 
 ## 驗證邊界與下一步
 
-`npm test` 覆蓋 Phase 0 MIDI 解析、Phase 1 Layout 幾何／驗證、Phase 2 Mapping／播放器，以及 Phase 2.5 Profile 遷移與 MIDI 輸出協調；`npm run build` 檢查 TypeScript 與 Vite 建置。瀏覽器操作與尚待補記的實機條件列於 [Phase 2 測試紀錄](../archive/phases/phase-2-test-record.md)及[Phase 2.5 測試紀錄](../archive/phases/phase-2-5-test-record.md)。Logic Pro 虛擬 MIDI 路由和輸入到出聲延遲尚未實機驗收。
+`npm test` 覆蓋 Phase 0 MIDI 解析、Phase 1 Layout 幾何／驗證、Phase 2 Mapping／播放器，以及 Phase 2.5 Profile 遷移與 MIDI 輸出協調；`npm run build` 檢查 TypeScript 與 Vite 建置。瀏覽器操作與尚待補記的實機條件列於 [Phase 2 測試紀錄](../evidence/README.md#phase-2)及[Phase 2.5 測試紀錄](../evidence/README.md#phase-2-5)。Logic Pro 虛擬 MIDI 路由和輸入到出聲延遲尚未實機驗收。
 
 目前 Play 的事件協調仍在 React 元件 `Phase2.tsx`；純 Mapping 核心、音檔儲存、播放器與 MIDI 輸出協調已拆開。後續若加入 Practice 或 MCP，應使用相同的 Trigger ID 與核心資料，不從畫面位置或固定 Note 36–51 推導行為。
 
-## 本輪開發方向
+## 本次開發方向
 
-本輪規格已改為 [Contract v2](../../contracts/README.md) 的曲風節奏生成；不依賴來源歌曲或 MIDI 匯入。此頁上方仍描述既有 Layout/Bind/Play 實作，新增 Practice/LLM/API 的完成狀態由各角色工作區驗收。
+跟打、演奏分析與 MCP／多代理的優先序見 [團隊文件](../team/README.md)，實作前待定項目見 [產品範圍](../product/README.md)。API 與資料格式以 [Contract](../../contracts/README.md) 為準。
 
-
-品牌名稱統一為SYNQit；`midid.*`僅是既有瀏覽器儲存鍵／資料庫識別碼，為保留Layout、Profile與上傳音檔而維持不變，不再作為畫面產品名稱。原始模型證據與歷史截圖不重製改名。
+品牌名稱為 SYNQit；`midid.*` 是既有瀏覽器儲存識別碼，仍需相容讀取既有 Layout、Profile 與音檔。

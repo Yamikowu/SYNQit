@@ -1,6 +1,6 @@
-# B 工作區：Server、API、設定與工具、串接
+# Python 後端模組
 
-[目前實作／驗收](../docs/development/STATUS.md) · [B啟動與交接](../docs/development/b-server/HANDOFF.md) · [共同分級](../docs/team/SCOPE.md) · [技術規則](../docs/team/TECH_RULES.md) · [API](../contracts/API.md)
+[目前實作／驗收](../docs/development/STATUS.md) · [環境與啟動](../README.md) · [期末交付](../docs/team/README.md) · [技術規則](../docs/team/TECH_RULES.md) · [API](../contracts/API.md)
 
 現行文字主線使用/api/chat-practice，一次呼叫回覆與生成，支援近期上下文、本機對話與D開關。舊interpret端點僅相容保留，新UI不走理解確認流程。
 
@@ -32,6 +32,6 @@
 
 [Python 型別](../contracts/models.py)、[形狀驗證](../contracts/validation.py)、[契約測試](tests/test_contracts.py) 保留，分別不是業務/音樂語意完成的證據。依 TECH_RULES 建環境與檢查，不在各 README 複製另一套命令。啟動與完整測試入口已記於 B 整合交接。
 
-## 交付
+## 本次交付
 
-完成必做 API/工具/測試後，由 B 按 [整合清單](../docs/team/INTEGRATION.md) 執行跨組主線、錯誤與報告驗收。詳細交付以 B 任務書為準。
+兩位實作者共同完成 API、工具與介面的接線，再交驗證者測完整流程。本頁的期中分級與原作者標記供查程式背景，本次責任與優先序依 [團隊文件](../docs/team/README.md)。

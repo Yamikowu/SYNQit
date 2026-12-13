@@ -1,6 +1,6 @@
 # B 子工作區：演奏評分（加分）
 
-[任務書](../../docs/development/b-server/README.md) · [共同分級](../../docs/team/SCOPE.md) · [評分規則唯一來源](../../contracts/RULES.md) · [API](../../contracts/API.md)
+[分工與期末交付](../../docs/team/README.md) · [評分規則唯一來源](../../contracts/RULES.md) · [API](../../contracts/API.md)
 
 ## 期中必做
 
