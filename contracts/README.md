@@ -4,7 +4,7 @@ A維持TypeScript；B／C／D使用Python 3.12。這裡提供共享格式與人�
 
 ## 共同產品流程
 
-文字／近期對話／目前譜面→一次模型回覆與生成→依verify選擇D→對話與四小節譜顯示。D通過且前端驗過才可播放；跳過或拒絕只預覽。固定選項流程保留，鍵盤跟練／評分未新增。無歌曲來源、MIDI 匯入或原曲簡化步驟，不先生成複雜版本再轉換。
+文字／近期對話／目前譜面→一次模型回覆與生成→依verify選擇D→對話與四小節譜顯示。D通過且前端驗過才可播放；跳過或拒絕只預覽。固定選項流程保留。評分、MCP 查證建議與 SQLite 歷程後端已新增；Practice 的 MIDI 匯入、Pad 跟打與結果介面依實作一交付。
 
 第一版曲風 rock / funk / hiphop，程度 beginner / standard，重點 steady_backbeat / offbeat_hihat / kick_coordination。v2 為直拍量化，尚無 swing/microtiming，不能宣稱還原所有曲風特徵。
 
@@ -47,7 +47,7 @@ python -m unittest discover -s server -t . -v
 python -m mypy
 ```
 
-修改 schema 後先 `python scripts/generate-contract-types.py` 產生 Python/TS 型別，再同步 API、規則、範例和測試。scripts/check-contracts.mjs 只是無依賴的 fixture 參考檢查器，不是完整 Schema 引擎或正式 Verifier；生成與確定性檢查已實作，評分保留骨架。
+修改 schema 後先 `python scripts/generate-contract-types.py` 產生 Python/TS 型別，再同步 API、規則、範例和測試。scripts/check-contracts.mjs 只是無依賴的 fixture 參考檢查器，不是完整 Schema 引擎或正式 Verifier；生成、確定性檢查與評分已實作。新增建議／歷程沿用 v2，`PracticePattern`／`ScoreResult` 維持 v1。
 
 ## 自然語言與對話入口
 

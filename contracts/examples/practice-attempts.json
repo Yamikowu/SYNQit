@@ -1,0 +1,532 @@
+{
+  "version": 2,
+  "ok": true,
+  "requestId": "cccccccccccccccccccccccccccccccc",
+  "attempts": [
+    {
+      "attemptId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "createdAt": "2026-12-13T00:00:00.000000Z",
+      "bpm": 80,
+      "durationMs": 12000,
+      "result": {
+        "version": 1,
+        "expectedCount": 48,
+        "performedCount": 48,
+        "hitCount": 47,
+        "missCount": 1,
+        "extraCount": 1,
+        "accuracy": 0.9791666666666666,
+        "meanAbsoluteOffsetMs": 20,
+        "matches": [
+          {
+            "patternEventIndex": 0,
+            "performanceEventIndex": 0,
+            "offsetMs": 20
+          },
+          {
+            "patternEventIndex": 1,
+            "performanceEventIndex": 1,
+            "offsetMs": 20
+          },
+          {
+            "patternEventIndex": 2,
+            "performanceEventIndex": 2,
+            "offsetMs": 20
+          },
+          {
+            "patternEventIndex": 3,
+            "performanceEventIndex": 3,
+            "offsetMs": 20
+          },
+          {
+            "patternEventIndex": 4,
+            "performanceEventIndex": 4,
+            "offsetMs": 20
+          },
+          {
+            "patternEventIndex": 5,
+            "performanceEventIndex": 5,
+            "offsetMs": 20
+          },
+          {
+            "patternEventIndex": 6,
+            "performanceEventIndex": 6,
+            "offsetMs": 20
+          },
+          {
+            "patternEventIndex": 7,
+            "performanceEventIndex": 7,
+            "offsetMs": 20
+          },
+          {
+            "patternEventIndex": 8,
+            "performanceEventIndex": 8,
+            "offsetMs": 20
+          },
+          {
+            "patternEventIndex": 9,
+            "performanceEventIndex": 9,
+            "offsetMs": 20
+          },
+          {
+            "patternEventIndex": 10,
+            "performanceEventIndex": 10,
+            "offsetMs": 20
+          },
+          {
+            "patternEventIndex": 11,
+            "performanceEventIndex": 11,
+            "offsetMs": 20
+          },
+          {
+            "patternEventIndex": 12,
+            "performanceEventIndex": 12,
+            "offsetMs": 20
+          },
+          {
+            "patternEventIndex": 13,
+            "performanceEventIndex": 13,
+            "offsetMs": 20
+          },
+          {
+            "patternEventIndex": 14,
+            "performanceEventIndex": 14,
+            "offsetMs": 20
+          },
+          {
+            "patternEventIndex": 15,
+            "performanceEventIndex": 15,
+            "offsetMs": 20
+          },
+          {
+            "patternEventIndex": 16,
+            "performanceEventIndex": 16,
+            "offsetMs": 20
+          },
+          {
+            "patternEventIndex": 17,
+            "performanceEventIndex": 17,
+            "offsetMs": 20
+          },
+          {
+            "patternEventIndex": 18,
+            "performanceEventIndex": 18,
+            "offsetMs": 20
+          },
+          {
+            "patternEventIndex": 19,
+            "performanceEventIndex": 19,
+            "offsetMs": 20
+          },
+          {
+            "patternEventIndex": 20,
+            "performanceEventIndex": 20,
+            "offsetMs": 20
+          },
+          {
+            "patternEventIndex": 21,
+            "performanceEventIndex": 21,
+            "offsetMs": 20
+          },
+          {
+            "patternEventIndex": 22,
+            "performanceEventIndex": 22,
+            "offsetMs": 20
+          },
+          {
+            "patternEventIndex": 23,
+            "performanceEventIndex": 23,
+            "offsetMs": 20
+          },
+          {
+            "patternEventIndex": 24,
+            "performanceEventIndex": 24,
+            "offsetMs": 20
+          },
+          {
+            "patternEventIndex": 25,
+            "performanceEventIndex": 25,
+            "offsetMs": 20
+          },
+          {
+            "patternEventIndex": 26,
+            "performanceEventIndex": 26,
+            "offsetMs": 20
+          },
+          {
+            "patternEventIndex": 27,
+            "performanceEventIndex": 27,
+            "offsetMs": 20
+          },
+          {
+            "patternEventIndex": 28,
+            "performanceEventIndex": 28,
+            "offsetMs": 20
+          },
+          {
+            "patternEventIndex": 29,
+            "performanceEventIndex": 29,
+            "offsetMs": 20
+          },
+          {
+            "patternEventIndex": 30,
+            "performanceEventIndex": 30,
+            "offsetMs": 20
+          },
+          {
+            "patternEventIndex": 31,
+            "performanceEventIndex": 31,
+            "offsetMs": 20
+          },
+          {
+            "patternEventIndex": 32,
+            "performanceEventIndex": 32,
+            "offsetMs": 20
+          },
+          {
+            "patternEventIndex": 33,
+            "performanceEventIndex": 33,
+            "offsetMs": 20
+          },
+          {
+            "patternEventIndex": 34,
+            "performanceEventIndex": 34,
+            "offsetMs": 20
+          },
+          {
+            "patternEventIndex": 35,
+            "performanceEventIndex": 35,
+            "offsetMs": 20
+          },
+          {
+            "patternEventIndex": 36,
+            "performanceEventIndex": 36,
+            "offsetMs": 20
+          },
+          {
+            "patternEventIndex": 37,
+            "performanceEventIndex": 37,
+            "offsetMs": 20
+          },
+          {
+            "patternEventIndex": 38,
+            "performanceEventIndex": 38,
+            "offsetMs": 20
+          },
+          {
+            "patternEventIndex": 39,
+            "performanceEventIndex": 39,
+            "offsetMs": 20
+          },
+          {
+            "patternEventIndex": 40,
+            "performanceEventIndex": 40,
+            "offsetMs": 20
+          },
+          {
+            "patternEventIndex": 41,
+            "performanceEventIndex": 41,
+            "offsetMs": 20
+          },
+          {
+            "patternEventIndex": 42,
+            "performanceEventIndex": 42,
+            "offsetMs": 20
+          },
+          {
+            "patternEventIndex": 43,
+            "performanceEventIndex": 43,
+            "offsetMs": 20
+          },
+          {
+            "patternEventIndex": 44,
+            "performanceEventIndex": 44,
+            "offsetMs": 20
+          },
+          {
+            "patternEventIndex": 45,
+            "performanceEventIndex": 45,
+            "offsetMs": 20
+          },
+          {
+            "patternEventIndex": 46,
+            "performanceEventIndex": 46,
+            "offsetMs": 20
+          }
+        ],
+        "missedPatternEventIndices": [
+          47
+        ],
+        "extraPerformanceEventIndices": [
+          47
+        ]
+      },
+      "advice": {
+        "action": "slow_down",
+        "targetBpm": 70,
+        "evidence": [
+          {
+            "metric": "lateCount",
+            "value": 47
+          },
+          {
+            "metric": "missCount",
+            "value": 1
+          }
+        ],
+        "message": "晚拍 47 次、漏打 1 次；下一次以 70 BPM 練習。",
+        "nextPattern": {
+          "version": 1,
+          "bpm": 70,
+          "timeSignature": [
+            4,
+            4
+          ],
+          "bars": 4,
+          "events": [
+            {
+              "beat": 0.0,
+              "instrumentId": "kick",
+              "velocity": 90
+            },
+            {
+              "beat": 0.0,
+              "instrumentId": "hihat",
+              "velocity": 90
+            },
+            {
+              "beat": 0.5,
+              "instrumentId": "hihat",
+              "velocity": 90
+            },
+            {
+              "beat": 1.0,
+              "instrumentId": "snare",
+              "velocity": 90
+            },
+            {
+              "beat": 1.0,
+              "instrumentId": "hihat",
+              "velocity": 90
+            },
+            {
+              "beat": 1.5,
+              "instrumentId": "hihat",
+              "velocity": 90
+            },
+            {
+              "beat": 2.0,
+              "instrumentId": "kick",
+              "velocity": 90
+            },
+            {
+              "beat": 2.0,
+              "instrumentId": "hihat",
+              "velocity": 90
+            },
+            {
+              "beat": 2.5,
+              "instrumentId": "hihat",
+              "velocity": 90
+            },
+            {
+              "beat": 3.0,
+              "instrumentId": "snare",
+              "velocity": 90
+            },
+            {
+              "beat": 3.0,
+              "instrumentId": "hihat",
+              "velocity": 90
+            },
+            {
+              "beat": 3.5,
+              "instrumentId": "hihat",
+              "velocity": 90
+            },
+            {
+              "beat": 4.0,
+              "instrumentId": "kick",
+              "velocity": 90
+            },
+            {
+              "beat": 4.0,
+              "instrumentId": "hihat",
+              "velocity": 90
+            },
+            {
+              "beat": 4.5,
+              "instrumentId": "hihat",
+              "velocity": 90
+            },
+            {
+              "beat": 5.0,
+              "instrumentId": "snare",
+              "velocity": 90
+            },
+            {
+              "beat": 5.0,
+              "instrumentId": "hihat",
+              "velocity": 90
+            },
+            {
+              "beat": 5.5,
+              "instrumentId": "hihat",
+              "velocity": 90
+            },
+            {
+              "beat": 6.0,
+              "instrumentId": "kick",
+              "velocity": 90
+            },
+            {
+              "beat": 6.0,
+              "instrumentId": "hihat",
+              "velocity": 90
+            },
+            {
+              "beat": 6.5,
+              "instrumentId": "hihat",
+              "velocity": 90
+            },
+            {
+              "beat": 7.0,
+              "instrumentId": "snare",
+              "velocity": 90
+            },
+            {
+              "beat": 7.0,
+              "instrumentId": "hihat",
+              "velocity": 90
+            },
+            {
+              "beat": 7.5,
+              "instrumentId": "hihat",
+              "velocity": 90
+            },
+            {
+              "beat": 8.0,
+              "instrumentId": "kick",
+              "velocity": 90
+            },
+            {
+              "beat": 8.0,
+              "instrumentId": "hihat",
+              "velocity": 90
+            },
+            {
+              "beat": 8.5,
+              "instrumentId": "hihat",
+              "velocity": 90
+            },
+            {
+              "beat": 9.0,
+              "instrumentId": "snare",
+              "velocity": 90
+            },
+            {
+              "beat": 9.0,
+              "instrumentId": "hihat",
+              "velocity": 90
+            },
+            {
+              "beat": 9.5,
+              "instrumentId": "hihat",
+              "velocity": 90
+            },
+            {
+              "beat": 10.0,
+              "instrumentId": "kick",
+              "velocity": 90
+            },
+            {
+              "beat": 10.0,
+              "instrumentId": "hihat",
+              "velocity": 90
+            },
+            {
+              "beat": 10.5,
+              "instrumentId": "hihat",
+              "velocity": 90
+            },
+            {
+              "beat": 11.0,
+              "instrumentId": "snare",
+              "velocity": 90
+            },
+            {
+              "beat": 11.0,
+              "instrumentId": "hihat",
+              "velocity": 90
+            },
+            {
+              "beat": 11.5,
+              "instrumentId": "hihat",
+              "velocity": 90
+            },
+            {
+              "beat": 12.0,
+              "instrumentId": "kick",
+              "velocity": 90
+            },
+            {
+              "beat": 12.0,
+              "instrumentId": "hihat",
+              "velocity": 90
+            },
+            {
+              "beat": 12.5,
+              "instrumentId": "hihat",
+              "velocity": 90
+            },
+            {
+              "beat": 13.0,
+              "instrumentId": "snare",
+              "velocity": 90
+            },
+            {
+              "beat": 13.0,
+              "instrumentId": "hihat",
+              "velocity": 90
+            },
+            {
+              "beat": 13.5,
+              "instrumentId": "hihat",
+              "velocity": 90
+            },
+            {
+              "beat": 14.0,
+              "instrumentId": "kick",
+              "velocity": 90
+            },
+            {
+              "beat": 14.0,
+              "instrumentId": "hihat",
+              "velocity": 90
+            },
+            {
+              "beat": 14.5,
+              "instrumentId": "hihat",
+              "velocity": 90
+            },
+            {
+              "beat": 15.0,
+              "instrumentId": "snare",
+              "velocity": 90
+            },
+            {
+              "beat": 15.0,
+              "instrumentId": "hihat",
+              "velocity": 90
+            },
+            {
+              "beat": 15.5,
+              "instrumentId": "hihat",
+              "velocity": 90
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

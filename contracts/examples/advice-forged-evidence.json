@@ -1,0 +1,10 @@
+{
+  "action": "slow_down",
+  "targetBpm": 70,
+  "evidence": [
+    {
+      "metric": "lateCount",
+      "value": 4
+    }
+  ]
+}

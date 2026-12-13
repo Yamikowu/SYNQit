@@ -155,3 +155,21 @@ const chatExample = read('examples/chat-request.json');
 assert(valid(schema.$defs.ChatPracticeRequest, {...chatExample, verify: true}), 'chat verify accepts true');
 assert(valid(schema.$defs.ChatPracticeRequest, {...chatExample, verify: false}), 'chat verify accepts false');
 assert(!valid(schema.$defs.ChatPracticeRequest, {...chatExample, verify: 'false'}), 'chat verify rejects string');
+
+// Practice additions preserve v2 envelopes and the original v1 scoring/pattern objects.
+const evidence = read('examples/attempt-evidence.json');
+const advice = read('examples/advice-success.json');
+const history = read('examples/practice-attempts.json');
+assert.equal(evidence.lateCount, expected.matches.filter((match) => match.offsetMs > 0).length);
+assert.equal(evidence.earlyCount, expected.matches.filter((match) => match.offsetMs < 0).length);
+assert.equal(advice.attemptId, evidence.attemptId);
+assert.equal(advice.advice.targetBpm, Math.max(40, input.pattern.bpm - 10));
+for (const citation of advice.advice.evidence) assert.equal(citation.value, evidence[citation.metric]);
+assert.deepEqual(advice.advice.nextPattern, { ...input.pattern, bpm: advice.advice.targetBpm });
+assert.deepEqual(history.attempts[0].result, expected);
+assert.equal(history.attempts[0].durationMs, 16 * 60000 / input.pattern.bpm);
+assert(!valid(schema.$defs.PracticeAdviceRequest, {version: 2, attemptId: 'A'.repeat(32)}));
+assert(!valid(schema.$defs.PracticeAdviceRequest, {version: 2, attemptId: 'a'.repeat(31)}));
+assert(!valid(schema.$defs.PracticeAttemptsSuccess, {...history, attempts: Array(21).fill(history.attempts[0])}));
+assert(!valid(schema.$defs.AdviceProposal, {...advice.advice, message: 'model text'}));
+assert(!valid(schema.$defs.AdviceEvidence, {metric: 'meanAbsoluteOffsetMs', value: null}));

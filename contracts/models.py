@@ -270,6 +270,75 @@ class ChatCurrentPractice(TypedDict):
     candidateJson: NotRequired[str]
     verification: Literal['none', 'skipped', 'passed', 'rejected']
 
+AttemptId: TypeAlias = str
+
+EvidenceMetric: TypeAlias = Literal['hitCount', 'missCount', 'extraCount', 'lateCount', 'earlyCount', 'meanAbsoluteOffsetMs']
+
+class AdviceEvidence(TypedDict):
+    metric: EvidenceMetric
+    value: float
+
+class AdviceProposal(TypedDict):
+    action: Literal['repeat', 'slow_down']
+    targetBpm: int
+    evidence: list[AdviceEvidence]
+
+class AdviceVerdict(TypedDict):
+    approved: bool
+    diagnostics: list[str]
+
+AttemptEvidenceMeanAbsoluteOffsetMs1: TypeAlias = float
+
+AttemptEvidenceMeanAbsoluteOffsetMs2: TypeAlias = None
+
+class AttemptEvidence(TypedDict):
+    attemptId: AttemptId
+    bpm: int
+    hitCount: int
+    missCount: int
+    extraCount: int
+    lateCount: int
+    earlyCount: int
+    meanAbsoluteOffsetMs: AttemptEvidenceMeanAbsoluteOffsetMs1 | AttemptEvidenceMeanAbsoluteOffsetMs2
+
+class Advice(TypedDict):
+    action: Literal['repeat', 'slow_down']
+    targetBpm: int
+    evidence: list[AdviceEvidence]
+    message: str
+    nextPattern: PracticePattern
+
+class PracticeAdviceRequest(TypedDict):
+    version: Literal[2]
+    attemptId: AttemptId
+
+class PracticeAdviceSuccess(TypedDict):
+    version: Literal[2]
+    ok: Literal[True]
+    requestId: AttemptId
+    attemptId: AttemptId
+    advice: Advice
+
+PracticeAdviceResponse: TypeAlias = PracticeAdviceSuccess | ApiFailure
+
+PracticeAttemptAdvice2: TypeAlias = None
+
+class PracticeAttempt(TypedDict):
+    attemptId: AttemptId
+    createdAt: str
+    bpm: int
+    durationMs: float
+    result: ScoreResult
+    advice: Advice | PracticeAttemptAdvice2
+
+class PracticeAttemptsSuccess(TypedDict):
+    version: Literal[2]
+    ok: Literal[True]
+    requestId: AttemptId
+    attempts: list[PracticeAttempt]
+
+PracticeAttemptsResponse: TypeAlias = PracticeAttemptsSuccess | ApiFailure
+
 class PlannerResult(TypedDict):
     candidate: object
     generation: GenerationMetadata

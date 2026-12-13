@@ -4,6 +4,8 @@
 
 `runtime/` 保存原始 JSON 摘要與截圖；檔案內容保持原樣，其中的路徑與版本是當時快照。原始模型記錄另見 [evaluation/records](../../evaluation/records/README.md)。
 
+2026-12-13 本輪新增 [實作二後端驗收](runtime/practice-backend.md)：評分／SQLite／MCP／建議與歷程，以及歷史案例重驗和明示的受控模型注入。以下各節仍依歷史日期閱讀。
+
 
 ## phase-0
 

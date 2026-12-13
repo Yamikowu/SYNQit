@@ -7,9 +7,10 @@ import math
 import os
 import time
 import uuid
+from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import cast
+from typing import AsyncIterator, cast
 
 from dotenv import load_dotenv
 from fastapi import FastAPI, Request
@@ -19,6 +20,8 @@ from jsonschema.exceptions import ValidationError
 from contracts.models import GeneratePractice, PlannerCandidate, PlannerResult, PracticeRequest, ValidatePractice
 from contracts.validation import validate_contract
 from server.api.responses import inspect_response
+from server.api.practice import register_practice
+from server.advice import AdviceService
 from server.api.chat import register_chat
 from server.planner.service import TransportFunc
 from server.api.interpretation import load_source, register_interpretation
@@ -26,6 +29,7 @@ from server.planner.interpretation import InterpretPractice, interpret_practice
 from server.data.options import ROOT, get_practice_options
 from server.planner import PlannerError, generate_practice
 from server.records import record_directory, saved_model_text, write_record
+from server.practice_store import PracticeStore
 from server.verifier.service import validate_practice
 
 STATUS = {'INVALID_REQUEST': 400, 'LLM_OUTPUT_INVALID': 422, 'VALIDATION_FAILED': 422,
@@ -45,16 +49,35 @@ def positive_seconds(name: str, default: str) -> float:
 def create_app(*, planner: GeneratePractice = generate_practice,
                verifier: ValidatePractice = validate_practice,
                records_dir: Path | None = None, timeout: float | None = None,
-               interpreter: InterpretPractice = interpret_practice, chat_transport: TransportFunc | None = None) -> FastAPI:
+               interpreter: InterpretPractice = interpret_practice, chat_transport: TransportFunc | None = None,
+               advice_transport: TransportFunc | None = None, advice_timeout: float | None = None,
+               mcp_timeout: float = 10) -> FastAPI:
     load_dotenv(ROOT / '.env', override=False)
     # Explicit provider selection avoids C's credential-dependent auto selection.
     os.environ.setdefault('SYNQIT_LLM_PROVIDER', 'openrouter')
-    positive_seconds('SYNQIT_LLM_TIMEOUT', os.environ.get('SYNQIT_TIMEOUT_SECONDS', '30'))
+    model_timeout = positive_seconds('SYNQIT_LLM_TIMEOUT', os.environ.get('SYNQIT_TIMEOUT_SECONDS', '30'))
     deadline = timeout if timeout is not None else positive_seconds('SYNQIT_GENERATION_TIMEOUT', '130')
     if not math.isfinite(deadline) or deadline <= 0:
         raise ValueError('Generation deadline must be positive and finite')
     destination = records_dir if records_dir is not None else Path(os.environ.get('SYNQIT_RAW_RECORD_DIR') or ROOT / 'evaluation/records')
-    app = FastAPI(title='SYNQit midterm API')
+    advice_deadline = advice_timeout if advice_timeout is not None else positive_seconds('SYNQIT_ADVICE_TIMEOUT', '180')
+    if any(not math.isfinite(value) or value <= 0 for value in (advice_deadline, mcp_timeout)):
+        raise ValueError('Advice and MCP deadlines must be positive and finite')
+    store = PracticeStore(destination / 'practice.sqlite3')
+    advice_service = AdviceService(store, destination, transport=advice_transport, deadline=advice_deadline,
+                                   mcp_timeout=mcp_timeout, model_timeout=model_timeout)
+
+    @asynccontextmanager
+    async def lifespan(application: FastAPI) -> AsyncIterator[None]:
+        await asyncio.to_thread(store.initialize)
+        try:
+            yield
+        finally:
+            await advice_service.close()
+
+    app = FastAPI(title='SYNQit Practice API', lifespan=lifespan)
+    app.state.practice_store = store
+    app.state.advice_service = advice_service
     pending: set[asyncio.Task[PlannerResult]] = set()
 
     def failure(code: str, request_id: str, client_id: str | None = None, validation: object = None) -> JSONResponse:
@@ -69,6 +92,7 @@ def create_app(*, planner: GeneratePractice = generate_practice,
 
     register_interpretation(app, interpreter, destination, deadline, failure)
     register_chat(app, destination, deadline, verifier, failure, chat_transport)
+    register_practice(app, store, advice_service, failure)
 
     @app.get('/api/practice-responses/{request_id}')
     async def response_inspection(request_id: str) -> JSONResponse:

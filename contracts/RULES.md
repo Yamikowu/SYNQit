@@ -62,7 +62,7 @@ style 固定 rock/funk/hiphop，C 在 Prompt 提供風格方向並遵守難度/f
 
 expectedCount=pattern.events.length，performedCount=performance.length；hitCount=matches.length，missCount=expectedCount-hitCount，extraCount=performedCount-hitCount。accuracy=hitCount/expectedCount（0–1，不乘 100），meanAbsoluteOffsetMs 為命中配對絕對偏差平均，沒有命中時為 null。額外敲擊獨立顯示，不暗中扣 accuracy；v1 不評力度或計算綜合分數。索引唯一、未越界，matches/missed 與 matches/extra 各自完整覆蓋原事件。
 
-ScoreRequest 同時是 POST /api/score 的請求格式；路由尚未實作。Schema 驗證形狀；跨欄位計數與上述配對必須由實作另外驗證。
+ScoreRequest 同時是已實作的 POST /api/score 請求格式。Schema 驗證形狀；譜面排序／唯一性與上述配對由共用評分模組執行，HTTP 與 MCP 使用同一函式。
 
 ## 期末 MIDI 簡化與跟打時間
 

@@ -1,0 +1,10 @@
+{
+  "attemptId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "bpm": 80,
+  "hitCount": 47,
+  "missCount": 1,
+  "extraCount": 1,
+  "lateCount": 47,
+  "earlyCount": 0,
+  "meanAbsoluteOffsetMs": 20
+}
