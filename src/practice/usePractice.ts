@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { ChatPracticeSuccess, ExperimentalGenerationSuccess, InterpretationRequest, InterpretationSuccess, GenerationSuccess, OptionsResponse, PracticeRequest } from '../../contracts';
+import type { ChatPracticeSuccess, ExperimentalGenerationSuccess, InterpretationRequest, InterpretationSuccess, GenerationSuccess, OptionsResponse, PracticePattern, PracticeRequest } from '../../contracts';
+import { validatePattern } from './pattern';
 import type { PracticeApi } from './api';
 import { PracticeApiError, messageOf } from './errors';
 import { FIXTURE_REQUEST } from './fixture-api';
@@ -345,12 +346,17 @@ export function usePractice(api: PracticeApi, active: boolean, createPlayer: Pla
     } finally { if (serial === audioEpoch.current && playerRef.current === player) setAudioBusy(false); }
   }
 
-  function play() {
+  const getPlayer = useCallback(() => playerRef.current, []);
+
+  /** Demo playback. Without an argument plays the verified generation; an imported/advice pattern is checked against the base rules. */
+  function play(pattern?: PracticePattern) {
     const player = playerRef.current;
-    if (!verificationEnabled || !result || !player || !activeRef.current || !player.ready || !player.running) return;
+    if ((!pattern && (!verificationEnabled || !result)) || !player || !activeRef.current || !player.ready || !player.running) return;
     try {
-      validateGeneration(result, result.request);
-      player.play(result.pattern, () => { if (playerRef.current === player) setPlaying(false); });
+      let target: PracticePattern;
+      if (pattern) target = validatePattern(pattern);
+      else { validateGeneration(result!, result!.request); target = result!.pattern; }
+      player.play(target, () => { if (playerRef.current === player) setPlaying(false); });
       setPlaying(true);
       setAudioError('');
     } catch (error) { setPlaying(false); setAudioError(messageOf(error)); }
@@ -358,5 +364,5 @@ export function usePractice(api: PracticeApi, active: boolean, createPlayer: Pla
 
   return { chatTurns, storageWarning, newConversation, selectChatTurn, contextInfo:chatContext(chatTurns,chatResult), chatResult, chatDefaults, sendChat, verificationEnabled, changeVerification, experimentResult, inputMode, changeMode, inputText, changeText, interpretation, interpretationStatus, interpretationError, interpret,
     textChanged, draft, setDraft, options, optionsStatus, optionsError, loadOptions, generationStatus, generationError,
-    result, notice, generate, cancel, samplesStatus, audioEnabled, audioBusy, audioError, prepareAudio, enableAudio, playing, play, stop };
+    result, notice, generate, cancel, samplesStatus, audioEnabled, audioBusy, audioError, prepareAudio, enableAudio, playing, play, stop, getPlayer };
 }
