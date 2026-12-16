@@ -10,6 +10,11 @@ const optionsShape = ajv.compile<OptionsResponse>({ ...schema, $ref: '#/$defs/Op
 const responseShape = ajv.compile<GenerationResponse>({ ...schema, $ref: '#/$defs/GenerationResponse' });
 const failureShape = ajv.compile<ApiFailure>({ ...schema, $ref: '#/$defs/ApiFailure' });
 
+/** Shape validator for any Contract `$defs` entry. Semantic rules still need their own checks. */
+export function compileDef<T>(name: keyof typeof schema.$defs) {
+  return ajv.compile<T>({ ...schema, $ref: `#/$defs/${name}` });
+}
+
 export const INSTRUMENTS = schema.$defs.InstrumentId.enum as InstrumentId[];
 export const INSTRUMENT_LABELS: Record<InstrumentId, string> = { kick: 'Kick', snare: 'Snare', hihat: 'Hi-Hat' };
 const requiredInstrument = Object.fromEntries(referenceOptions.focuses.map((option) => [option.id, option.requiredInstrument]));

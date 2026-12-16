@@ -4,12 +4,14 @@ import request from '../../contracts/examples/practice-request.json';
 import success from '../../contracts/examples/generation-success.json';
 import type { PracticeApi } from './api';
 import { PracticeClientError } from './errors';
+import { createFixtureFollowApi } from './fixture-follow';
 import { sameConditions, validateGeneration, validateOptions, validateRequest } from './validation';
 
 export const FIXTURE_REQUEST: PracticeRequest = validateRequest(structuredClone(request));
 
 export function createFixtureApi(): PracticeApi {
   return {
+    ...createFixtureFollowApi(),
     async getOptions(signal) {
       signal?.throwIfAborted();
       return validateOptions(structuredClone(options));

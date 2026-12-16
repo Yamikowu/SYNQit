@@ -2,6 +2,15 @@ import type { InstrumentId, PracticePattern } from '../../contracts';
 import { BUILTIN_SAMPLES, decodeSample } from '../phase2/samples';
 import { beatSeconds, patternSeconds } from './timeline';
 
+/** Where the first counted beat (0 ms) sits on the browser's monotonic clock (`performance.now()` / MIDI timeStamp). */
+export type FollowClock = {
+  startPerfMs: number;
+  durationMs: number;
+  beatMs: number;
+  countInBeats: number;
+  clockSource: 'outputTimestamp' | 'currentTime';
+};
+
 export interface PracticeAudio {
   readonly ready: boolean;
   readonly running: boolean;
@@ -10,14 +19,31 @@ export interface PracticeAudio {
   play(pattern: PracticePattern, onComplete: () => void): void;
   stop(): void;
   close(): Promise<void>;
+  /** Schedules count-in + metronome (no drum demo) and returns the shared clock. */
+  startFollow?(pattern: PracticePattern, countInBeats: number): FollowClock;
+  /** Immediate pad feedback sound. */
+  hit?(instrument: InstrumentId, velocity: number): void;
 }
 
 type Dependencies = {
   createContext: () => AudioContext;
   fetcher: typeof fetch;
   decode: (blob: Blob) => Promise<AudioBuffer>;
+  now: () => number;
 };
-type Voice = { source: AudioBufferSourceNode; gain: GainNode };
+type Voice = { source: AudioScheduledSourceNode; gain: GainNode };
+
+/**
+ * Map an AudioContext time to performance.now() milliseconds. Prefer the paired
+ * contextTime/performanceTime from getOutputTimestamp(); otherwise sample currentTime and now() together.
+ */
+export function contextToPerformance(context: AudioContext, contextTime: number, now: () => number = () => performance.now()): { perfMs: number; source: FollowClock['clockSource'] } {
+  const stamp = typeof context.getOutputTimestamp === 'function' ? context.getOutputTimestamp() : undefined;
+  if (stamp && Number.isFinite(stamp.contextTime) && Number.isFinite(stamp.performanceTime) && (stamp.performanceTime ?? 0) > 0) {
+    return { perfMs: stamp.performanceTime! + (contextTime - stamp.contextTime!) * 1000, source: 'outputTimestamp' };
+  }
+  return { perfMs: now() + (contextTime - context.currentTime) * 1000, source: 'currentTime' };
+}
 const sampleIds: Record<InstrumentId, string> = { kick: 'builtin:kick', snare: 'builtin:snare', hihat: 'builtin:hat' };
 
 export class PracticePlayer implements PracticeAudio {
@@ -34,7 +60,7 @@ export class PracticePlayer implements PracticeAudio {
   constructor(private onContextChange: (running: boolean) => void = () => {}, dependencies: Partial<Dependencies> = {}) {
     this.dependencies = {
       createContext: () => new AudioContext({ latencyHint: 'interactive' }),
-      fetcher: (...args) => fetch(...args), decode: decodeSample, ...dependencies,
+      fetcher: (...args) => fetch(...args), decode: decodeSample, now: () => performance.now(), ...dependencies,
     };
   }
 
@@ -122,6 +148,51 @@ export class PracticePlayer implements PracticeAudio {
       };
       this.timer = setTimeout(finish, Math.max(0, endAt - context.currentTime) * 1000);
     } catch (error) { this.stop(); throw error; }
+  }
+
+  startFollow(pattern: PracticePattern, countInBeats: number): FollowClock {
+    this.stop();
+    const context = this.context;
+    if (!context || !this.running || !this.ready) throw new Error('請等待音檔載入，並先啟用聲音。');
+    const beat = 60 / pattern.bpm;
+    const totalBeats = pattern.bars * pattern.timeSignature[0];
+    const firstBeatAt = context.currentTime + 0.1 + countInBeats * beat;
+    const { perfMs, source } = contextToPerformance(context, firstBeatAt, this.dependencies.now);
+    for (let index = -countInBeats; index < totalBeats; index += 1) {
+      this.click(context, firstBeatAt + index * beat, index === -countInBeats || (index >= 0 && index % pattern.timeSignature[0] === 0));
+    }
+    return { startPerfMs: perfMs, durationMs: totalBeats * beat * 1000, beatMs: beat * 1000, countInBeats, clockSource: source };
+  }
+
+  hit(instrument: InstrumentId, velocity: number): void {
+    const context = this.context;
+    const buffer = this.buffers.get(instrument);
+    if (!context || !this.running || !buffer) return;
+    const source = context.createBufferSource();
+    const gain = context.createGain();
+    const voice = { source, gain };
+    this.voices.add(voice);
+    source.buffer = buffer;
+    const level = Math.max(1, Math.min(127, velocity)) / 127;
+    gain.gain.value = 0.04 + 0.96 * level * level;
+    source.connect(gain).connect(context.destination);
+    source.onended = () => { this.voices.delete(voice); source.disconnect(); gain.disconnect(); };
+    source.start();
+  }
+
+  private click(context: AudioContext, at: number, accent: boolean): void {
+    const source = context.createOscillator();
+    const gain = context.createGain();
+    const voice = { source, gain };
+    this.voices.add(voice);
+    source.frequency.value = accent ? 1760 : 1175;
+    gain.gain.setValueAtTime(0.0001, at);
+    gain.gain.exponentialRampToValueAtTime(accent ? 0.45 : 0.25, at + 0.002);
+    gain.gain.exponentialRampToValueAtTime(0.0001, at + 0.05);
+    source.connect(gain).connect(context.destination);
+    source.onended = () => { this.voices.delete(voice); source.disconnect(); gain.disconnect(); };
+    source.start(at);
+    source.stop(at + 0.06);
   }
 
   stop(): void {
