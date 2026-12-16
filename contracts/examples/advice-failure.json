@@ -1,0 +1,19 @@
+{
+  "version": 2,
+  "ok": false,
+  "requestId": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+  "error": {
+    "code": "VALIDATION_FAILED",
+    "message": "建議未通過查證，請重試。",
+    "validation": {
+      "passed": false,
+      "errors": [
+        {
+          "code": "SCHEMA_INVALID",
+          "path": "/evidence/0/value",
+          "message": "引用值與同次嘗試證據不符。"
+        }
+      ]
+    }
+  }
+}

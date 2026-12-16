@@ -1,17 +1,9 @@
-# B 子工作區：演奏評分（加分）
+# 確定性演奏評分
 
-[分工與期末交付](../../docs/team/README.md) · [評分規則唯一來源](../../contracts/RULES.md) · [API](../../contracts/API.md)
+[評分規則](../../contracts/RULES.md#評分-v1) · [HTTP](../../contracts/API.md) · [MCP](../mcp/README.md)
 
-## 期中必做
+`score_performance(pattern, performance, options)` 已實作：同樂器、時間窗內列出候選，以絕對偏差、譜面索引、演奏索引排序後 greedy 一對一配對。回傳原始索引、命中／漏打／多打、命中率及平均絕對偏差；沒有命中時平均為 null。額外打擊獨立計數。
 
-本模組沒有必須新增的評分業務實作。保留現有 score_performance 介面、型別/範例及骨架，明確標示狀態；不以未完成評分擋住生成與播放展示。
+`validate_score_request` 檢查 Schema、有限數值、譜面排序與同拍同鼓唯一性，不修改輸入，不套用生成專用 focus／difficulty。演奏可為空或未排序。HTTP 與 MCP 共用同一評分函式，模組本身不呼叫模型也不保存資料。
 
-## 期中加分
-
-實作 Python 確定性評分、配對測試與 API，供 A 跟練後查分。完全遵守既有 RULES，不另訂時間窗/演算法；評分評人的演奏，與候選譜檢查分開。
-
-## 未來／期末
-
-個人化弱點分析與持續調整、評分 MCP 工具與代理協作設計。期中可在藍圖引用，不能把 stub 說成已有服務。
-
-目前 service.py 仍拋 NotImplementedError。B 先完成主線整合，必做穩定才考慮接本模組；不刪除、不退回已存在功能。
+單元測試涵蓋現有 47/48 範例、空打擊、原索引、等距候選、重複打擊、greedy 與全域配對的差異，以及含端點的時間窗。

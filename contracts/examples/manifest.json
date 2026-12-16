@@ -146,5 +146,40 @@
     "file": "chat-followup.json",
     "definition": "ChatPracticeRequest",
     "schemaValid": true
+  },
+  {
+    "file": "advice-request.json",
+    "definition": "PracticeAdviceRequest",
+    "schemaValid": true
+  },
+  {
+    "file": "advice-success.json",
+    "definition": "PracticeAdviceResponse",
+    "schemaValid": true
+  },
+  {
+    "file": "practice-attempts.json",
+    "definition": "PracticeAttemptsResponse",
+    "schemaValid": true
+  },
+  {
+    "file": "practice-attempts-empty.json",
+    "definition": "PracticeAttemptsResponse",
+    "schemaValid": true
+  },
+  {
+    "file": "advice-failure.json",
+    "definition": "PracticeAdviceResponse",
+    "schemaValid": true
+  },
+  {
+    "file": "attempt-evidence.json",
+    "definition": "AttemptEvidence",
+    "schemaValid": true
+  },
+  {
+    "file": "advice-forged-evidence.json",
+    "definition": "AdviceProposal",
+    "schemaValid": true
   }
 ]

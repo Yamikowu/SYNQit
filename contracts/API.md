@@ -14,8 +14,11 @@
 | POST /api/generate-practice-experiment | PracticeRequest | 200 ExperimentalGenerationSuccess | ApiFailure |
 | POST /api/interpret-practice | InterpretationRequest | 200 InterpretationSuccess（舊流程相容） | ApiFailure |
 | GET /api/practice-responses/{requestId} | 路徑ID | 200 ResponseInspectionSuccess | 400/500 ApiFailure |
+| POST /api/score | ScoreRequest、選填嘗試 header | 200 ScoreSuccess | 400/500 ApiFailure |
+| POST /api/practice-advice | PracticeAdviceRequest | 200 PracticeAdviceSuccess | 400/422/503/504/500 ApiFailure |
+| GET /api/practice-attempts | 無輸入 | 200 PracticeAttemptsSuccess | 500 ApiFailure |
 
-評分、建議與歷程的期末介面見 [待實作規格](#期末跟打與建議-api待實作)。下文固定條件request／envelope說明針對generate-practice；chat-practice的模型條件與D拒絕語意另見對應節。
+評分、建議與歷程的期末介面見 [對接規格](#期末跟打與建議-api待實作)。下文固定條件request／envelope說明針對generate-practice；chat-practice的模型條件與D拒絕語意另見對應節。
 
 GET 選項包含三種 style、兩種 difficulty、三種 focus（含 requiredInstrument）、可用鼓聲、BPM 範圍與固定拍號/小節數。選項 ID 不重複且須完整涵蓋 Schema enums。中文 label/description 供 UI 顯示；Planner/Verifier 使用固定英文 ID。
 
@@ -64,7 +67,7 @@ score 端點先驗 ScoreRequest 形狀與獨立的排序/重複/有限時間等�
 
 ## 開發邊界
 
-route 測試可明確注入 Planner/Verifier 替身，正式路由不得偷偷回人工成功。固定曲風選項不需要歌曲資料庫、MIDI parser、網路搜尋或 MCP transport。選項／生成主線已實作。評分仍是骨架，列為期末交付。實測見 [實作與驗收狀態](../docs/development/STATUS.md)。
+route 測試可明確注入 Planner/Verifier 替身，正式路由不得偷偷回人工成功。固定曲風選項不需要歌曲資料庫、MIDI parser、網路搜尋或 MCP transport。選項／生成主線及評分、建議、歷程後端已實作；本輪範圍與啟動見 [首頁](../README.md)，歷史實測見 [實作與驗收狀態](../docs/development/STATUS.md)。
 
 ## 自然語言解讀擴充（v2，2026-10-31）
 
@@ -118,9 +121,11 @@ POST `/api/chat-practice` 接受 ChatPracticeRequest（version:2、clientRequest
 
 ChatPracticeRequest 可加 history（0–6組ChatContextTurn）和currentPractice（ChatCurrentPractice）。前者保留先前使用者／模型文字及來源requestId；後者指目前要修改的譜面／條件及其歷史verification標記。這些欄位是模型參考，不是認證或新候選已通過D的證明；每次仍依verify執行。未提供欄位的舊呼叫保留單次行為。後端保存實際上下文，若system＋user prompt超過20000 UTF-8 bytes則400且不呼叫模型。回應格式不變。保存／裁切策略與原文責任見 [對話與上下文](../docs/development/conversation.md)。
 
-## 期末跟打與建議 API（待實作）
+<a id="期末跟打與建議-api待實作"></a>
 
-此節供本輪前後端對接。現有 Schema 已定義評分資料，建議及歷程型別由本輪實作者依下列格式加入。瀏覽器在本機解析 MIDI，使用者確認後以 `PracticePattern` 接入相同跟打流程。[MIDI 簡化與計時規則](RULES.md#期末-midi-簡化與跟打時間)
+## 期末跟打與建議 API
+
+此節供本輪前後端對接。Schema 已定義評分、建議及歷程型別；後端路由已實作。瀏覽器在本機解析 MIDI，使用者確認後以 `PracticePattern` 接入相同跟打流程。[MIDI 簡化與計時規則](RULES.md#期末-midi-簡化與跟打時間)
 
 | 方法與路徑 | 輸入 | 成功 |
 | --- | --- | --- |
@@ -159,3 +164,9 @@ Host 在 Verifier 與工具判定均通過後，依 `action`、`targetBpm` 和�
 | `500 INTERNAL_ERROR` | 評分、儲存或 MCP 工具處理失敗 |
 
 失敗沿用 `ApiFailure`。建議的 422 依既有 envelope 帶 `error.validation`，以 `SCHEMA_INVALID` 和對應 JSON Pointer 記錄格式、引用證據或行動條件錯誤。Verifier 的其他診斷保存在驗證紀錄，客戶端使用安全的 `error.message`。前端檢查 HTTP 狀態、應答型別及當前嘗試，畫面能保留已取得的評分。
+
+### 執行與保存
+
+SQLite 隨 FastAPI lifespan 建立，位於紀錄目錄內的 `practice.sqlite3`，預設為 `evaluation/records/practice.sqlite3`。同一 Host／單 worker 內，同次嘗試的建議請求共用 Task；每個 HTTP 回應仍有各自的 `requestId`。處理證據位於 `<紀錄目錄>/<attemptId>/advice/<首次請求 requestId>/`，保存兩階段工具查詢、模型原文、解析、診斷及修正前後結果。單一 HTTP 連線取消不取消共用處理；已完成建議重送及重啟後都回保存值。
+
+測試可向 `create_app` 注入 `advice_transport`，跨程序仍使用真正 MCP Client／Server。正式流程使用既有模型設定，不以替身補成功。

@@ -30,3 +30,7 @@
 3. 提案不符時將診斷交給 Tutor 修一次，再跑相同查證。若仍不符，回 `422 VALIDATION_FAILED`。供應商不可用、逾時或 MCP 故障直接回相應錯誤，保留已完成的評分。對同一嘗試的並行建議請求共用同一次處理，成功後只保存一筆建議。[建議欄位與規則](../../../contracts/API.md#期末跟打與建議-api待實作)
 
 新增 HTTP 資料型別、跨欄位規則、Schema 生成與測試範例時以共用契約為準。實作二負責後端與契約實作，實作一一起核對 adapter 和結果，同一版本跑通後交驗證者。README 要能指引他人啟動 UI、Host 與 MCP 子程序。
+
+## 本輪交付
+
+後端與共用契約已完成，採 Host 固定編排、獨立 Tutor／Verifier 模型呼叫與真實 stdio MCP。[啟動與 API 範例](../../../README.md#practice-backend--評分建議與歷程) · [MCP 元件](../../../server/mcp/README.md) · [實際檢查與待驗範圍](../../evidence/runtime/practice-backend.md)。前端操作與實體 Pad 的跨端驗收仍須依實作一／驗證流程完成。

@@ -282,3 +282,75 @@ export type ChatCurrentPractice = {
   candidateJson?: string;
   verification: "none" | "skipped" | "passed" | "rejected";
 };
+
+export type AttemptId = string;
+
+export type EvidenceMetric = "hitCount" | "missCount" | "extraCount" | "lateCount" | "earlyCount" | "meanAbsoluteOffsetMs";
+
+export type AdviceEvidence = {
+  metric: EvidenceMetric;
+  value: number;
+};
+
+export type AdviceProposal = {
+  action: "repeat" | "slow_down";
+  targetBpm: number;
+  evidence: Array<AdviceEvidence>;
+};
+
+export type AdviceVerdict = {
+  approved: boolean;
+  diagnostics: Array<string>;
+};
+
+export type AttemptEvidence = {
+  attemptId: AttemptId;
+  bpm: number;
+  hitCount: number;
+  missCount: number;
+  extraCount: number;
+  lateCount: number;
+  earlyCount: number;
+  meanAbsoluteOffsetMs: (number) | (null);
+};
+
+export type Advice = {
+  action: "repeat" | "slow_down";
+  targetBpm: number;
+  evidence: Array<AdviceEvidence>;
+  message: string;
+  nextPattern: PracticePattern;
+};
+
+export type PracticeAdviceRequest = {
+  version: 2;
+  attemptId: AttemptId;
+};
+
+export type PracticeAdviceSuccess = {
+  version: 2;
+  ok: true;
+  requestId: AttemptId;
+  attemptId: AttemptId;
+  advice: Advice;
+};
+
+export type PracticeAdviceResponse = (PracticeAdviceSuccess) | (ApiFailure);
+
+export type PracticeAttempt = {
+  attemptId: AttemptId;
+  createdAt: string;
+  bpm: number;
+  durationMs: number;
+  result: ScoreResult;
+  advice: (Advice) | (null);
+};
+
+export type PracticeAttemptsSuccess = {
+  version: 2;
+  ok: true;
+  requestId: AttemptId;
+  attempts: Array<PracticeAttempt>;
+};
+
+export type PracticeAttemptsResponse = (PracticeAttemptsSuccess) | (ApiFailure);

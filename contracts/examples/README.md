@@ -26,3 +26,9 @@ v1 的 song-excerpt、songs-response、invalid-missing-kick 已刪除；不要�
 `interpretation-request`／`ready`／`defaults`／`revision`／`extraction`／`error` 均為人工 Contract 範例，不是真實模型證據。既有 fixtures 全數保留；解讀與生成使用不同 clientRequestId，生成來源透過 API header 關聯。
 
 `generation-unverified.json` 是未驗證實驗回應的人工範例，不是真實模型紀錄；沒有 validation／passed，只有 verification.status=skipped。
+
+## 評分後的建議與歷程
+
+`advice-request.json`／`advice-success.json`／`advice-failure.json`、`attempt-evidence.json` 與 `practice-attempts.json`／`practice-attempts-empty.json` 供 adapter 對接。成功例沿用評分範例的 47 命中、1 漏打、1 多打、47 晚拍，建議降至 70 BPM；時長仍以原 80 BPM 的 16 拍計為 12000 ms。
+
+`advice-forged-evidence.json` 結構合法，刻意引用 lateCount=4；搭配實測 lateCount=0 的準時嘗試時必須被 Host 拒絕。manifest 的 schemaValid 不代表通過證據與行動條件。這些皆為人工資料；可重跑的受控案例見 `python -m evaluation.verify_practice`。
