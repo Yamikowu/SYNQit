@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { ChatPracticeSuccess, ExperimentalGenerationSuccess, InterpretationRequest, InterpretationSuccess, GenerationSuccess, OptionsResponse, PracticePattern, PracticeRequest } from '../../contracts';
+import type { ChatPracticeRequest, ChatPracticeSuccess, ExperimentalGenerationSuccess, InterpretationRequest, InterpretationSuccess, GenerationSuccess, OptionsResponse, PracticePattern, PracticeRequest } from '../../contracts';
 import { validatePattern } from './pattern';
 import type { PracticeApi } from './api';
 import { PracticeApiError, messageOf } from './errors';
@@ -9,6 +9,7 @@ import { PracticePlayer, type PracticeAudio } from './player';
 import { validateChat, validateChatRequest, validateExperiment, validateInterpretation, validateInterpretationRequest, validateGeneration, validateOptions, validateRequest } from './validation';
 
 export type PracticeDraft = Omit<PracticeRequest, 'clientRequestId' | 'targetBpm'> & { targetBpm: string };
+export type ChatReference = Pick<ChatPracticeRequest, 'referencePattern' | 'referenceDifficulty' | 'practiceTargetIndices'>;
 type Status = 'idle' | 'loading' | 'ready' | 'error';
 export type PlayerFactory = (onState: (running: boolean) => void) => PracticeAudio;
 export const defaultPlayerFactory: PlayerFactory = (onState) => new PracticePlayer(onState);
@@ -255,14 +256,17 @@ export function usePractice(api: PracticeApi, active: boolean, createPlayer: Pla
     setNotice(`正在查看第 ${index+1} 段回覆的律動；下一次修改以這段譜面為參考。`);
   }
 
-  async function sendChat() {
+  async function sendChat(reference?: ChatReference) {
     if (!activeRef.current || generating.current || !options || optionsStatus !== 'ready') return;
     if (chatTurns.length >= MAX_TURNS) {setGenerationError(new Error('此對話已達 50 組，請開始新對話。'));return;}
     let request;
     try {
       const clientRequestId=crypto.randomUUID();
       const {scoreOmitted:_,...context}=chatContext(chatTurns,chatResult);
-      request=validateChatRequest({version:2,clientRequestId,inputText:inputText.trim(),defaults:{...draft,targetBpm:Number(draft.targetBpm),clientRequestId},verify:verificationEnabled,...context});
+      request=validateChatRequest({version:2,clientRequestId,inputText:inputText.trim(),
+        defaults:{...draft,difficulty:reference?.referenceDifficulty ?? draft.difficulty,
+          targetBpm:reference?.referencePattern?.bpm ?? Number(draft.targetBpm),clientRequestId},
+        verify:!!reference || verificationEnabled, ...(reference ?? context)});
       if (!api.chat) throw new Error('目前服務不支援直接對話生成，請更新後端。');
     } catch(error) {setGenerationError(new Error(messageOf(error)));setGenerationStatus('error');return;}
     cancel();stop();const serial=++epoch.current;const controller=new AbortController();requestController.current=controller;generating.current=true;

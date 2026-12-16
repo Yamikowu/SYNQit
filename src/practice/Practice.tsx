@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { Advice, GenerationSuccess, InstrumentId, PracticePattern } from '../../contracts';
+import type { Advice, Difficulty, GenerationSuccess, InstrumentId, PracticeFeedback, PracticePattern } from '../../contracts';
 import type { MidiBinding, MidiOutSetup } from '../phase2/core';
 import type { PracticeKeys } from '../phase2/practice-keyboard';
 import type { WorkspaceOutput } from '../output/useWorkspaceOutput';
@@ -23,14 +23,16 @@ import { createSettings, type PracticeMode, type PracticeSettings } from './sett
 import { experimentPreview, INSTRUMENT_LABELS } from './validation';
 import { followBlocker, useFollow, type FollowReview, type TakeSource } from './useFollow';
 import { usePads } from './usePads';
-import { usePractice, type PlayerFactory } from './usePractice';
+import { usePractice, type ChatReference, type PlayerFactory } from './usePractice';
 import './practice.css';
 
 type Source = 'midi' | 'ai';
 type Rhythm = {
   pattern: PracticePattern; label: string; generation?: GenerationSuccess; preset?: DrumPreset; example?: boolean;
-  previous?: { rhythm: Rhythm; review: FollowReview };
+  origin?: PracticeOrigin;
+  difficulty?: Difficulty;
 };
+type PracticeOrigin = { rhythm: Rhythm; review: FollowReview };
 type Audition = 'practice' | 'original' | 'generated' | 'score';
 type PlaybackProps = {
   output?: WorkspaceOutput;
@@ -52,6 +54,9 @@ function PracticeWorkspace({ active, api, mode, createPlayer, keyboardBindings, 
   const [rhythm, setRhythm] = useState<(Rhythm & { api: PracticeApi }) | null>(null);
   const [choosing, setChoosing] = useState(false);
   const [choice, setChoice] = useState<Source | null>(null);
+  const [adviceEditor, setAdviceEditor] = useState<{
+    reference: ChatReference & { referencePattern: PracticePattern }; origin: PracticeOrigin;
+  } | null>(null);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [padSetupOpen, setPadSetupOpen] = useState(false);
   const [inputPreference, setInputPreference] = useState<TakeSource | null>(null);
@@ -135,9 +140,15 @@ function PracticeWorkspace({ active, api, mode, createPlayer, keyboardBindings, 
   useEffect(() => {
     if (result && result !== lastGeneration.current) {
       lastGeneration.current = result;
-      acceptRhythm({ pattern: result.pattern, label: fixture ? '人工範例' : 'AI 建立', generation: result }, choice === 'ai');
+      acceptRhythm(adviceEditor ? {
+        pattern: result.pattern, label: '依建議生成', generation: result, origin: adviceEditor.origin,
+        preset: adviceEditor.origin.rhythm.preset, example: adviceEditor.origin.rhythm.example,
+      } : { pattern: result.pattern, label: fixture ? '人工範例' : 'AI 建立', generation: result }, choice === 'ai');
+      if (adviceEditor) setAdviceEditor({ ...adviceEditor, reference: {
+        referencePattern: result.pattern, referenceDifficulty: result.request.difficulty,
+      } });
     }
-  }, [result, fixture, choice, acceptRhythm]);
+  }, [result, fixture, choice, adviceEditor, acceptRhythm]);
   useEffect(() => { clearResult(); }, [api, clearResult]);
   useEffect(() => {
     if (follow.running && takeSource === 'midi' && !pads.inputConnected) follow.cancel('Pad 已斷線。重新連接後再開始跟打。');
@@ -167,7 +178,7 @@ function PracticeWorkspace({ active, api, mode, createPlayer, keyboardBindings, 
       focusSource.current = false;
       (choice ? sourceHeading : chooserHeading).current?.focus();
     }
-  }, [active, choice, chooseOpen]);
+  }, [active, choice, chooseOpen, adviceEditor]);
   useEffect(() => {
     if (active && follow.running) grid.current?.focus();
   }, [active, follow.running]);
@@ -191,6 +202,7 @@ function PracticeWorkspace({ active, api, mode, createPlayer, keyboardBindings, 
   function selectSource(next: Source | null) {
     stopAudition();
     if (generating) flow.cancel();
+    setAdviceEditor(null);
     focusScore.current = false;
     focusSource.current = true;
     setChoice(next);
@@ -200,6 +212,7 @@ function PracticeWorkspace({ active, api, mode, createPlayer, keyboardBindings, 
   function closeChooser() {
     stopAudition();
     if (generating) flow.cancel();
+    setAdviceEditor(null);
     focusScore.current = true;
     setChoosing(false);
     setChoice(null);
@@ -218,27 +231,60 @@ function PracticeWorkspace({ active, api, mode, createPlayer, keyboardBindings, 
     acceptRhythm({ pattern: next, label, preset });
   }
 
+  function practiceOrigin(): PracticeOrigin | null {
+    const { scored, advice, adviceStatus, adviceError } = follow;
+    if (!current || !scored || generating) return null;
+    return current.origin ?? { rhythm: current, review: { scored, advice, adviceStatus, adviceError } };
+  }
+
+  function openAdviceEditor(feedback: PracticeFeedback) {
+    const origin = practiceOrigin();
+    if (!origin || !current || !follow.scored) return;
+    stopAudition();
+    flow.changeMode('text');
+    flow.changeText(`請根據這則建議編一段練習。\n${feedback.tip}`);
+    const difficulty = current.generation?.request.difficulty ?? current.difficulty;
+    setAdviceEditor({ reference: {
+      referencePattern: follow.scored.request.pattern,
+      ...(difficulty ? { referenceDifficulty: difficulty } : {}),
+      practiceTargetIndices: feedback.citations.map(citation => citation.eventIndex),
+    }, origin });
+    focusSource.current = true;
+    setChoice('ai');
+    setChoosing(true);
+  }
+
+  function sendText() {
+    stopAudition();
+    focusScore.current = true;
+    void flow.sendChat(adviceEditor?.reference);
+  }
+
   function useAdvice(advice: Advice) {
-    if (!current || !follow.scored) return;
+    const origin = practiceOrigin();
+    if (!current || !origin) return;
     try {
       const next = validatePattern(structuredClone(advice.nextPattern));
       stopAudition();
       flow.stop();
       focusScore.current = true;
-      const { scored, advice: response, adviceStatus, adviceError } = follow;
+      setAdviceEditor(null);
       acceptRhythm({
         pattern: next, label: '依上次建議', preset: current.preset, example: current.example,
-        previous: { rhythm: current, review: { scored, advice: response, adviceStatus, adviceError } },
+        difficulty: current.generation?.request.difficulty ?? current.difficulty,
+        origin,
       });
     } catch { setRhythmError(true); }
   }
 
   function returnToOriginal() {
-    if (!current?.previous || follow.running) return;
+    if (!current?.origin || follow.running) return;
     stopAudition();
     flow.stop();
+    if (generating) flow.cancel();
+    setAdviceEditor(null);
     focusedAttempt.current = null;
-    const { rhythm: original, review } = current.previous;
+    const { rhythm: original, review } = current.origin;
     acceptRhythm(original);
     follow.restoreReview(review);
   }
@@ -283,7 +329,8 @@ function PracticeWorkspace({ active, api, mode, createPlayer, keyboardBindings, 
     output.play(originalMidiHits(selection, bpm), (selection.endBeat - selection.startBeat) * 60000 / bpm);
   }
 
-  const candidate = flow.chatResult?.candidateJson && !result ? experimentPreview(flow.chatResult.candidateJson) : null;
+  const editorResult = adviceEditor && adviceEditor.reference.referencePattern !== result?.pattern ? null : result;
+  const candidate = flow.chatResult?.candidateJson && !editorResult ? experimentPreview(flow.chatResult.candidateJson) : null;
   const chatRuleErrors = flow.chatResult?.verification === 'rejected' ? flow.chatResult.validation?.errors ?? [] : [];
   const showModelDetails = choice === 'ai' || !!flow.chatTurns.length || !!current?.generation || !!flow.generationError || !!experimentResult;
   const optionsForm = options && <PracticeForm draft={flow.draft} options={options} loading={generating}
@@ -340,7 +387,7 @@ function PracticeWorkspace({ active, api, mode, createPlayer, keyboardBindings, 
             {flow.generationError && <ErrorPanel error={flow.generationError} retry={generate} label="重試載入範例" />}
           </>}
           {choice && <div className="practice-row-heading practice-source-heading">
-            <h3 ref={sourceHeading} tabIndex={-1}>{choice === 'midi' ? '匯入 MIDI' : '用 AI 建立節奏'}</h3>
+            <h3 ref={sourceHeading} tabIndex={-1}>{choice === 'midi' ? '匯入 MIDI' : adviceEditor ? '根據建議建立練習' : '用 AI 建立節奏'}</h3>
             <button type="button" className="practice-secondary" onClick={() => selectSource(null)}>選其他來源</button>
           </div>}
           {choice && !midiMode && flow.audioError && <p className="practice-error" role="alert">{flow.audioError}</p>}
@@ -353,10 +400,13 @@ function PracticeWorkspace({ active, api, mode, createPlayer, keyboardBindings, 
           {!fixture && <div hidden={choice !== 'ai'}>
             {!options && (flow.optionsError ? <ErrorPanel error={flow.optionsError} retry={() => void flow.loadOptions()} label="重新載入 AI 設定" />
               : <p role="status">正在載入 AI 設定…</p>)}
-            {textMode && <RequestInput flow={flow} options={options} locked={follow.running} onEdit={stopAudition} onSend={() => {
-              stopAudition(); focusScore.current = true; void flow.sendChat();
-            }} />}
-            <details className="practice-disclosure">
+            {textMode && <RequestInput flow={flow} options={options} locked={follow.running} onEdit={stopAudition}
+              onSend={sendText} referenceBpm={adviceEditor?.reference.referencePattern.bpm} onNewConversation={() => {
+                stopAudition();
+                setAdviceEditor(null);
+                flow.newConversation();
+              }} />}
+            {!adviceEditor && <details className="practice-disclosure">
               <summary>進階設定</summary>
               <div className="practice-input-modes" role="group" aria-label="建立節奏的方式">
                 <button type="button" className="practice-secondary" aria-pressed={textMode} disabled={follow.running} onClick={() => { stopAudition(); flow.changeMode('text'); }}>文字需求</button>
@@ -366,27 +416,27 @@ function PracticeWorkspace({ active, api, mode, createPlayer, keyboardBindings, 
               <label className="practice-check"><input type="checkbox" checked={flow.verificationEnabled} disabled={follow.running}
                 onChange={event => { stopAudition(); flow.changeVerification(event.target.checked); }} /> D 確定性檢查</label>
               <p className="practice-field-help">開啟時，AI 建立的節奏通過規則檢查後才能用來練習。</p>
-            </details>
+            </details>}
             {!textMode && optionsForm}
             {flow.generationError && <ErrorPanel error={flow.generationError}
-              retry={textMode ? () => { stopAudition(); focusScore.current = true; void flow.sendChat(); } : generate} label="重新生成" disabled={follow.running || generating} />}
-            {result && <div className="practice-action-row practice-import-listen">
-              {result.repair && <p role="status">已補齊 {result.repair.addedEventCount} 個必要拍點，譜面已通過驗證。</p>}
+              retry={textMode ? sendText : generate} label="重新生成" disabled={follow.running || generating} />}
+            {editorResult && <div className="practice-action-row practice-import-listen">
+              {editorResult.repair && <p role="status">已補上 {editorResult.repair.addedEventCount} 個鼓點，譜面已通過驗證。</p>}
               <button type="button" className="practice-secondary" ref={auditionFocus}
                 disabled={!canPlay || generating || flow.audioBusy}
-                onClick={() => previewPlaying === 'generated' ? stopAudition() : void previewPattern(result.pattern, 'generated')}>
+                onClick={() => previewPlaying === 'generated' ? stopAudition() : void previewPattern(editorResult.pattern, 'generated')}>
                 {previewPlaying === 'generated' ? '停止試聽 AI 節奏' : '試聽 AI 節奏'}
               </button>
               {midiMode && !midiReady && <p className="practice-field-help">請先在頁首選擇 MIDI Output。</p>}
             </div>}
-            {flow.chatResult && !result && <div className="practice-ai-preview" role="status">
+            {flow.chatResult && !editorResult && <div className="practice-ai-preview" role="status">
               <p>{flow.chatResult.reply}</p>
               {flow.chatResult.verification === 'none' ? <p>這次只收到文字回覆。可補充需求或直接指定練習條件。</p>
                 : flow.chatResult.verification === 'skipped' ? <p>本次跳過 D 規則檢查，鼓譜僅供預覽。開啟檢查後再送出，即可取得可跟打的節奏。</p>
                   : <p>這份鼓譜未通過規則檢查，目前僅供預覽。</p>}
               {chatRuleErrors.length > 0 && <>
                 <ul aria-label="鼓譜未通過的規則">{chatRuleErrors.map(error => <li key={`${error.code}:${error.path}`}>{error.message}</li>)}</ul>
-                {textMode && <button type="button" className="practice-secondary" disabled={generating || follow.running}
+                {textMode && !adviceEditor && <button type="button" className="practice-secondary" disabled={generating || follow.running}
                   onClick={() => {
                     stopAudition();
                     flow.changeMode('options');
@@ -402,7 +452,9 @@ function PracticeWorkspace({ active, api, mode, createPlayer, keyboardBindings, 
           <div className="practice-score-header">
             <div className="practice-score-heading">
               <h2 id="practice-score-title" ref={scoreHeading} tabIndex={-1}>跟著打</h2>
-              <p>{current.label} <span aria-hidden="true">·</span> 四小節</p>
+              <p>{current.label} <span aria-hidden="true">·</span> 四小節
+                {current.generation?.request.difficulty === 'advanced' && <> <span aria-hidden="true">·</span> 進階</>}
+              </p>
             </div>
             <div className="practice-tempo"><strong>{pattern.bpm}</strong><span>BPM</span></div>
           </div>
@@ -430,7 +482,7 @@ function PracticeWorkspace({ active, api, mode, createPlayer, keyboardBindings, 
               </button>}
               {previewPlaying === 'score' && <button type="button" className="practice-secondary" onClick={() => void previewPattern(pattern, 'score', current.preset)}>從頭重播</button>}
               {!chooseOpen && <button type="button" className="practice-secondary" onClick={() => selectSource(null)}>更換節奏</button>}
-              {current.previous && <button type="button" className="practice-secondary" onClick={returnToOriginal}>返回原譜與成績</button>}
+              {current.origin && <button type="button" className="practice-secondary" onClick={returnToOriginal}>返回最初原譜與成績</button>}
             </div>}
             {takeStatus && <div className="practice-take-status">
               <p role="status">{takeStatus}</p>
@@ -471,6 +523,7 @@ function PracticeWorkspace({ active, api, mode, createPlayer, keyboardBindings, 
         {follow.scored && <div ref={resultRegion} tabIndex={-1}>
           <FollowResult scored={follow.scored} adviceStatus={follow.adviceStatus} advice={follow.advice} adviceError={follow.adviceError}
             onRetryAdvice={() => void follow.requestAdvice()} onUseAdvice={useAdvice} fixture={fixture}
+            onGenerateFromAdvice={api.chat && !generating ? openAdviceEditor : undefined}
             onRepeat={() => {
               if (!current) return;
               stopAudition();
@@ -482,6 +535,7 @@ function PracticeWorkspace({ active, api, mode, createPlayer, keyboardBindings, 
         {showModelDetails && <ModelResponses flow={flow} api={api} active={active} fixture={fixture} locked={follow.running || generating}
           onSelectTurn={index => {
             stopAudition();
+            setAdviceEditor(null);
             focusScore.current = flow.chatTurns[index].response.verification === 'passed';
             flow.selectChatTurn(index);
           }} />}

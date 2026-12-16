@@ -10,7 +10,7 @@
 | --- | --- | --- | --- |
 | GET /api/practice-options | 無 body | 200 OptionsResponse | 500 ApiFailure |
 | POST /api/generate-practice | PracticeRequest | 200 GenerationSuccess | 下表 ApiFailure |
-| POST /api/chat-practice | ChatPracticeRequest，含選填history／currentPractice | 200 ChatPracticeSuccess（none/skipped/passed/rejected） | ApiFailure；詳細語意見下文 |
+| POST /api/chat-practice | ChatPracticeRequest，可帶對話或依建議生成的參考譜 | 200 ChatPracticeSuccess（none/skipped/passed/rejected） | ApiFailure；詳細語意見下文 |
 | POST /api/generate-practice-experiment | PracticeRequest | 200 ExperimentalGenerationSuccess | ApiFailure |
 | POST /api/interpret-practice | InterpretationRequest | 200 InterpretationSuccess（舊流程相容） | ApiFailure |
 | GET /api/practice-responses/{requestId} | 路徑ID | 200 ResponseInspectionSuccess | 400/500 ApiFailure |
@@ -157,6 +157,8 @@ ChatPracticeRequest 可加 history（0–6組ChatContextTurn）和currentPractic
 Verifier 依獨立取得的 MCP 證據查核提案，Host 也核對引用、練習範圍與速度。通過後由 Host 將選定的原譜拍點移到起始位置，再循環填滿四小節、設定 BPM 並生成說明。已獲核准的建議會保存，歷史建議可缺少 `drill`。若有一個鼓件在單一小節至少漏三擊、該鼓件整小節皆漏打，且漏擊比其他鼓件小節多，Host 先要求聚焦該小節與鼓件。模型未核准時，符合條件的評分備援以 `source: "score_focused"` 回傳局部原速練習，原速原譜備援維持 `source: "score_fallback"`。備援以原評分 ID 重試 AI 建議，評分仍可從歷程查詢。
 
 Tutor 對照原譜目標、配對後的實際時間與額外敲擊，生成引述原譜事件的 `feedback`。成功回應可以只含經逐拍核對的文字建議，也可另含 `advice` 練習譜。練習譜查證未通過時仍可讀取文字建議。介面只對會改變速度或鼓點的譜面提供套用，並可返回原譜與成績。
+
+Tutor 選擇練習方法和證據索引，介面依評分的譜面、配對與偏差顯示實際小節、拍點及早晚漏打。依建議生成時，`referenceDifficulty` 保留來源 AI 譜的難度，`practiceTargetIndices` 指向 `referencePattern.events`。通過驗證的候選譜須保留每個被引用的鼓點，且同一小節、同一鼓件的拍點配置須有變化。只有速度、力度或其他小節的變化不算完成這個目標。合法候選若保留了目標鼓點，Host 可在尚未變化的目標小節替該鼓件加入鄰近拍點，再完整驗譜。
 
 ### 新端點錯誤
 

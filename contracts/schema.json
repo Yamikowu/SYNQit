@@ -14,7 +14,8 @@
       "type": "string",
       "enum": [
         "beginner",
-        "standard"
+        "standard",
+        "advanced"
       ]
     },
     "Focus": {
@@ -205,7 +206,9 @@
             "OFF_DIFFICULTY_GRID",
             "TOO_MANY_SIMULTANEOUS",
             "INSTRUMENT_NOT_ALLOWED",
-            "FOCUS_REQUIREMENT_MISSING"
+            "FOCUS_REQUIREMENT_MISSING",
+            "ADVANCED_VARIATION_MISSING",
+            "PRACTICE_TARGET_NOT_CHANGED"
           ]
         },
         "path": {
@@ -275,7 +278,7 @@
         "addedEventCount": {
           "type": "integer",
           "minimum": 1,
-          "maximum": 8
+          "maximum": 10
         }
       },
       "required": ["addedEventCount"]
@@ -517,7 +520,7 @@
             "$ref": "#/$defs/DifficultyOption"
           },
           "minItems": 2,
-          "maxItems": 2
+          "maxItems": 3
         },
         "focuses": {
           "type": "array",
@@ -1154,6 +1157,19 @@
         },
         "currentPractice": {
           "$ref": "#/$defs/ChatCurrentPractice"
+        },
+        "referencePattern": {
+          "$ref": "#/$defs/PracticePattern"
+        },
+        "referenceDifficulty": {
+          "$ref": "#/$defs/Difficulty"
+        },
+        "practiceTargetIndices": {
+          "type": "array",
+          "items": { "type": "integer", "minimum": 0, "maximum": 191 },
+          "minItems": 1,
+          "maxItems": 4,
+          "uniqueItems": true
         }
       },
       "required": [
@@ -1360,11 +1376,30 @@
         "evidence"
       ]
     },
+    "CoachingMethod": {
+      "type": "string",
+      "enum": ["isolate_then_add", "count_subdivisions", "play_with_click", "repeat_and_check"]
+    },
+    "TutorFeedback": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "method": { "$ref": "#/$defs/CoachingMethod" },
+        "citations": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/DrillCitation" },
+          "minItems": 1,
+          "maxItems": 4
+        }
+      },
+      "required": ["method", "citations"]
+    },
     "PracticeFeedback": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
         "tip": { "type": "string", "minLength": 1, "maxLength": 600 },
+        "method": { "$ref": "#/$defs/CoachingMethod" },
         "citations": {
           "type": "array",
           "items": { "$ref": "#/$defs/DrillCitation" },
@@ -1378,7 +1413,7 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "feedback": { "$ref": "#/$defs/PracticeFeedback" },
+        "feedback": { "$ref": "#/$defs/TutorFeedback" },
         "exercise": {
           "oneOf": [
             { "$ref": "#/$defs/AdviceProposal" },

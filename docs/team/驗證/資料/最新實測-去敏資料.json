@@ -1,0 +1,2531 @@
+{
+  "scope": "Team QA handoff. Observed app run, not a controlled model replay. Relative drum times and relevant requests only.",
+  "timezone": "Asia/Taipei",
+  "collectionVersion": {
+    "gitHead": "364476b5620c8a9a89c7c257f7dde94a1b203a47",
+    "currentRelevantDiffSha256": "6751ddc4c4d9c14fb91da8b2268b499c4282464a254dba0aaf5cc10a0c4d0a33",
+    "note": "Dirty tree at collection. The exact running build commit is not confirmed. Chat and Tutor prompt versions are from the recorded execution."
+  },
+  "unconfirmed": [
+    "browser build",
+    "input device (Pad or keyboard)",
+    "audio routing",
+    "UI display or apply/return after G4"
+  ],
+  "takes": [
+    {
+      "label": "T1",
+      "attemptId": "1d7d183a4ab34a7cb5c4e3821fbea438",
+      "adviceRequestId": "24e4085f62294efdb3980b668e1a38b7",
+      "timeLocal": "2026-12-16T23:10:44+08:00",
+      "patternMatchesG2": true,
+      "scoreRequest": {
+        "options": {
+          "hitWindowMs": 100
+        },
+        "pattern": {
+          "bars": 4,
+          "bpm": 90,
+          "events": [
+            {
+              "beat": 0,
+              "instrumentId": "kick",
+              "velocity": 100
+            },
+            {
+              "beat": 1,
+              "instrumentId": "snare",
+              "velocity": 100
+            },
+            {
+              "beat": 1.5,
+              "instrumentId": "hihat",
+              "velocity": 90
+            },
+            {
+              "beat": 2,
+              "instrumentId": "kick",
+              "velocity": 100
+            },
+            {
+              "beat": 2.75,
+              "instrumentId": "kick",
+              "velocity": 95
+            },
+            {
+              "beat": 3,
+              "instrumentId": "snare",
+              "velocity": 100
+            },
+            {
+              "beat": 3.5,
+              "instrumentId": "hihat",
+              "velocity": 90
+            },
+            {
+              "beat": 4,
+              "instrumentId": "kick",
+              "velocity": 100
+            },
+            {
+              "beat": 5,
+              "instrumentId": "snare",
+              "velocity": 100
+            },
+            {
+              "beat": 5.5,
+              "instrumentId": "hihat",
+              "velocity": 90
+            },
+            {
+              "beat": 6,
+              "instrumentId": "kick",
+              "velocity": 100
+            },
+            {
+              "beat": 6.75,
+              "instrumentId": "kick",
+              "velocity": 95
+            },
+            {
+              "beat": 7,
+              "instrumentId": "snare",
+              "velocity": 100
+            },
+            {
+              "beat": 7.5,
+              "instrumentId": "hihat",
+              "velocity": 90
+            },
+            {
+              "beat": 8,
+              "instrumentId": "kick",
+              "velocity": 100
+            },
+            {
+              "beat": 9,
+              "instrumentId": "snare",
+              "velocity": 100
+            },
+            {
+              "beat": 9.5,
+              "instrumentId": "hihat",
+              "velocity": 90
+            },
+            {
+              "beat": 10,
+              "instrumentId": "kick",
+              "velocity": 100
+            },
+            {
+              "beat": 10.75,
+              "instrumentId": "kick",
+              "velocity": 95
+            },
+            {
+              "beat": 11,
+              "instrumentId": "snare",
+              "velocity": 100
+            },
+            {
+              "beat": 11.5,
+              "instrumentId": "hihat",
+              "velocity": 90
+            },
+            {
+              "beat": 12,
+              "instrumentId": "kick",
+              "velocity": 100
+            },
+            {
+              "beat": 13,
+              "instrumentId": "snare",
+              "velocity": 100
+            },
+            {
+              "beat": 13.5,
+              "instrumentId": "hihat",
+              "velocity": 90
+            },
+            {
+              "beat": 14,
+              "instrumentId": "kick",
+              "velocity": 100
+            },
+            {
+              "beat": 14.75,
+              "instrumentId": "kick",
+              "velocity": 95
+            },
+            {
+              "beat": 15,
+              "instrumentId": "snare",
+              "velocity": 100
+            },
+            {
+              "beat": 15.5,
+              "instrumentId": "hihat",
+              "velocity": 90
+            }
+          ],
+          "timeSignature": [
+            4,
+            4
+          ],
+          "version": 1
+        },
+        "performance": [
+          {
+            "instrumentId": "snare",
+            "timeMs": 704.4750000476779
+          },
+          {
+            "instrumentId": "hihat",
+            "timeMs": 1125.975000047678
+          },
+          {
+            "instrumentId": "kick",
+            "timeMs": 1351.0749999523105
+          },
+          {
+            "instrumentId": "kick",
+            "timeMs": 1724.2749999999942
+          },
+          {
+            "instrumentId": "snare",
+            "timeMs": 2054.0749999523105
+          },
+          {
+            "instrumentId": "hihat",
+            "timeMs": 2356.274999999994
+          },
+          {
+            "instrumentId": "kick",
+            "timeMs": 2688.174999856943
+          },
+          {
+            "instrumentId": "snare",
+            "timeMs": 3360.975000047678
+          },
+          {
+            "instrumentId": "hihat",
+            "timeMs": 3839.3749999046267
+          },
+          {
+            "instrumentId": "kick",
+            "timeMs": 3989.674999856943
+          },
+          {
+            "instrumentId": "kick",
+            "timeMs": 4335.475000047678
+          },
+          {
+            "instrumentId": "snare",
+            "timeMs": 4650.975000047678
+          },
+          {
+            "instrumentId": "hihat",
+            "timeMs": 4965.374999904627
+          },
+          {
+            "instrumentId": "kick",
+            "timeMs": 5311.0749999523105
+          },
+          {
+            "instrumentId": "snare",
+            "timeMs": 6074.475000047678
+          },
+          {
+            "instrumentId": "hihat",
+            "timeMs": 6600.975000047678
+          },
+          {
+            "instrumentId": "kick",
+            "timeMs": 6780.774999999994
+          },
+          {
+            "instrumentId": "kick",
+            "timeMs": 7187.374999904627
+          },
+          {
+            "instrumentId": "snare",
+            "timeMs": 7575.0749999523105
+          },
+          {
+            "instrumentId": "hihat",
+            "timeMs": 7708.774999999994
+          },
+          {
+            "instrumentId": "kick",
+            "timeMs": 8159.774999999994
+          },
+          {
+            "instrumentId": "snare",
+            "timeMs": 8776.07499995231
+          },
+          {
+            "instrumentId": "hihat",
+            "timeMs": 9225.874999904627
+          },
+          {
+            "instrumentId": "kick",
+            "timeMs": 9373.874999904627
+          },
+          {
+            "instrumentId": "kick",
+            "timeMs": 9718.374999904627
+          },
+          {
+            "instrumentId": "snare",
+            "timeMs": 10066.674999856943
+          },
+          {
+            "instrumentId": "hihat",
+            "timeMs": 10412.374999904627
+          }
+        ],
+        "version": 2
+      },
+      "scoreResult": {
+        "accuracy": 0.5714285714285714,
+        "expectedCount": 28,
+        "extraCount": 11,
+        "extraPerformanceEventIndices": [
+          1,
+          3,
+          8,
+          10,
+          15,
+          16,
+          18,
+          20,
+          21,
+          22,
+          24
+        ],
+        "hitCount": 16,
+        "matches": [
+          {
+            "offsetMs": 37.808333381011266,
+            "patternEventIndex": 1,
+            "performanceEventIndex": 0
+          },
+          {
+            "offsetMs": 17.741666618977206,
+            "patternEventIndex": 3,
+            "performanceEventIndex": 2
+          },
+          {
+            "offsetMs": 54.07499995231046,
+            "patternEventIndex": 5,
+            "performanceEventIndex": 4
+          },
+          {
+            "offsetMs": 22.941666666660694,
+            "patternEventIndex": 6,
+            "performanceEventIndex": 5
+          },
+          {
+            "offsetMs": 21.508333190276517,
+            "patternEventIndex": 7,
+            "performanceEventIndex": 6
+          },
+          {
+            "offsetMs": 27.64166671434441,
+            "patternEventIndex": 8,
+            "performanceEventIndex": 7
+          },
+          {
+            "offsetMs": -10.325000143056968,
+            "patternEventIndex": 10,
+            "performanceEventIndex": 9
+          },
+          {
+            "offsetMs": -15.691666618989075,
+            "patternEventIndex": 12,
+            "performanceEventIndex": 11
+          },
+          {
+            "offsetMs": -34.62500009537325,
+            "patternEventIndex": 13,
+            "performanceEventIndex": 12
+          },
+          {
+            "offsetMs": -22.258333381022567,
+            "patternEventIndex": 14,
+            "performanceEventIndex": 13
+          },
+          {
+            "offsetMs": 74.4750000476779,
+            "patternEventIndex": 15,
+            "performanceEventIndex": 14
+          },
+          {
+            "offsetMs": 20.708333237959778,
+            "patternEventIndex": 18,
+            "performanceEventIndex": 17
+          },
+          {
+            "offsetMs": 42.10833333332721,
+            "patternEventIndex": 20,
+            "performanceEventIndex": 19
+          },
+          {
+            "offsetMs": 40.54166657129281,
+            "patternEventIndex": 24,
+            "performanceEventIndex": 23
+          },
+          {
+            "offsetMs": 66.67499985694303,
+            "patternEventIndex": 26,
+            "performanceEventIndex": 25
+          },
+          {
+            "offsetMs": 79.04166657129281,
+            "patternEventIndex": 27,
+            "performanceEventIndex": 26
+          }
+        ],
+        "meanAbsoluteOffsetMs": 36.76041664878225,
+        "missCount": 12,
+        "missedPatternEventIndices": [
+          0,
+          2,
+          4,
+          9,
+          11,
+          16,
+          17,
+          19,
+          21,
+          22,
+          23,
+          25
+        ],
+        "performedCount": 27,
+        "version": 1
+      },
+      "tutorModel": {
+        "provider": "openrouter",
+        "model": "google/gemini-2.5-flash-lite",
+        "promptVersion": "practice-tutor-v3.1"
+      },
+      "feedback": {
+        "citations": [
+          {
+            "eventIndex": 0,
+            "timing": "missed"
+          },
+          {
+            "eventIndex": 2,
+            "timing": "missed"
+          },
+          {
+            "eventIndex": 16,
+            "timing": "missed"
+          },
+          {
+            "eventIndex": 17,
+            "timing": "missed"
+          }
+        ],
+        "method": "count_subdivisions",
+        "tip": "先用嘴數拍內的細分，再邊數邊打標出的鼓點，熟悉每一下落在拍內的位置。"
+      },
+      "confirmedCitations": [
+        {
+          "eventIndex": 0,
+          "beat": 0.0,
+          "instrumentId": "kick",
+          "offsetMs": null,
+          "timing": "missed"
+        },
+        {
+          "eventIndex": 2,
+          "beat": 1.5,
+          "instrumentId": "hihat",
+          "offsetMs": null,
+          "timing": "missed"
+        },
+        {
+          "eventIndex": 16,
+          "beat": 9.5,
+          "instrumentId": "hihat",
+          "offsetMs": null,
+          "timing": "missed"
+        },
+        {
+          "eventIndex": 17,
+          "beat": 10.0,
+          "instrumentId": "kick",
+          "offsetMs": null,
+          "timing": "missed"
+        }
+      ],
+      "tutorProposal": {
+        "action": "repeat",
+        "targetBpm": 90,
+        "evidence": [
+          {
+            "metric": "missCount",
+            "value": 12
+          },
+          {
+            "metric": "lateCount",
+            "value": 12
+          },
+          {
+            "metric": "meanAbsoluteOffsetMs",
+            "value": 36.76041664878225
+          }
+        ],
+        "drill": {
+          "startBeat": 0,
+          "beatCount": 16,
+          "instrumentId": null,
+          "citations": [
+            {
+              "eventIndex": 0,
+              "timing": "missed"
+            },
+            {
+              "eventIndex": 2,
+              "timing": "missed"
+            },
+            {
+              "eventIndex": 16,
+              "timing": "missed"
+            },
+            {
+              "eventIndex": 17,
+              "timing": "missed"
+            }
+          ]
+        }
+      },
+      "hostAndVerifier": {
+        "hostChecks": {
+          "passed": true,
+          "errors": []
+        },
+        "verifierApproved": true,
+        "verifierDiagnostics": [],
+        "scopeIssue": null
+      },
+      "savedExercise": {
+        "action": "repeat",
+        "drill": {
+          "beatCount": 16,
+          "citations": [
+            {
+              "eventIndex": 0,
+              "timing": "missed"
+            },
+            {
+              "eventIndex": 2,
+              "timing": "missed"
+            },
+            {
+              "eventIndex": 16,
+              "timing": "missed"
+            },
+            {
+              "eventIndex": 17,
+              "timing": "missed"
+            }
+          ],
+          "instrumentId": null,
+          "startBeat": 0
+        },
+        "evidence": [
+          {
+            "metric": "missCount",
+            "value": 12
+          },
+          {
+            "metric": "lateCount",
+            "value": 12
+          },
+          {
+            "metric": "meanAbsoluteOffsetMs",
+            "value": 36.76041664878225
+          }
+        ],
+        "message": "維持 90 BPM，循環原譜第 1 小節第 1 拍起的 16 拍（全鼓組）。跟著節拍器練習，再查看引用拍點的時間偏差。",
+        "nextPattern": {
+          "bars": 4,
+          "bpm": 90,
+          "events": [
+            {
+              "beat": 0,
+              "instrumentId": "kick",
+              "velocity": 100
+            },
+            {
+              "beat": 1,
+              "instrumentId": "snare",
+              "velocity": 100
+            },
+            {
+              "beat": 1.5,
+              "instrumentId": "hihat",
+              "velocity": 90
+            },
+            {
+              "beat": 2,
+              "instrumentId": "kick",
+              "velocity": 100
+            },
+            {
+              "beat": 2.75,
+              "instrumentId": "kick",
+              "velocity": 95
+            },
+            {
+              "beat": 3,
+              "instrumentId": "snare",
+              "velocity": 100
+            },
+            {
+              "beat": 3.5,
+              "instrumentId": "hihat",
+              "velocity": 90
+            },
+            {
+              "beat": 4,
+              "instrumentId": "kick",
+              "velocity": 100
+            },
+            {
+              "beat": 5,
+              "instrumentId": "snare",
+              "velocity": 100
+            },
+            {
+              "beat": 5.5,
+              "instrumentId": "hihat",
+              "velocity": 90
+            },
+            {
+              "beat": 6,
+              "instrumentId": "kick",
+              "velocity": 100
+            },
+            {
+              "beat": 6.75,
+              "instrumentId": "kick",
+              "velocity": 95
+            },
+            {
+              "beat": 7,
+              "instrumentId": "snare",
+              "velocity": 100
+            },
+            {
+              "beat": 7.5,
+              "instrumentId": "hihat",
+              "velocity": 90
+            },
+            {
+              "beat": 8,
+              "instrumentId": "kick",
+              "velocity": 100
+            },
+            {
+              "beat": 9,
+              "instrumentId": "snare",
+              "velocity": 100
+            },
+            {
+              "beat": 9.5,
+              "instrumentId": "hihat",
+              "velocity": 90
+            },
+            {
+              "beat": 10,
+              "instrumentId": "kick",
+              "velocity": 100
+            },
+            {
+              "beat": 10.75,
+              "instrumentId": "kick",
+              "velocity": 95
+            },
+            {
+              "beat": 11,
+              "instrumentId": "snare",
+              "velocity": 100
+            },
+            {
+              "beat": 11.5,
+              "instrumentId": "hihat",
+              "velocity": 90
+            },
+            {
+              "beat": 12,
+              "instrumentId": "kick",
+              "velocity": 100
+            },
+            {
+              "beat": 13,
+              "instrumentId": "snare",
+              "velocity": 100
+            },
+            {
+              "beat": 13.5,
+              "instrumentId": "hihat",
+              "velocity": 90
+            },
+            {
+              "beat": 14,
+              "instrumentId": "kick",
+              "velocity": 100
+            },
+            {
+              "beat": 14.75,
+              "instrumentId": "kick",
+              "velocity": 95
+            },
+            {
+              "beat": 15,
+              "instrumentId": "snare",
+              "velocity": 100
+            },
+            {
+              "beat": 15.5,
+              "instrumentId": "hihat",
+              "velocity": 90
+            }
+          ],
+          "timeSignature": [
+            4,
+            4
+          ],
+          "version": 1
+        },
+        "targetBpm": 90
+      },
+      "savedExerciseMatchesOriginal": true,
+      "adviceHttpStatus": 200
+    },
+    {
+      "label": "T2",
+      "attemptId": "8f8472a564584a5380e5e768168ac360",
+      "adviceRequestId": "91424dd092eb45abbb3131bfc985cd0d",
+      "timeLocal": "2026-12-16T23:11:12+08:00",
+      "patternMatchesG2": true,
+      "scoreRequest": {
+        "options": {
+          "hitWindowMs": 100
+        },
+        "pattern": {
+          "bars": 4,
+          "bpm": 90,
+          "events": [
+            {
+              "beat": 0,
+              "instrumentId": "kick",
+              "velocity": 100
+            },
+            {
+              "beat": 1,
+              "instrumentId": "snare",
+              "velocity": 100
+            },
+            {
+              "beat": 1.5,
+              "instrumentId": "hihat",
+              "velocity": 90
+            },
+            {
+              "beat": 2,
+              "instrumentId": "kick",
+              "velocity": 100
+            },
+            {
+              "beat": 2.75,
+              "instrumentId": "kick",
+              "velocity": 95
+            },
+            {
+              "beat": 3,
+              "instrumentId": "snare",
+              "velocity": 100
+            },
+            {
+              "beat": 3.5,
+              "instrumentId": "hihat",
+              "velocity": 90
+            },
+            {
+              "beat": 4,
+              "instrumentId": "kick",
+              "velocity": 100
+            },
+            {
+              "beat": 5,
+              "instrumentId": "snare",
+              "velocity": 100
+            },
+            {
+              "beat": 5.5,
+              "instrumentId": "hihat",
+              "velocity": 90
+            },
+            {
+              "beat": 6,
+              "instrumentId": "kick",
+              "velocity": 100
+            },
+            {
+              "beat": 6.75,
+              "instrumentId": "kick",
+              "velocity": 95
+            },
+            {
+              "beat": 7,
+              "instrumentId": "snare",
+              "velocity": 100
+            },
+            {
+              "beat": 7.5,
+              "instrumentId": "hihat",
+              "velocity": 90
+            },
+            {
+              "beat": 8,
+              "instrumentId": "kick",
+              "velocity": 100
+            },
+            {
+              "beat": 9,
+              "instrumentId": "snare",
+              "velocity": 100
+            },
+            {
+              "beat": 9.5,
+              "instrumentId": "hihat",
+              "velocity": 90
+            },
+            {
+              "beat": 10,
+              "instrumentId": "kick",
+              "velocity": 100
+            },
+            {
+              "beat": 10.75,
+              "instrumentId": "kick",
+              "velocity": 95
+            },
+            {
+              "beat": 11,
+              "instrumentId": "snare",
+              "velocity": 100
+            },
+            {
+              "beat": 11.5,
+              "instrumentId": "hihat",
+              "velocity": 90
+            },
+            {
+              "beat": 12,
+              "instrumentId": "kick",
+              "velocity": 100
+            },
+            {
+              "beat": 13,
+              "instrumentId": "snare",
+              "velocity": 100
+            },
+            {
+              "beat": 13.5,
+              "instrumentId": "hihat",
+              "velocity": 90
+            },
+            {
+              "beat": 14,
+              "instrumentId": "kick",
+              "velocity": 100
+            },
+            {
+              "beat": 14.75,
+              "instrumentId": "kick",
+              "velocity": 95
+            },
+            {
+              "beat": 15,
+              "instrumentId": "snare",
+              "velocity": 100
+            },
+            {
+              "beat": 15.5,
+              "instrumentId": "hihat",
+              "velocity": 90
+            }
+          ],
+          "timeSignature": [
+            4,
+            4
+          ],
+          "version": 1
+        },
+        "performance": [
+          {
+            "instrumentId": "kick",
+            "timeMs": 35.278000000005704
+          },
+          {
+            "instrumentId": "snare",
+            "timeMs": 737.8780001430569
+          },
+          {
+            "instrumentId": "hihat",
+            "timeMs": 1382.8780001430569
+          },
+          {
+            "instrumentId": "kick",
+            "timeMs": 1982.6780000953731
+          },
+          {
+            "instrumentId": "kick",
+            "timeMs": 2361.878000143057
+          },
+          {
+            "instrumentId": "hihat",
+            "timeMs": 2645.7780000000057
+          },
+          {
+            "instrumentId": "snare",
+            "timeMs": 2945.2780000000057
+          },
+          {
+            "instrumentId": "kick",
+            "timeMs": 3335.178000095373
+          },
+          {
+            "instrumentId": "snare",
+            "timeMs": 3843.2780000000057
+          },
+          {
+            "instrumentId": "hihat",
+            "timeMs": 4189.778000000006
+          },
+          {
+            "instrumentId": "kick",
+            "timeMs": 4653.878000143057
+          },
+          {
+            "instrumentId": "snare",
+            "timeMs": 4969.078000190741
+          },
+          {
+            "instrumentId": "hihat",
+            "timeMs": 5223.078000190741
+          },
+          {
+            "instrumentId": "kick",
+            "timeMs": 5495.578000190741
+          },
+          {
+            "instrumentId": "snare",
+            "timeMs": 5930.578000190741
+          },
+          {
+            "instrumentId": "hihat",
+            "timeMs": 6259.378000143057
+          },
+          {
+            "instrumentId": "kick",
+            "timeMs": 6590.278000000006
+          },
+          {
+            "instrumentId": "kick",
+            "timeMs": 7235.478000047689
+          },
+          {
+            "instrumentId": "snare",
+            "timeMs": 7504.178000095373
+          },
+          {
+            "instrumentId": "hihat",
+            "timeMs": 7700.678000095373
+          },
+          {
+            "instrumentId": "kick",
+            "timeMs": 8238.378000143057
+          },
+          {
+            "instrumentId": "snare",
+            "timeMs": 8853.778000000006
+          },
+          {
+            "instrumentId": "hihat",
+            "timeMs": 9064.278000000006
+          },
+          {
+            "instrumentId": "kick",
+            "timeMs": 9422.97800004769
+          },
+          {
+            "instrumentId": "kick",
+            "timeMs": 9828.378000143057
+          },
+          {
+            "instrumentId": "snare",
+            "timeMs": 10082.878000143057
+          },
+          {
+            "instrumentId": "hihat",
+            "timeMs": 10309.178000095373
+          }
+        ],
+        "version": 2
+      },
+      "scoreResult": {
+        "accuracy": 0.42857142857142855,
+        "expectedCount": 28,
+        "extraCount": 15,
+        "extraPerformanceEventIndices": [
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          18,
+          20,
+          21
+        ],
+        "hitCount": 12,
+        "matches": [
+          {
+            "offsetMs": 35.278000000005704,
+            "patternEventIndex": 0,
+            "performanceEventIndex": 0
+          },
+          {
+            "offsetMs": 71.21133347639022,
+            "patternEventIndex": 1,
+            "performanceEventIndex": 1
+          },
+          {
+            "offsetMs": -69.42199980925943,
+            "patternEventIndex": 15,
+            "performanceEventIndex": 14
+          },
+          {
+            "offsetMs": -73.95533319027618,
+            "patternEventIndex": 16,
+            "performanceEventIndex": 15
+          },
+          {
+            "offsetMs": -76.38866666666127,
+            "patternEventIndex": 17,
+            "performanceEventIndex": 16
+          },
+          {
+            "offsetMs": 68.81133338102245,
+            "patternEventIndex": 18,
+            "performanceEventIndex": 17
+          },
+          {
+            "offsetMs": 34.011333428706166,
+            "patternEventIndex": 20,
+            "performanceEventIndex": 19
+          },
+          {
+            "offsetMs": 64.2780000000057,
+            "patternEventIndex": 23,
+            "performanceEventIndex": 22
+          },
+          {
+            "offsetMs": 89.64466671435548,
+            "patternEventIndex": 24,
+            "performanceEventIndex": 23
+          },
+          {
+            "offsetMs": -4.955333190277088,
+            "patternEventIndex": 25,
+            "performanceEventIndex": 24
+          },
+          {
+            "offsetMs": 82.87800014305685,
+            "patternEventIndex": 26,
+            "performanceEventIndex": 25
+          },
+          {
+            "offsetMs": -24.155333237960804,
+            "patternEventIndex": 27,
+            "performanceEventIndex": 26
+          }
+        ],
+        "meanAbsoluteOffsetMs": 57.91577776983144,
+        "missCount": 16,
+        "missedPatternEventIndices": [
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          19,
+          21,
+          22
+        ],
+        "performedCount": 27,
+        "version": 1
+      },
+      "tutorModel": {
+        "provider": "openrouter",
+        "model": "google/gemini-2.5-flash-lite",
+        "promptVersion": "practice-tutor-v3.1"
+      },
+      "feedback": {
+        "citations": [
+          {
+            "eventIndex": 0,
+            "timing": "late"
+          },
+          {
+            "eventIndex": 1,
+            "timing": "late"
+          },
+          {
+            "eventIndex": 15,
+            "timing": "early"
+          },
+          {
+            "eventIndex": 16,
+            "timing": "early"
+          }
+        ],
+        "method": "repeat_and_check",
+        "tip": "照原譜再打一輪，打完比較標出的拍點，確認這些位置是否更穩定。"
+      },
+      "confirmedCitations": [
+        {
+          "eventIndex": 0,
+          "beat": 0.0,
+          "instrumentId": "kick",
+          "offsetMs": 35.3,
+          "timing": "late"
+        },
+        {
+          "eventIndex": 1,
+          "beat": 1.0,
+          "instrumentId": "snare",
+          "offsetMs": 71.2,
+          "timing": "late"
+        },
+        {
+          "eventIndex": 15,
+          "beat": 9.0,
+          "instrumentId": "snare",
+          "offsetMs": -69.4,
+          "timing": "early"
+        },
+        {
+          "eventIndex": 16,
+          "beat": 9.5,
+          "instrumentId": "hihat",
+          "offsetMs": -74.0,
+          "timing": "early"
+        }
+      ],
+      "tutorProposal": {
+        "action": "repeat",
+        "targetBpm": 90,
+        "evidence": [
+          {
+            "metric": "missCount",
+            "value": 16
+          },
+          {
+            "metric": "lateCount",
+            "value": 7
+          },
+          {
+            "metric": "earlyCount",
+            "value": 5
+          }
+        ],
+        "drill": {
+          "startBeat": 0,
+          "beatCount": 16,
+          "instrumentId": null,
+          "citations": [
+            {
+              "eventIndex": 0,
+              "timing": "late"
+            },
+            {
+              "eventIndex": 1,
+              "timing": "late"
+            },
+            {
+              "eventIndex": 15,
+              "timing": "early"
+            },
+            {
+              "eventIndex": 16,
+              "timing": "early"
+            }
+          ]
+        }
+      },
+      "hostAndVerifier": {
+        "hostChecks": {
+          "passed": true,
+          "errors": []
+        },
+        "verifierApproved": false,
+        "verifierDiagnostics": [
+          "The proposed drill citations are not supported by the evidence. The eventIndex 0 is 'late' in the evidence, but the proposal states 'late'. The eventIndex 1 is 'late' in the evidence, but the proposal states 'late'. The eventIndex 15 is 'early' in the evidence, but the proposal states 'early'. The e"
+        ],
+        "scopeIssue": {
+          "code": "SCHEMA_INVALID",
+          "path": "/drill",
+          "message": "整個鼓件小節完全漏打。請以 measuredFocusedOption 指定的鼓件與四拍範圍練習。"
+        }
+      },
+      "savedExercise": null,
+      "savedExerciseMatchesOriginal": null,
+      "adviceHttpStatus": 200
+    },
+    {
+      "label": "T3",
+      "attemptId": "d3d5998393bf450aa194f9d170e02b32",
+      "adviceRequestId": "59dfa10f45eb420ab7a0e4c782943d91",
+      "timeLocal": "2026-12-16T23:11:44+08:00",
+      "patternMatchesG2": true,
+      "scoreRequest": {
+        "options": {
+          "hitWindowMs": 100
+        },
+        "pattern": {
+          "bars": 4,
+          "bpm": 90,
+          "events": [
+            {
+              "beat": 0,
+              "instrumentId": "kick",
+              "velocity": 100
+            },
+            {
+              "beat": 1,
+              "instrumentId": "snare",
+              "velocity": 100
+            },
+            {
+              "beat": 1.5,
+              "instrumentId": "hihat",
+              "velocity": 90
+            },
+            {
+              "beat": 2,
+              "instrumentId": "kick",
+              "velocity": 100
+            },
+            {
+              "beat": 2.75,
+              "instrumentId": "kick",
+              "velocity": 95
+            },
+            {
+              "beat": 3,
+              "instrumentId": "snare",
+              "velocity": 100
+            },
+            {
+              "beat": 3.5,
+              "instrumentId": "hihat",
+              "velocity": 90
+            },
+            {
+              "beat": 4,
+              "instrumentId": "kick",
+              "velocity": 100
+            },
+            {
+              "beat": 5,
+              "instrumentId": "snare",
+              "velocity": 100
+            },
+            {
+              "beat": 5.5,
+              "instrumentId": "hihat",
+              "velocity": 90
+            },
+            {
+              "beat": 6,
+              "instrumentId": "kick",
+              "velocity": 100
+            },
+            {
+              "beat": 6.75,
+              "instrumentId": "kick",
+              "velocity": 95
+            },
+            {
+              "beat": 7,
+              "instrumentId": "snare",
+              "velocity": 100
+            },
+            {
+              "beat": 7.5,
+              "instrumentId": "hihat",
+              "velocity": 90
+            },
+            {
+              "beat": 8,
+              "instrumentId": "kick",
+              "velocity": 100
+            },
+            {
+              "beat": 9,
+              "instrumentId": "snare",
+              "velocity": 100
+            },
+            {
+              "beat": 9.5,
+              "instrumentId": "hihat",
+              "velocity": 90
+            },
+            {
+              "beat": 10,
+              "instrumentId": "kick",
+              "velocity": 100
+            },
+            {
+              "beat": 10.75,
+              "instrumentId": "kick",
+              "velocity": 95
+            },
+            {
+              "beat": 11,
+              "instrumentId": "snare",
+              "velocity": 100
+            },
+            {
+              "beat": 11.5,
+              "instrumentId": "hihat",
+              "velocity": 90
+            },
+            {
+              "beat": 12,
+              "instrumentId": "kick",
+              "velocity": 100
+            },
+            {
+              "beat": 13,
+              "instrumentId": "snare",
+              "velocity": 100
+            },
+            {
+              "beat": 13.5,
+              "instrumentId": "hihat",
+              "velocity": 90
+            },
+            {
+              "beat": 14,
+              "instrumentId": "kick",
+              "velocity": 100
+            },
+            {
+              "beat": 14.75,
+              "instrumentId": "kick",
+              "velocity": 95
+            },
+            {
+              "beat": 15,
+              "instrumentId": "snare",
+              "velocity": 100
+            },
+            {
+              "beat": 15.5,
+              "instrumentId": "hihat",
+              "velocity": 90
+            }
+          ],
+          "timeSignature": [
+            4,
+            4
+          ],
+          "version": 1
+        },
+        "performance": [
+          {
+            "instrumentId": "kick",
+            "timeMs": 30.374000143056037
+          },
+          {
+            "instrumentId": "snare",
+            "timeMs": 601.6740000953723
+          },
+          {
+            "instrumentId": "hihat",
+            "timeMs": 1004.9740000476886
+          },
+          {
+            "instrumentId": "kick",
+            "timeMs": 1349.9740000476886
+          },
+          {
+            "instrumentId": "kick",
+            "timeMs": 1888.874000143056
+          },
+          {
+            "instrumentId": "snare",
+            "timeMs": 2100.1740000953723
+          },
+          {
+            "instrumentId": "hihat",
+            "timeMs": 2414.774000000005
+          },
+          {
+            "instrumentId": "kick",
+            "timeMs": 2744.9740000476886
+          },
+          {
+            "instrumentId": "snare",
+            "timeMs": 3330.1740000953723
+          },
+          {
+            "instrumentId": "hihat",
+            "timeMs": 3856.374000143056
+          },
+          {
+            "instrumentId": "kick",
+            "timeMs": 4024.374000143056
+          },
+          {
+            "instrumentId": "kick",
+            "timeMs": 4590.174000095372
+          },
+          {
+            "instrumentId": "snare",
+            "timeMs": 4726.573999952321
+          },
+          {
+            "instrumentId": "hihat",
+            "timeMs": 5025.274000000005
+          },
+          {
+            "instrumentId": "kick",
+            "timeMs": 5371.774000000005
+          },
+          {
+            "instrumentId": "snare",
+            "timeMs": 6019.073999952321
+          },
+          {
+            "instrumentId": "hihat",
+            "timeMs": 6495.274000000005
+          },
+          {
+            "instrumentId": "kick",
+            "timeMs": 6660.474000047689
+          },
+          {
+            "instrumentId": "kick",
+            "timeMs": 7245.573999952321
+          },
+          {
+            "instrumentId": "snare",
+            "timeMs": 7410.573999952321
+          },
+          {
+            "instrumentId": "hihat",
+            "timeMs": 7784.674000095372
+          },
+          {
+            "instrumentId": "kick",
+            "timeMs": 8114.174000095372
+          },
+          {
+            "instrumentId": "snare",
+            "timeMs": 8505.774000000005
+          },
+          {
+            "instrumentId": "hihat",
+            "timeMs": 8807.073999952321
+          },
+          {
+            "instrumentId": "kick",
+            "timeMs": 9194.674000095372
+          },
+          {
+            "instrumentId": "kick",
+            "timeMs": 9495.674000095372
+          },
+          {
+            "instrumentId": "snare",
+            "timeMs": 9839.974000047689
+          },
+          {
+            "instrumentId": "hihat",
+            "timeMs": 10200.073999952321
+          }
+        ],
+        "version": 2
+      },
+      "scoreResult": {
+        "accuracy": 0.6071428571428571,
+        "expectedCount": 28,
+        "extraCount": 11,
+        "extraPerformanceEventIndices": [
+          5,
+          9,
+          16,
+          20,
+          21,
+          22,
+          23,
+          24,
+          25,
+          26,
+          27
+        ],
+        "hitCount": 17,
+        "matches": [
+          {
+            "offsetMs": 30.374000143056037,
+            "patternEventIndex": 0,
+            "performanceEventIndex": 0
+          },
+          {
+            "offsetMs": -64.99266657129431,
+            "patternEventIndex": 1,
+            "performanceEventIndex": 1
+          },
+          {
+            "offsetMs": 4.974000047688605,
+            "patternEventIndex": 2,
+            "performanceEventIndex": 2
+          },
+          {
+            "offsetMs": 16.640666714355348,
+            "patternEventIndex": 3,
+            "performanceEventIndex": 3
+          },
+          {
+            "offsetMs": 55.54066680972278,
+            "patternEventIndex": 4,
+            "performanceEventIndex": 4
+          },
+          {
+            "offsetMs": 81.4406666666714,
+            "patternEventIndex": 6,
+            "performanceEventIndex": 6
+          },
+          {
+            "offsetMs": 78.30733338102209,
+            "patternEventIndex": 7,
+            "performanceEventIndex": 7
+          },
+          {
+            "offsetMs": -3.159333237961164,
+            "patternEventIndex": 8,
+            "performanceEventIndex": 8
+          },
+          {
+            "offsetMs": 24.374000143056037,
+            "patternEventIndex": 10,
+            "performanceEventIndex": 10
+          },
+          {
+            "offsetMs": 90.17400009537232,
+            "patternEventIndex": 11,
+            "performanceEventIndex": 11
+          },
+          {
+            "offsetMs": 59.907333285654204,
+            "patternEventIndex": 12,
+            "performanceEventIndex": 12
+          },
+          {
+            "offsetMs": 25.27400000000489,
+            "patternEventIndex": 13,
+            "performanceEventIndex": 13
+          },
+          {
+            "offsetMs": 38.44066666667186,
+            "patternEventIndex": 14,
+            "performanceEventIndex": 14
+          },
+          {
+            "offsetMs": 19.073999952321174,
+            "patternEventIndex": 15,
+            "performanceEventIndex": 15
+          },
+          {
+            "offsetMs": -6.192666618978365,
+            "patternEventIndex": 17,
+            "performanceEventIndex": 17
+          },
+          {
+            "offsetMs": 78.9073332856542,
+            "patternEventIndex": 18,
+            "performanceEventIndex": 18
+          },
+          {
+            "offsetMs": 77.24066661898814,
+            "patternEventIndex": 19,
+            "performanceEventIndex": 19
+          }
+        ],
+        "meanAbsoluteOffsetMs": 44.412588249321935,
+        "missCount": 11,
+        "missedPatternEventIndices": [
+          5,
+          9,
+          16,
+          20,
+          21,
+          22,
+          23,
+          24,
+          25,
+          26,
+          27
+        ],
+        "performedCount": 28,
+        "version": 1
+      },
+      "tutorModel": {
+        "provider": "openrouter",
+        "model": "google/gemini-2.5-flash-lite",
+        "promptVersion": "practice-tutor-v3.1"
+      },
+      "feedback": {
+        "citations": [
+          {
+            "eventIndex": 0,
+            "timing": "late"
+          },
+          {
+            "eventIndex": 4,
+            "timing": "late"
+          },
+          {
+            "eventIndex": 6,
+            "timing": "late"
+          },
+          {
+            "eventIndex": 7,
+            "timing": "late"
+          }
+        ],
+        "method": "isolate_then_add",
+        "tip": "先單獨打標出的鼓件，跟著節拍器把這幾個拍點打穩，再加回其他鼓件。"
+      },
+      "confirmedCitations": [
+        {
+          "eventIndex": 0,
+          "beat": 0.0,
+          "instrumentId": "kick",
+          "offsetMs": 30.4,
+          "timing": "late"
+        },
+        {
+          "eventIndex": 4,
+          "beat": 2.75,
+          "instrumentId": "kick",
+          "offsetMs": 55.5,
+          "timing": "late"
+        },
+        {
+          "eventIndex": 6,
+          "beat": 3.5,
+          "instrumentId": "hihat",
+          "offsetMs": 81.4,
+          "timing": "late"
+        },
+        {
+          "eventIndex": 7,
+          "beat": 4.0,
+          "instrumentId": "kick",
+          "offsetMs": 78.3,
+          "timing": "late"
+        }
+      ],
+      "tutorProposal": {
+        "action": "repeat",
+        "targetBpm": 90,
+        "evidence": [
+          {
+            "metric": "missCount",
+            "value": 11
+          },
+          {
+            "metric": "lateCount",
+            "value": 14
+          },
+          {
+            "metric": "meanAbsoluteOffsetMs",
+            "value": 44.412588249321935
+          }
+        ],
+        "drill": {
+          "startBeat": 0,
+          "beatCount": 16,
+          "instrumentId": null,
+          "citations": [
+            {
+              "eventIndex": 0,
+              "timing": "late"
+            },
+            {
+              "eventIndex": 4,
+              "timing": "late"
+            },
+            {
+              "eventIndex": 6,
+              "timing": "late"
+            },
+            {
+              "eventIndex": 7,
+              "timing": "late"
+            },
+            {
+              "eventIndex": 11,
+              "timing": "late"
+            },
+            {
+              "eventIndex": 12,
+              "timing": "late"
+            },
+            {
+              "eventIndex": 18,
+              "timing": "late"
+            },
+            {
+              "eventIndex": 19,
+              "timing": "late"
+            }
+          ]
+        }
+      },
+      "hostAndVerifier": {
+        "hostChecks": {
+          "passed": true,
+          "errors": []
+        },
+        "verifierApproved": true,
+        "verifierDiagnostics": [],
+        "scopeIssue": {
+          "code": "SCHEMA_INVALID",
+          "path": "/drill",
+          "message": "整個鼓件小節完全漏打。請以 measuredFocusedOption 指定的鼓件與四拍範圍練習。"
+        }
+      },
+      "savedExercise": null,
+      "savedExerciseMatchesOriginal": null,
+      "adviceHttpStatus": 200
+    }
+  ],
+  "generations": [
+    {
+      "label": "G1",
+      "requestId": "53fae4158ad04cb4acd3798278ce35f7",
+      "timeLocal": "2026-12-16T23:09:51+08:00",
+      "inputText": "來點普通的hiphop beat",
+      "model": {
+        "provider": "openrouter",
+        "model": "google/gemini-2.5-flash-lite",
+        "promptVersion": "chat-practice-v1.4"
+      },
+      "httpStatus": 200,
+      "verification": "passed",
+      "validation": {
+        "passed": true,
+        "errors": []
+      },
+      "latencyMs": 3722,
+      "difficulty": "standard",
+      "style": "hiphop",
+      "bpm": 90,
+      "eventCount": 24,
+      "pattern": {
+        "version": 1,
+        "bpm": 90,
+        "timeSignature": [
+          4,
+          4
+        ],
+        "bars": 4,
+        "events": [
+          {
+            "beat": 0,
+            "instrumentId": "kick",
+            "velocity": 100
+          },
+          {
+            "beat": 1,
+            "instrumentId": "snare",
+            "velocity": 100
+          },
+          {
+            "beat": 1.5,
+            "instrumentId": "hihat",
+            "velocity": 90
+          },
+          {
+            "beat": 2,
+            "instrumentId": "kick",
+            "velocity": 100
+          },
+          {
+            "beat": 3,
+            "instrumentId": "snare",
+            "velocity": 100
+          },
+          {
+            "beat": 3.5,
+            "instrumentId": "hihat",
+            "velocity": 90
+          },
+          {
+            "beat": 4,
+            "instrumentId": "kick",
+            "velocity": 100
+          },
+          {
+            "beat": 5,
+            "instrumentId": "snare",
+            "velocity": 100
+          },
+          {
+            "beat": 5.5,
+            "instrumentId": "hihat",
+            "velocity": 90
+          },
+          {
+            "beat": 6,
+            "instrumentId": "kick",
+            "velocity": 100
+          },
+          {
+            "beat": 7,
+            "instrumentId": "snare",
+            "velocity": 100
+          },
+          {
+            "beat": 7.5,
+            "instrumentId": "hihat",
+            "velocity": 90
+          },
+          {
+            "beat": 8,
+            "instrumentId": "kick",
+            "velocity": 100
+          },
+          {
+            "beat": 9,
+            "instrumentId": "snare",
+            "velocity": 100
+          },
+          {
+            "beat": 9.5,
+            "instrumentId": "hihat",
+            "velocity": 90
+          },
+          {
+            "beat": 10,
+            "instrumentId": "kick",
+            "velocity": 100
+          },
+          {
+            "beat": 11,
+            "instrumentId": "snare",
+            "velocity": 100
+          },
+          {
+            "beat": 11.5,
+            "instrumentId": "hihat",
+            "velocity": 90
+          },
+          {
+            "beat": 12,
+            "instrumentId": "kick",
+            "velocity": 100
+          },
+          {
+            "beat": 13,
+            "instrumentId": "snare",
+            "velocity": 100
+          },
+          {
+            "beat": 13.5,
+            "instrumentId": "hihat",
+            "velocity": 90
+          },
+          {
+            "beat": 14,
+            "instrumentId": "kick",
+            "velocity": 100
+          },
+          {
+            "beat": 15,
+            "instrumentId": "snare",
+            "velocity": 100
+          },
+          {
+            "beat": 15.5,
+            "instrumentId": "hihat",
+            "velocity": 90
+          }
+        ]
+      },
+      "referenceMatchesG2": null,
+      "targets": [],
+      "deltaFromReference": null,
+      "modelDeltaFromReference": null,
+      "hostTargetRepair": false
+    },
+    {
+      "label": "G2",
+      "requestId": "999d0d87d9b646d68d73a8bb7bad4531",
+      "timeLocal": "2026-12-16T23:10:16+08:00",
+      "inputText": "再來點難度",
+      "model": {
+        "provider": "openrouter",
+        "model": "google/gemini-2.5-flash-lite",
+        "promptVersion": "chat-practice-v1.4"
+      },
+      "httpStatus": 200,
+      "verification": "passed",
+      "validation": {
+        "passed": true,
+        "errors": []
+      },
+      "latencyMs": 3690,
+      "difficulty": "advanced",
+      "style": "hiphop",
+      "bpm": 90,
+      "eventCount": 28,
+      "pattern": {
+        "version": 1,
+        "bpm": 90,
+        "timeSignature": [
+          4,
+          4
+        ],
+        "bars": 4,
+        "events": [
+          {
+            "beat": 0,
+            "instrumentId": "kick",
+            "velocity": 100
+          },
+          {
+            "beat": 1,
+            "instrumentId": "snare",
+            "velocity": 100
+          },
+          {
+            "beat": 1.5,
+            "instrumentId": "hihat",
+            "velocity": 90
+          },
+          {
+            "beat": 2,
+            "instrumentId": "kick",
+            "velocity": 100
+          },
+          {
+            "beat": 2.75,
+            "instrumentId": "kick",
+            "velocity": 95
+          },
+          {
+            "beat": 3,
+            "instrumentId": "snare",
+            "velocity": 100
+          },
+          {
+            "beat": 3.5,
+            "instrumentId": "hihat",
+            "velocity": 90
+          },
+          {
+            "beat": 4,
+            "instrumentId": "kick",
+            "velocity": 100
+          },
+          {
+            "beat": 5,
+            "instrumentId": "snare",
+            "velocity": 100
+          },
+          {
+            "beat": 5.5,
+            "instrumentId": "hihat",
+            "velocity": 90
+          },
+          {
+            "beat": 6,
+            "instrumentId": "kick",
+            "velocity": 100
+          },
+          {
+            "beat": 6.75,
+            "instrumentId": "kick",
+            "velocity": 95
+          },
+          {
+            "beat": 7,
+            "instrumentId": "snare",
+            "velocity": 100
+          },
+          {
+            "beat": 7.5,
+            "instrumentId": "hihat",
+            "velocity": 90
+          },
+          {
+            "beat": 8,
+            "instrumentId": "kick",
+            "velocity": 100
+          },
+          {
+            "beat": 9,
+            "instrumentId": "snare",
+            "velocity": 100
+          },
+          {
+            "beat": 9.5,
+            "instrumentId": "hihat",
+            "velocity": 90
+          },
+          {
+            "beat": 10,
+            "instrumentId": "kick",
+            "velocity": 100
+          },
+          {
+            "beat": 10.75,
+            "instrumentId": "kick",
+            "velocity": 95
+          },
+          {
+            "beat": 11,
+            "instrumentId": "snare",
+            "velocity": 100
+          },
+          {
+            "beat": 11.5,
+            "instrumentId": "hihat",
+            "velocity": 90
+          },
+          {
+            "beat": 12,
+            "instrumentId": "kick",
+            "velocity": 100
+          },
+          {
+            "beat": 13,
+            "instrumentId": "snare",
+            "velocity": 100
+          },
+          {
+            "beat": 13.5,
+            "instrumentId": "hihat",
+            "velocity": 90
+          },
+          {
+            "beat": 14,
+            "instrumentId": "kick",
+            "velocity": 100
+          },
+          {
+            "beat": 14.75,
+            "instrumentId": "kick",
+            "velocity": 95
+          },
+          {
+            "beat": 15,
+            "instrumentId": "snare",
+            "velocity": 100
+          },
+          {
+            "beat": 15.5,
+            "instrumentId": "hihat",
+            "velocity": 90
+          }
+        ]
+      },
+      "referenceMatchesG2": null,
+      "targets": [],
+      "deltaFromReference": null,
+      "modelDeltaFromReference": null,
+      "hostTargetRepair": false
+    },
+    {
+      "label": "G3",
+      "requestId": "992c7516cebf422781a7cb5d41b2befa",
+      "timeLocal": "2026-12-16T23:12:24+08:00",
+      "inputText": "請根據這則建議編一段練習。\n先單獨打snare的鼓件，跟著節拍器把這幾個拍點打穩，再加回其他鼓件。",
+      "model": {
+        "provider": "openrouter",
+        "model": "google/gemini-2.5-flash-lite",
+        "promptVersion": "chat-practice-v1.5"
+      },
+      "httpStatus": 200,
+      "verification": "rejected",
+      "validation": {
+        "passed": false,
+        "errors": [
+          {
+            "code": "PRACTICE_TARGET_NOT_CHANGED",
+            "path": "/pattern/events",
+            "message": "新譜須保留評分標出的鼓點，並改編該鼓件在同一小節的其他拍點。"
+          }
+        ]
+      },
+      "latencyMs": 6243,
+      "difficulty": "advanced",
+      "style": "rock",
+      "bpm": 90,
+      "eventCount": 27,
+      "pattern": {
+        "version": 1,
+        "bpm": 90,
+        "timeSignature": [
+          4,
+          4
+        ],
+        "bars": 4,
+        "events": [
+          {
+            "beat": 1,
+            "instrumentId": "snare",
+            "velocity": 100
+          },
+          {
+            "beat": 1.5,
+            "instrumentId": "hihat",
+            "velocity": 90
+          },
+          {
+            "beat": 2,
+            "instrumentId": "kick",
+            "velocity": 100
+          },
+          {
+            "beat": 2.75,
+            "instrumentId": "kick",
+            "velocity": 95
+          },
+          {
+            "beat": 3,
+            "instrumentId": "snare",
+            "velocity": 100
+          },
+          {
+            "beat": 3.5,
+            "instrumentId": "hihat",
+            "velocity": 90
+          },
+          {
+            "beat": 4,
+            "instrumentId": "kick",
+            "velocity": 100
+          },
+          {
+            "beat": 5,
+            "instrumentId": "snare",
+            "velocity": 100
+          },
+          {
+            "beat": 5.5,
+            "instrumentId": "hihat",
+            "velocity": 90
+          },
+          {
+            "beat": 6,
+            "instrumentId": "kick",
+            "velocity": 100
+          },
+          {
+            "beat": 6.75,
+            "instrumentId": "kick",
+            "velocity": 95
+          },
+          {
+            "beat": 7,
+            "instrumentId": "snare",
+            "velocity": 100
+          },
+          {
+            "beat": 7.5,
+            "instrumentId": "hihat",
+            "velocity": 90
+          },
+          {
+            "beat": 8,
+            "instrumentId": "kick",
+            "velocity": 100
+          },
+          {
+            "beat": 9,
+            "instrumentId": "snare",
+            "velocity": 100
+          },
+          {
+            "beat": 9.5,
+            "instrumentId": "hihat",
+            "velocity": 90
+          },
+          {
+            "beat": 10,
+            "instrumentId": "kick",
+            "velocity": 100
+          },
+          {
+            "beat": 10.75,
+            "instrumentId": "kick",
+            "velocity": 95
+          },
+          {
+            "beat": 11,
+            "instrumentId": "snare",
+            "velocity": 100
+          },
+          {
+            "beat": 11.5,
+            "instrumentId": "hihat",
+            "velocity": 90
+          },
+          {
+            "beat": 12,
+            "instrumentId": "kick",
+            "velocity": 100
+          },
+          {
+            "beat": 13,
+            "instrumentId": "snare",
+            "velocity": 100
+          },
+          {
+            "beat": 13.5,
+            "instrumentId": "hihat",
+            "velocity": 90
+          },
+          {
+            "beat": 14,
+            "instrumentId": "kick",
+            "velocity": 100
+          },
+          {
+            "beat": 14.75,
+            "instrumentId": "kick",
+            "velocity": 95
+          },
+          {
+            "beat": 15,
+            "instrumentId": "snare",
+            "velocity": 100
+          },
+          {
+            "beat": 15.5,
+            "instrumentId": "hihat",
+            "velocity": 90
+          }
+        ]
+      },
+      "referenceMatchesG2": true,
+      "targets": [
+        {
+          "eventIndex": 0,
+          "beat": 0,
+          "instrumentId": "kick",
+          "velocity": 100
+        },
+        {
+          "eventIndex": 4,
+          "beat": 2.75,
+          "instrumentId": "kick",
+          "velocity": 95
+        },
+        {
+          "eventIndex": 6,
+          "beat": 3.5,
+          "instrumentId": "hihat",
+          "velocity": 90
+        },
+        {
+          "eventIndex": 7,
+          "beat": 4,
+          "instrumentId": "kick",
+          "velocity": 100
+        }
+      ],
+      "deltaFromReference": {
+        "added": [],
+        "removed": [
+          [
+            0,
+            "kick"
+          ]
+        ]
+      },
+      "modelDeltaFromReference": {
+        "added": [],
+        "removed": [
+          [
+            0,
+            "kick"
+          ]
+        ]
+      },
+      "hostTargetRepair": false
+    },
+    {
+      "label": "G4",
+      "requestId": "0d18c158f18a4203a64d865b5c0076db",
+      "timeLocal": "2026-12-16T23:12:40+08:00",
+      "inputText": "請根據這則建議編一段練習。\n先單獨打snare的鼓件，跟著節拍器把這幾個拍點打穩，再加回其他鼓件。",
+      "model": {
+        "provider": "openrouter",
+        "model": "google/gemini-2.5-flash-lite",
+        "promptVersion": "chat-practice-v1.5"
+      },
+      "httpStatus": 200,
+      "verification": "passed",
+      "validation": {
+        "passed": true,
+        "errors": []
+      },
+      "latencyMs": 7344,
+      "difficulty": "advanced",
+      "style": "rock",
+      "bpm": 90,
+      "eventCount": 25,
+      "pattern": {
+        "version": 1,
+        "bpm": 90,
+        "timeSignature": [
+          4,
+          4
+        ],
+        "bars": 4,
+        "events": [
+          {
+            "beat": 0,
+            "instrumentId": "kick",
+            "velocity": 100
+          },
+          {
+            "beat": 1,
+            "instrumentId": "snare",
+            "velocity": 100
+          },
+          {
+            "beat": 1.5,
+            "instrumentId": "hihat",
+            "velocity": 90
+          },
+          {
+            "beat": 2.75,
+            "instrumentId": "kick",
+            "velocity": 95
+          },
+          {
+            "beat": 3,
+            "instrumentId": "snare",
+            "velocity": 100
+          },
+          {
+            "beat": 3.25,
+            "instrumentId": "hihat",
+            "velocity": 80
+          },
+          {
+            "beat": 3.5,
+            "instrumentId": "hihat",
+            "velocity": 90
+          },
+          {
+            "beat": 4,
+            "instrumentId": "kick",
+            "velocity": 100
+          },
+          {
+            "beat": 5,
+            "instrumentId": "snare",
+            "velocity": 100
+          },
+          {
+            "beat": 5.5,
+            "instrumentId": "hihat",
+            "velocity": 90
+          },
+          {
+            "beat": 6.75,
+            "instrumentId": "kick",
+            "velocity": 95
+          },
+          {
+            "beat": 7,
+            "instrumentId": "snare",
+            "velocity": 100
+          },
+          {
+            "beat": 7.5,
+            "instrumentId": "hihat",
+            "velocity": 90
+          },
+          {
+            "beat": 8,
+            "instrumentId": "kick",
+            "velocity": 100
+          },
+          {
+            "beat": 9,
+            "instrumentId": "snare",
+            "velocity": 100
+          },
+          {
+            "beat": 9.5,
+            "instrumentId": "hihat",
+            "velocity": 90
+          },
+          {
+            "beat": 10.75,
+            "instrumentId": "kick",
+            "velocity": 95
+          },
+          {
+            "beat": 11,
+            "instrumentId": "snare",
+            "velocity": 100
+          },
+          {
+            "beat": 11.5,
+            "instrumentId": "hihat",
+            "velocity": 90
+          },
+          {
+            "beat": 12,
+            "instrumentId": "kick",
+            "velocity": 100
+          },
+          {
+            "beat": 13,
+            "instrumentId": "snare",
+            "velocity": 100
+          },
+          {
+            "beat": 13.5,
+            "instrumentId": "hihat",
+            "velocity": 90
+          },
+          {
+            "beat": 14.75,
+            "instrumentId": "kick",
+            "velocity": 95
+          },
+          {
+            "beat": 15,
+            "instrumentId": "snare",
+            "velocity": 100
+          },
+          {
+            "beat": 15.5,
+            "instrumentId": "hihat",
+            "velocity": 90
+          }
+        ]
+      },
+      "referenceMatchesG2": true,
+      "targets": [
+        {
+          "eventIndex": 0,
+          "beat": 0,
+          "instrumentId": "kick",
+          "velocity": 100
+        },
+        {
+          "eventIndex": 4,
+          "beat": 2.75,
+          "instrumentId": "kick",
+          "velocity": 95
+        },
+        {
+          "eventIndex": 6,
+          "beat": 3.5,
+          "instrumentId": "hihat",
+          "velocity": 90
+        },
+        {
+          "eventIndex": 7,
+          "beat": 4,
+          "instrumentId": "kick",
+          "velocity": 100
+        }
+      ],
+      "deltaFromReference": {
+        "added": [
+          [
+            3.25,
+            "hihat"
+          ]
+        ],
+        "removed": [
+          [
+            2,
+            "kick"
+          ],
+          [
+            6,
+            "kick"
+          ],
+          [
+            10,
+            "kick"
+          ],
+          [
+            14,
+            "kick"
+          ]
+        ]
+      },
+      "modelDeltaFromReference": {
+        "added": [],
+        "removed": [
+          [
+            2,
+            "kick"
+          ],
+          [
+            6,
+            "kick"
+          ],
+          [
+            10,
+            "kick"
+          ],
+          [
+            14,
+            "kick"
+          ]
+        ]
+      },
+      "hostTargetRepair": true
+    }
+  ]
+}

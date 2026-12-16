@@ -11,10 +11,12 @@
 
 ## 難度
 
-| 規則 | beginner | standard |
-| --- | --- | --- |
-| 事件 beat 格線 | 0.5 倍數 | 0.25 倍數 |
-| 同拍最多不同鼓聲 | 2 | 3 |
+| 規則 | beginner | standard | advanced |
+| --- | --- | --- | --- |
+| 事件 beat 格線 | 0.5 倍數 | 0.25 倍數 | 0.25 倍數 |
+| 同拍最多不同鼓聲 | 2 | 3 | 3 |
+
+進階譜至少有兩次大鼓或小鼓落在非整拍，或至少一個小節的拍點／鼓件配置與其他小節不同。力度的差異不計入小節變化。練習重點的必要拍點仍須滿足。
 
 ## 練習重點（團隊操作性定義，不是曲風理論）
 
@@ -29,6 +31,8 @@ base=0/4/8/12。符合 focus 不代表只能出現必要拍點，仍可在允許
 B 在付費生成前檢查 focus/鼓聲相容，衝突回 INVALID_REQUEST；D 假設 request 已驗證，仍須驗生成譜滿足該 request。
 
 生成唯一診斷為 `FOCUS_REQUIREMENT_MISSING` 時，Host 可依本節補齊必要鼓點，保留既有事件，再交 D 完整檢查。反拍踩鈸使用小節內第一個可加鼓聲的指定拍點。若會超過同拍鼓聲或總事件上限，仍回原始拒絕。成功回應用 `repair.addedEventCount` 表示補拍數，實驗模式保存模型原始結果。
+
+進階候選譜可修正事件順序、必要拍點及缺少的進階變化。Host 先排序並補齊必要拍點，再視驗證結果於第 2、4 小節加入非整拍鼓點，優先選擇允許的大鼓或小鼓。若進階續編回傳相同的拍點配置，也可補上同類變化。每次修正均保留原有鼓點，並交 D 完整重驗。
 
 ## 曲風與品質
 
@@ -50,6 +54,7 @@ style 固定 rock/funk/hiphop，C 在 Prompt 提供風格方向並遵守難度/f
 | TOO_MANY_SIMULTANEOUS | 同拍超出鼓聲數；/pattern/events |
 | INSTRUMENT_NOT_ALLOWED | 超出 request 子集合；/pattern/events/0/instrumentId |
 | FOCUS_REQUIREMENT_MISSING | 任一小節未達 focus；/pattern/events，message 指明小節/拍點 |
+| ADVANCED_VARIATION_MISSING | 進階譜缺少規定的切分或小節變化；/pattern/events |
 
 ## 評分 v1
 

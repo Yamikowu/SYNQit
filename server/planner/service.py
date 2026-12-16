@@ -107,6 +107,13 @@ def resolve_generation_metadata(
     }
 
 
+ADVANCED_RHYTHM_RULE = (
+    "For advanced difficulty, include at least two kick or snare events at non-integer beats, "
+    "or make at least one bar differ from another in its beat positions or instruments. "
+    "Variation in velocity alone does not count. Keep the requested BPM, allowed drums and focus hits."
+)
+
+
 def build_prompts(request: PracticeRequest, prompt_version: str = DEFAULT_PROMPT_VERSION) -> tuple[str, str]:
     """Build system and user prompts according to the requested promptVersion."""
     style = request["style"]
@@ -190,6 +197,8 @@ def build_prompts(request: PracticeRequest, prompt_version: str = DEFAULT_PROMPT
         f"- focus: {focus}\n"
         f"- allowedInstruments: {json.dumps(allowed)}\n"
     )
+    if difficulty == "advanced":
+        system_prompt += "\n" + ADVANCED_RHYTHM_RULE
     return system_prompt, user_prompt
 
 

@@ -46,6 +46,11 @@ describe('Practice workspace interactions', () => {
     render(<Practice active settings={{ api: createFixtureApi(), mode: 'http' }} createPlayer={factory} />);
     await openAiOptions();
     await screen.findByRole('button', { name: /生成練習/ });
+    const difficulty = screen.getByLabelText<HTMLSelectElement>('程度');
+    fireEvent.change(difficulty, { target: { value: 'advanced' } });
+    expect(difficulty.value).toBe('advanced');
+    expect(screen.getByText(/須有切分或小節間的節奏變化/)).toBeTruthy();
+    fireEvent.change(difficulty, { target: { value: 'beginner' } });
     const focus = screen.getByLabelText('練習重點');
     const hihat = screen.getByRole('checkbox', { name: 'Hi-Hat' });
     fireEvent.click(hihat);

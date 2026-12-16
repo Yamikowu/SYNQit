@@ -1,0 +1,90 @@
+{
+  "contractVersion": 2,
+  "sourceRevision": "364476b5620c8a9a89c7c257f7dde94a1b203a47",
+  "workingTreeModified": true,
+  "historicalChecks": [
+    {
+      "caseId": "V1-01",
+      "source": "raw_20261029T071354Z_batch-baseline-beginner-offbeat_hihat_planner-v2.0-baseline.json",
+      "validation": {
+        "passed": false,
+        "errors": [
+          {
+            "code": "SCHEMA_INVALID",
+            "path": "/pattern/events/0/velocity",
+            "message": "0.9 is not of type 'integer'"
+          }
+        ]
+      }
+    },
+    {
+      "caseId": "V1-02-original",
+      "source": "raw_20261029T071414Z_batch-baseline-beginner-kick_coordination_planner-v2.0-baseline.json",
+      "validation": {
+        "passed": false,
+        "errors": [
+          {
+            "code": "SCHEMA_INVALID",
+            "path": "/pattern/events/0/velocity",
+            "message": "0.7 is not of type 'integer'"
+          }
+        ]
+      }
+    },
+    {
+      "caseId": "V1-02-strict",
+      "source": "raw_20261029T071611Z_batch-1-strict-beginner-kick_coordination_planner-v2.1-strict.json",
+      "validation": {
+        "passed": true,
+        "errors": []
+      }
+    },
+    {
+      "caseId": "V1-02-controlled-focus",
+      "source": "controlled fixture",
+      "validation": {
+        "passed": false,
+        "errors": [
+          {
+            "code": "FOCUS_REQUIREMENT_MISSING",
+            "path": "/pattern/events",
+            "message": "未達成練習重點 steady_backbeat。第 3 小節缺少 snare：beat 9（第 3 小節第 2 拍）"
+          }
+        ]
+      }
+    }
+  ],
+  "controlledBackbeat": {
+    "before": {
+      "passed": false,
+      "errors": [
+        {
+          "code": "FOCUS_REQUIREMENT_MISSING",
+          "path": "/pattern/events",
+          "message": "未達成練習重點 steady_backbeat。第 1 小節缺少 snare：beat 3（第 1 小節第 4 拍）；第 2 小節缺少 snare：beat 7（第 2 小節第 4 拍）；第 3 小節缺少 snare：beat 11（第 3 小節第 4 拍）；第 4 小節缺少 snare：beat 15（第 4 小節第 4 拍）"
+        }
+      ]
+    },
+    "after": {
+      "passed": true,
+      "errors": []
+    },
+    "addedEventCount": 4
+  },
+  "controlledAdvice": [
+    {
+      "caseId": "V1-03-corrected",
+      "evidenceType": "controlled model injection",
+      "measuredLateCount": 0,
+      "fabricatedLateCount": 4,
+      "status": 200
+    },
+    {
+      "caseId": "V1-03-persistent-fabrication",
+      "evidenceType": "controlled model injection",
+      "measuredLateCount": 0,
+      "fabricatedLateCount": 4,
+      "status": 422
+    }
+  ]
+}

@@ -1,4 +1,4 @@
-import type { Advice, EventTiming, EvidenceMetric, PracticeAdviceSuccess, ScoreRequest, ScoreResult } from '../../contracts';
+import type { Advice, EventTiming, EvidenceMetric, PracticeAdviceSuccess, PracticeFeedback, ScoreRequest, ScoreResult } from '../../contracts';
 import ErrorPanel from './ErrorPanel';
 import { eventTiming, ON_TIME_WINDOW_MS } from './follow-contract';
 import { describeBeat, sameEvents } from './pattern';
@@ -75,7 +75,17 @@ function AdviceView({ status, advice, error, onRetry, onUse, fixture, pattern, o
     {status === 'loading' && <p role="status">已完成評分，正在準備下一次練習建議…</p>}
     {status === 'error' && error && <ErrorPanel error={error} message="成績已保存。要再試一次取得建議嗎？" retry={onRetry} label="重試取得建議" />}
     {feedback && <>
-      <h4>AI 文字建議</h4>
+      <h4>實際評分拍點</h4>
+      <ul className="practice-evidence" aria-label="實際評分拍點">
+        {feedback.citations.map(({ eventIndex }) => {
+          const { beat, instrumentId } = pattern.events[eventIndex];
+          const match = offsets.get(eventIndex);
+          return <li key={eventIndex}>
+            {describeBeat(beat)} · {INSTRUMENT_LABELS[instrumentId]} · {match ? offsetLabel(match.offsetMs) : '漏打'}
+          </li>;
+        })}
+      </ul>
+      <h4>{feedback.method ? 'AI 練習建議' : '練習建議'}</h4>
       <p className="practice-advice-message">{feedback.tip}</p>
     </>}
     {exercise && (!feedback || changed) && <>
@@ -85,14 +95,14 @@ function AdviceView({ status, advice, error, onRetry, onUse, fixture, pattern, o
       {changed && <button type="button" className="practice-primary" onClick={() => onUse(exercise)}>套用建議</button>}
       {fallback && <button type="button" className="practice-secondary" onClick={onRetry}>重試 AI 建議</button>}
     </>}
-    {(feedback || exercise) && (
+    {exercise && (
       <details className="practice-details"><summary>建議依據</summary>
         <ul className="practice-evidence" aria-label="引用證據">
-          {(feedback?.citations ?? exercise?.drill?.citations)?.map(({ eventIndex, timing }) => {
+          {!feedback && exercise.drill?.citations.map(({ eventIndex }) => {
             const event = pattern.events[eventIndex];
             const match = offsets.get(eventIndex);
             return <li key={eventIndex}>
-              {describeBeat(event.beat)} · {INSTRUMENT_LABELS[event.instrumentId]} · {match ? offsetLabel(match.offsetMs) : TIMING_LABELS[timing]}
+              {describeBeat(event.beat)} · {INSTRUMENT_LABELS[event.instrumentId]} · {match ? offsetLabel(match.offsetMs) : '漏打'}
             </li>;
           })}
           {exercise?.evidence.map((item) => <li key={item.metric}>{evidenceText(item.metric, item.value)}</li>)}
@@ -102,11 +112,13 @@ function AdviceView({ status, advice, error, onRetry, onUse, fixture, pattern, o
   </section>;
 }
 
-export default function FollowResult({ scored, adviceStatus, advice, adviceError, onRetryAdvice, onUseAdvice, onRepeat, fixture }: {
+export default function FollowResult({ scored, adviceStatus, advice, adviceError, onRetryAdvice, onUseAdvice, onGenerateFromAdvice, onRepeat, fixture }: {
   scored: ScoredTake; adviceStatus: 'idle' | 'loading' | 'ready' | 'error'; advice: PracticeAdviceSuccess | null; adviceError: Error | null;
   onRetryAdvice: () => void; onUseAdvice: (advice: Advice) => void; onRepeat?: () => void; fixture: boolean;
+  onGenerateFromAdvice?: (feedback: PracticeFeedback) => void;
 }) {
   const { request, success, source, inputName, clock } = scored;
+  const feedback = advice?.feedback;
   const result = success.result;
   const early = result.matches.filter((match) => eventTiming(match.offsetMs) === 'early').length;
   const late = result.matches.filter((match) => eventTiming(match.offsetMs) === 'late').length;
@@ -129,6 +141,8 @@ export default function FollowResult({ scored, adviceStatus, advice, adviceError
     </div>
     <AdviceView status={adviceStatus} advice={advice} error={adviceError} onRetry={onRetryAdvice} onUse={onUseAdvice} fixture={fixture}
       pattern={request.pattern} offsets={byPattern} />
+    {onGenerateFromAdvice && feedback && <button type="button" className="practice-secondary"
+      onClick={() => onGenerateFromAdvice(feedback)}>根據這則建議產生練習</button>}
     {onRepeat &&
       <button type="button" className="practice-secondary" onClick={onRepeat}>用原譜再練</button>}
     <details className="practice-details">

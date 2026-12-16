@@ -15,7 +15,7 @@ from jsonschema.exceptions import ValidationError
 from mcp import Client, StdioServerParameters
 from mcp.types import TextContent
 
-from contracts.models import Advice, AdviceProposal, AdviceVerdict, AttemptEvidence, AttemptTiming, GenerationMetadata, InstrumentId, PracticeDrill, PracticeFeedback, ValidationIssue, ValidationResult
+from contracts.models import Advice, AdviceProposal, AdviceVerdict, AttemptEvidence, AttemptTiming, CoachingMethod, GenerationMetadata, InstrumentId, PracticeDrill, PracticeFeedback, TutorFeedback, ValidationIssue, ValidationResult
 from contracts.validation import validate_contract
 from server.mcp.prompts import TUTOR_VERSION, VERIFIER_VERSION
 from server.planner.service import PlannerError, TransportFunc, call_model, parse_candidate_response, resolve_generation_metadata
@@ -39,21 +39,44 @@ class AdviceOutcome:
     feedback: PracticeFeedback | None = None
 
 
+COACHING_TIPS: dict[CoachingMethod, str] = {
+    "isolate_then_add": "先單獨打標出的鼓件，跟著節拍器把這幾個拍點打穩，再加回其他鼓件。",
+    "count_subdivisions": "先用嘴數拍內的細分，再邊數邊打標出的鼓點，熟悉每一下落在拍內的位置。",
+    "play_with_click": "跟著節拍器循環練習標出的片段，專注把每一下放在譜面指定的位置。",
+    "repeat_and_check": "照原譜再打一輪，打完比較標出的拍點，確認這些位置是否更穩定。",
+}
+
+
+def present_feedback(feedback: PracticeFeedback | None) -> PracticeFeedback | None:
+    if feedback is None:
+        return None
+    # Stored feedback predates the separation of observations and coaching.
+    method = feedback.get("method")
+    if method is None:
+        fallback: CoachingMethod = (
+            "isolate_then_add" if any(citation["timing"] == "missed" for citation in feedback["citations"])
+            else "play_with_click"
+        )
+        return {"tip": COACHING_TIPS[fallback], "citations": feedback["citations"]}
+    return {"tip": COACHING_TIPS[method], "method": method, "citations": feedback["citations"]}
+
+
 def measured_feedback(value: object, timing: AttemptTiming) -> PracticeFeedback | None:
     try:
-        validate_contract("PracticeFeedback", value)
+        validate_contract("TutorFeedback", value)
     except ValidationError:
         return None
-    feedback = cast(PracticeFeedback, value)
+    feedback = cast(TutorFeedback, value)
     citations = feedback["citations"]
     indices = {citation["eventIndex"] for citation in citations}
     events = timing["events"]
-    if (not feedback["tip"].strip() or len(indices) != len(citations) or any(
+    if (len(indices) != len(citations) or any(
         citation["eventIndex"] >= len(events) or events[citation["eventIndex"]]["timing"] != citation["timing"]
         for citation in citations
     )):
         return None
-    return feedback
+    method = feedback["method"]
+    return {"tip": COACHING_TIPS[method], "method": method, "citations": citations}
 
 
 def compare_performance(attempt: StoredAttempt) -> dict[str, object]:
@@ -255,7 +278,7 @@ class AdviceService:
 
     async def get(self, attempt: StoredAttempt, request_id: str) -> AdviceOutcome:
         if attempt.advice is not None or attempt.feedback is not None:
-            return AdviceOutcome(attempt.advice, attempt.feedback)
+            return AdviceOutcome(attempt.advice, present_feedback(attempt.feedback))
         task = self.pending.get(attempt.attempt_id)
         if task is None:
             task = asyncio.create_task(self._run(attempt.attempt_id, request_id))
@@ -475,7 +498,7 @@ class AdviceService:
                          "contractVersion": 2, "evidenceType": "injected-model" if self.transport else "live-model"})
             attempt = await asyncio.to_thread(self.store.get, attempt_id)
             if attempt.advice is not None or attempt.feedback is not None:
-                return AdviceOutcome(attempt.advice, attempt.feedback)
+                return AdviceOutcome(attempt.advice, present_feedback(attempt.feedback))
             outcome = AdviceOutcome()
             parameters = StdioServerParameters(command=sys.executable,
                 args=["-m", "server.mcp", "--database", str(self.store.path)], cwd=ROOT)
@@ -500,7 +523,7 @@ class AdviceService:
                 write_record(directory, "fallback-advice" if source else "verified-advice", advice)
             if outcome.feedback is not None:
                 saved = await asyncio.to_thread(self.store.save_review, attempt_id, outcome.feedback, advice if not source else None)
-                outcome = AdviceOutcome(saved.advice, saved.feedback)
+                outcome = AdviceOutcome(saved.advice, present_feedback(saved.feedback))
             elif advice is not None and not source:
                 outcome.advice = await asyncio.to_thread(self.store.save_advice, attempt_id, advice)
             write_record(directory, "outcome", {"status": 200, "source": source,

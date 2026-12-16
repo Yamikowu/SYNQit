@@ -23,6 +23,7 @@ IssueCode = Literal[
     "TOO_MANY_SIMULTANEOUS",
     "INSTRUMENT_NOT_ALLOWED",
     "FOCUS_REQUIREMENT_MISSING",
+    "ADVANCED_VARIATION_MISSING",
 ]
 
 # ---- 以下數值對應 contracts/RULES.md；規則變更時以 RULES 為準並同步此處 ----
@@ -38,10 +39,10 @@ STEPS_PER_BAR = STEPS_PER_BEAT * BEATS_PER_BAR
 INSTRUMENT_ORDER = {"kick": 0, "snare": 1, "hihat": 2}
 
 # 難度格線（以格為單位）：beginner 0.5 拍 = 2 格；standard 0.25 拍 = 1 格
-GRID_STEPS = {"beginner": 2, "standard": 1}
+GRID_STEPS = {"beginner": 2, "standard": 1, "advanced": 1}
 
 # 難度允許同一拍最多幾種不同鼓聲
-MAX_SIMULTANEOUS = {"beginner": 2, "standard": 3}
+MAX_SIMULTANEOUS = {"beginner": 2, "standard": 3, "advanced": 3}
 
 # 練習重點：(必要樂器, 小節內拍點, 是否每個拍點都要有)
 #   True  = 列出的拍點全部都要有（steady_backbeat、kick_coordination）
@@ -87,6 +88,8 @@ def validate_practice(request: PracticeRequest, candidate: object) -> Validation
     issues += _check_simultaneous(steps, instruments, request["difficulty"])
     issues += _check_allowed_instruments(instruments, request["allowedInstruments"])
     issues += _check_focus(steps, instruments, request["focus"])
+    if request["difficulty"] == "advanced":
+        issues += _check_advanced_variation(steps, instruments)
 
     errors = _dedupe_and_sort(issues)
     if errors:
@@ -222,6 +225,42 @@ def fill_required_hits(request: PracticeRequest, candidate: PlannerCandidate) ->
 
 
 # ---- 共用小工具 ----
+
+
+def _check_advanced_variation(steps: list[int], instruments: Sequence[str]) -> list[ValidationIssue]:
+    bars: list[set[tuple[int, str]]] = [set() for _ in range(BARS)]
+    syncopations = 0
+    for step, instrument in zip(steps, instruments):
+        bar, offset = divmod(step, STEPS_PER_BAR)
+        bars[bar].add((offset, instrument))
+        if instrument in ("kick", "snare") and offset % STEPS_PER_BEAT:
+            syncopations += 1
+    if syncopations >= 2 or any(bar != bars[0] for bar in bars[1:]):
+        return []
+    return [_issue("ADVANCED_VARIATION_MISSING", "/pattern/events",
+                   "進階譜需要至少兩個落在非整拍的大鼓或小鼓拍點，或有小節在拍點或鼓件配置上出現變化。")]
+
+
+def add_advanced_variation(request: PracticeRequest, candidate: PlannerCandidate) -> PlannerCandidate | None:
+    """Add two displaced hits in alternating bars, preserving all original events."""
+    pattern = candidate["pattern"]
+    events = pattern["events"].copy()
+    if len(events) > 190:
+        return None
+    occupied = {(event["beat"], event["instrumentId"]) for event in events}
+    for bar, preferred in ((1, 1.75), (3, 3.75)):
+        offsets = [preferred, *((step / STEPS_PER_BEAT) for step in range(1, STEPS_PER_BAR)
+                                  if step % STEPS_PER_BEAT and step / STEPS_PER_BEAT != preferred)]
+        placement = next(((4 * bar + offset, drum)
+                          for drum in ("kick", "snare", "hihat") if drum in request["allowedInstruments"]
+                          for offset in offsets if (4 * bar + offset, drum) not in occupied), None)
+        if placement is None:
+            return None
+        beat, instrument = placement
+        events.append({"beat": beat, "instrumentId": instrument, "velocity": 80})
+    events.sort(key=lambda event: (event["beat"], INSTRUMENT_ORDER[event["instrumentId"]]))
+    return {**candidate, "pattern": {**pattern, "events": events},
+            "explanation": f'維持 {pattern["bpm"]} BPM 和原有拍點，在第 2、4 小節加入非整拍鼓點。'}
 
 
 def _to_step(beat: float) -> int:

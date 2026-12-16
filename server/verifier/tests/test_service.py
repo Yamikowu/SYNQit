@@ -173,6 +173,22 @@ class DifficultyTests(VerifierTestCase):
     def test_standard_allows_quarter_beat_grid(self) -> None:
         self.assert_passed(self.check(make_request(difficulty="standard"), self.sixteenth_note_candidate()))
 
+    def test_advanced_can_use_bar_variation_or_syncopation(self) -> None:
+        request = make_request(difficulty="advanced")
+        repeated = valid_candidate()
+        repeated["pattern"]["events"][-1]["velocity"] = 102
+        self.assert_only_code(self.check(request, repeated), "ADVANCED_VARIATION_MISSING")
+        self.assert_passed(self.check(request, self.sixteenth_note_candidate()))
+        syncopated = make_candidate(every_bar(
+            (0, "kick"), (0.5, "kick"), (1, "snare"), (2, "kick"), (3, "snare"),
+        ))
+        self.assert_passed(self.check(request, syncopated))
+        hihat_only = every_bar((0.5, "hihat"))
+        self.assert_passed(self.check(
+            make_request(difficulty="advanced", focus="offbeat_hihat", allowedInstruments=["hihat"]),
+            make_candidate([*hihat_only, (15.75, "hihat")]),
+        ))
+
     def three_drums_at_once(self) -> dict[str, Any]:
         """在 beat 0 同時放 kick、snare、hihat。"""
         candidate = valid_candidate()

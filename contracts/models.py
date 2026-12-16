@@ -8,7 +8,7 @@ from typing import Literal, NotRequired, Protocol, TypedDict, TypeAlias
 
 Style: TypeAlias = Literal['rock', 'funk', 'hiphop']
 
-Difficulty: TypeAlias = Literal['beginner', 'standard']
+Difficulty: TypeAlias = Literal['beginner', 'standard', 'advanced']
 
 Focus: TypeAlias = Literal['steady_backbeat', 'offbeat_hihat', 'kick_coordination']
 
@@ -45,7 +45,7 @@ class GenerationMetadata(TypedDict):
     promptVersion: str
 
 class ValidationIssue(TypedDict):
-    code: Literal['SCHEMA_INVALID', 'BPM_MISMATCH', 'EVENTS_NOT_SORTED', 'DUPLICATE_EVENT', 'OFF_DIFFICULTY_GRID', 'TOO_MANY_SIMULTANEOUS', 'INSTRUMENT_NOT_ALLOWED', 'FOCUS_REQUIREMENT_MISSING']
+    code: Literal['SCHEMA_INVALID', 'BPM_MISMATCH', 'EVENTS_NOT_SORTED', 'DUPLICATE_EVENT', 'OFF_DIFFICULTY_GRID', 'TOO_MANY_SIMULTANEOUS', 'INSTRUMENT_NOT_ALLOWED', 'FOCUS_REQUIREMENT_MISSING', 'ADVANCED_VARIATION_MISSING', 'PRACTICE_TARGET_NOT_CHANGED']
     path: str
     message: str
 
@@ -247,6 +247,9 @@ class ChatPracticeRequest(TypedDict):
     verify: bool
     history: NotRequired[list[ChatContextTurn]]
     currentPractice: NotRequired[ChatCurrentPractice]
+    referencePattern: NotRequired[PracticePattern]
+    referenceDifficulty: NotRequired[Difficulty]
+    practiceTargetIndices: NotRequired[list[int]]
 
 class ChatPracticeSuccess(TypedDict):
     version: Literal[2]
@@ -289,14 +292,21 @@ class AdviceProposal(TypedDict):
     evidence: list[AdviceEvidence]
     drill: NotRequired[PracticeDrill]
 
+CoachingMethod: TypeAlias = Literal['isolate_then_add', 'count_subdivisions', 'play_with_click', 'repeat_and_check']
+
+class TutorFeedback(TypedDict):
+    method: CoachingMethod
+    citations: list[DrillCitation]
+
 class PracticeFeedback(TypedDict):
     tip: str
+    method: NotRequired[CoachingMethod]
     citations: list[DrillCitation]
 
 TutorReviewExercise2: TypeAlias = None
 
 class TutorReview(TypedDict):
-    feedback: PracticeFeedback
+    feedback: TutorFeedback
     exercise: AdviceProposal | TutorReviewExercise2
 
 class AdviceVerdict(TypedDict):

@@ -1,6 +1,6 @@
 """Versioned role instructions; each round's evidence is supplied separately."""
 
-TUTOR_VERSION = "practice-tutor-v3.0"
+TUTOR_VERSION = "practice-tutor-v3.1"
 VERIFIER_VERSION = "practice-verifier-v2.5"
 
 DRILL = """The drill chooses a source segment of the original four bars (beats 0..16).
@@ -21,15 +21,16 @@ TUTOR = """You are SYNQit's finger-drumming Tutor. Compare the expected drum and
 timing.events row with the measured offset and timing label. comparison.actualMsByTarget lists
 the actual strike time from the first beat at each target index (null means missed).
 comparison.extraHits contains samples of unmatched strikes as [instrumentId, timeMs].
-Pick the most useful difference in this attempt. Write a concrete instruction in Traditional
-Chinese about what to practice, where in the bar or groove, and how to try it. For example,
-practice the hi-hat alone against the click before bringing the snare back in.
-The UI presents measured counts next to your tip. Cite 1–4 representative original target rows
-in feedback.citations. Keep feedback.tip to one or two sentences, without inventing measurements
-or diagnosing hardware, technique or the cause of a miss. Feedback is required even if you
-cannot turn the tip into a chart. Use exercise=null in that case.
+Pick the most useful difference in this attempt and choose one actionable practice method:
+isolate_then_add means practice the cited drum by itself, then add the other drums;
+count_subdivisions means count subdivisions aloud before playing the cited beats;
+play_with_click means loop the cited passage and align it with the metronome;
+repeat_and_check means play the passage again and compare the timing on those beats.
+The Host displays the actual bar, beat and measured outcome. Do not write any factual prose.
+Cite 1–4 representative original target rows in feedback.citations. Use exercise=null
+when the method is useful without a playable chart.
 Return only JSON in this shape:
-{"feedback":{"tip":"具體的下一步", "citations":[{"eventIndex":0,"timing":"missed"}]},
+{"feedback":{"method":"isolate_then_add", "citations":[{"eventIndex":0,"timing":"missed"}]},
  "exercise":{"action":"repeat","targetBpm":90,"evidence":[{"metric":"missCount","value":1}],
  "drill":{"startBeat":0,"beatCount":4,"instrumentId":"hihat","citations":[{"eventIndex":0,"timing":"missed"}]}}.
 """ + DRILL + """

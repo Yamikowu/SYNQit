@@ -124,6 +124,108 @@ class ChatTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn('這是模型對話回覆',inspected['rawModelText'])
         self.assertEqual(inspected['stage'],'generation');self.assertEqual(self.calls,1)
 
+    async def test_advice_reference_pattern_reaches_the_model(self) -> None:
+        self.request['verify'] = True
+        reference = {**self.candidate['pattern'], 'bpm': 100,
+                     'events': [{'beat': 0, 'instrumentId': 'kick', 'velocity': 90}]}
+        self.request['referencePattern'] = reference
+        captured = []
+
+        def transport(_system: str, user: str, _generation: object, _timeout: float) -> str:
+            captured.append(json.loads(user))
+            return json.dumps(self.output)
+
+        app = create_app(records_dir=self.directory, chat_transport=transport)
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url='http://test') as client:
+            response = await client.post('/api/chat-practice', json=self.request)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()['verification'], 'passed')
+        self.assertEqual(len(captured), 1)
+        self.assertEqual(captured[0]['referencePattern'], reference)
+        self.assertNotIn('currentPractice', captured[0])
+
+    async def test_advice_generation_keeps_difficulty_and_checks_the_cited_drum_in_its_bar(self) -> None:
+        self.request.update(verify=True, inputText='照建議練大鼓', referenceDifficulty='advanced',
+                            practiceTargetIndices=[0])
+        self.candidate['pattern']['events'].append({'beat': 15.75, 'instrumentId': 'kick', 'velocity': 80})
+        self.request['referencePattern'] = json.loads(json.dumps(self.candidate['pattern']))
+
+        raw = await self.send()
+        same = raw.json()
+        self.assertEqual(same['request']['difficulty'], 'advanced')
+        self.assertEqual(same['verification'], 'passed')
+        self.assertIn('鄰近拍點', same['reply'])
+        self.assertTrue((self.directory / same['requestId'] / 'targeted-practice-repair.json').exists())
+
+        events = self.candidate['pattern']['events']
+        events.insert(2, {'beat': .25, 'instrumentId': 'hihat', 'velocity': 80})
+        unrelated = (await self.send()).json()
+        unrelated_events = json.loads(unrelated['candidateJson'])['pattern']['events']
+        self.assertIn({'beat': .25, 'instrumentId': 'hihat', 'velocity': 80}, unrelated_events)
+        self.assertTrue(any(event['beat'] % 1 != 0 and event['beat'] < 4 and event['instrumentId'] == 'kick'
+                            for event in unrelated_events))
+        events.insert(2, {'beat': .25, 'instrumentId': 'kick', 'velocity': 80})
+        targeted = (await self.send()).json()
+        self.assertEqual(targeted['verification'], 'passed')
+        self.assertEqual(targeted['request']['difficulty'], 'advanced')
+
+        del events[0]
+        missing_hit = (await self.send()).json()
+        self.assertEqual(missing_hit['validation']['errors'][0]['code'], 'PRACTICE_TARGET_NOT_CHANGED')
+        self.request['practiceTargetIndices'] = [191]
+        self.assertEqual((await self.send()).status_code, 400)
+
+    async def test_unchanged_revision_keeps_the_original_and_changed_revision_can_pass(self) -> None:
+        self.request['verify'] = True
+        self.request['inputText'] = '換個版本'
+        self.request['defaults']['difficulty'] = 'standard'
+        self.candidate['pattern']['events'].append({'beat': 15.75, 'instrumentId': 'hihat', 'velocity': 80})
+        self.request['currentPractice'] = {'requestId': 'a' * 32, 'verification': 'passed',
+                                           'candidateJson': json.dumps(self.candidate)}
+        unchanged = (await self.send()).json()
+        self.assertEqual(unchanged['verification'], 'none')
+        self.assertNotIn('candidateJson', unchanged)
+        self.assertIn('完全相同', unchanged['reply'])
+        outcome = self.directory / unchanged['requestId'] / 'outcome.json'
+        self.assertTrue(json.loads(outcome.read_text())['unchangedPattern'])
+        self.candidate['pattern']['events'].append({'beat': 15.5, 'instrumentId': 'kick', 'velocity': 80})
+        self.candidate['pattern']['events'].sort(key=lambda event: (
+            event['beat'], ('kick', 'snare', 'hihat').index(event['instrumentId'])))
+        self.assertEqual((await self.send()).json()['verification'], 'passed')
+
+    async def test_challenging_groove_requires_audible_variation_even_if_the_model_uses_standard(self) -> None:
+        self.request['verify'] = True
+        self.request['inputText'] = '來點有難度的節奏'
+        self.request['defaults']['difficulty'] = 'standard'
+        repeated = (await self.send()).json()
+        self.assertEqual(repeated['request']['difficulty'], 'advanced')
+        self.assertEqual(repeated['verification'], 'passed')
+        self.assertEqual(repeated['repair'], {'addedEventCount': 2})
+        self.assertIn('非整拍', repeated['reply'])
+        self.candidate['pattern']['events'].append({'beat': 15.75, 'instrumentId': 'kick', 'velocity': 80})
+        varied = (await self.send()).json()
+        self.assertEqual(varied['verification'], 'passed')
+        self.assertEqual(varied['request']['difficulty'], 'advanced')
+        self.request['inputText'] = '再難一點'
+        self.request['currentPractice'] = {'requestId': varied['requestId'], 'verification': 'passed',
+                                           'candidateJson': varied['candidateJson']}
+        revised = (await self.send()).json()
+        self.assertEqual(revised['verification'], 'passed')
+        self.assertEqual(revised['repair'], {'addedEventCount': 2})
+        self.assertNotEqual(revised['candidateJson'], varied['candidateJson'])
+
+    async def test_advanced_generation_sorts_events_and_rechecks_required_hits(self) -> None:
+        self.request['verify'] = True
+        self.request['inputText'] = '來點有難度的節奏'
+        events = [event for event in self.candidate['pattern']['events'] if event['instrumentId'] != 'snare']
+        events.append({'beat': .75, 'instrumentId': 'kick', 'velocity': 80})
+        self.candidate['pattern']['events'] = events
+        response = (await self.send()).json()
+        self.assertEqual(response['verification'], 'passed')
+        self.assertEqual(response['repair'], {'addedEventCount': 8})
+        final = json.loads(response['candidateJson'])['pattern']['events']
+        self.assertEqual([event['beat'] for event in final], sorted(event['beat'] for event in final))
+
     async def test_history_and_current_practice_reach_one_model_call(self) -> None:
         captured: list[str] = []
         self.request['inputText']='降到70 BPM'

@@ -116,7 +116,6 @@ export default function ModelResponses({ flow, api, active, fixture, locked, onS
     {open && <section className="practice-responses" aria-label={fixture ? '範例資料詳情' : 'LLM 對話'}>
       {!fixture && <div className="practice-row-heading">
         <h3>對話紀錄</h3>
-        <button type="button" className="practice-secondary" onClick={flow.newConversation} disabled={locked}>新對話</button>
       </div>}
       {flow.storageWarning && <p role="status">{flow.storageWarning}</p>}
       {flow.chatTurns.length > 0 && <div className="practice-chat-history" aria-label="對話紀錄">

@@ -71,6 +71,13 @@ function semanticCodes(candidate, requestOverride = request) {
     instruments.add(event.instrumentId); atBeat.set(event.beat, instruments);
   });
   if ([...atBeat.values()].some((s) => s.size > (request.difficulty === 'beginner' ? 2 : 3))) codes.add('TOO_MANY_SIMULTANEOUS');
+  if (request.difficulty === 'advanced') {
+    const bars = [0, 4, 8, 12].map(base => JSON.stringify(candidate.pattern.events
+      .filter(event => event.beat >= base && event.beat < base + 4)
+      .map(event => [event.beat - base, event.instrumentId])));
+    const offbeat = candidate.pattern.events.filter(event => event.instrumentId !== 'hihat' && !Number.isInteger(event.beat));
+    if (new Set(bars).size === 1 && offbeat.length < 2) codes.add('ADVANCED_VARIATION_MISSING');
+  }
   for (const base of [0, 4, 8, 12]) {
     const focusOk = request.focus === 'steady_backbeat'
       ? [base + 1, base + 3].every((beat) => seen.has(`${beat}:snare`))

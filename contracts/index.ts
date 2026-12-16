@@ -3,7 +3,7 @@
 
 export type Style = "rock" | "funk" | "hiphop";
 
-export type Difficulty = "beginner" | "standard";
+export type Difficulty = "beginner" | "standard" | "advanced";
 
 export type Focus = "steady_backbeat" | "offbeat_hihat" | "kick_coordination";
 
@@ -45,7 +45,7 @@ export type GenerationMetadata = {
 };
 
 export type ValidationIssue = {
-  code: "SCHEMA_INVALID" | "BPM_MISMATCH" | "EVENTS_NOT_SORTED" | "DUPLICATE_EVENT" | "OFF_DIFFICULTY_GRID" | "TOO_MANY_SIMULTANEOUS" | "INSTRUMENT_NOT_ALLOWED" | "FOCUS_REQUIREMENT_MISSING";
+  code: "SCHEMA_INVALID" | "BPM_MISMATCH" | "EVENTS_NOT_SORTED" | "DUPLICATE_EVENT" | "OFF_DIFFICULTY_GRID" | "TOO_MANY_SIMULTANEOUS" | "INSTRUMENT_NOT_ALLOWED" | "FOCUS_REQUIREMENT_MISSING" | "ADVANCED_VARIATION_MISSING" | "PRACTICE_TARGET_NOT_CHANGED";
   path: string;
   message: string;
 };
@@ -257,6 +257,9 @@ export type ChatPracticeRequest = {
   verify: boolean;
   history?: Array<ChatContextTurn>;
   currentPractice?: ChatCurrentPractice;
+  referencePattern?: PracticePattern;
+  referenceDifficulty?: Difficulty;
+  practiceTargetIndices?: Array<number>;
 };
 
 export type ChatPracticeSuccess = {
@@ -305,13 +308,21 @@ export type AdviceProposal = {
   drill?: PracticeDrill;
 };
 
+export type CoachingMethod = "isolate_then_add" | "count_subdivisions" | "play_with_click" | "repeat_and_check";
+
+export type TutorFeedback = {
+  method: CoachingMethod;
+  citations: Array<DrillCitation>;
+};
+
 export type PracticeFeedback = {
   tip: string;
+  method?: CoachingMethod;
   citations: Array<DrillCitation>;
 };
 
 export type TutorReview = {
-  feedback: PracticeFeedback;
+  feedback: TutorFeedback;
   exercise: (AdviceProposal) | (null);
 };
 

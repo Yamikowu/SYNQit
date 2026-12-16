@@ -27,6 +27,11 @@
       "id": "standard",
       "label": "標準",
       "description": "十六分音符格線、同拍最多三種鼓聲。"
+    },
+    {
+      "id": "advanced",
+      "label": "進階",
+      "description": "十六分音符格線、同拍最多三種鼓聲，須有切分或小節間的節奏變化。"
     }
   ],
   "focuses": [

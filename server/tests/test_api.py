@@ -77,6 +77,16 @@ class ApiTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(response.status_code, 422)
             self.assertEqual(response.json()['error']['code'], 'VALIDATION_FAILED')
 
+    async def test_structured_advanced_generation_requires_variation(self) -> None:
+        request = {**self.request, 'difficulty': 'advanced'}
+        repaired = await self.send(value=request)
+        self.assertEqual(repaired.status_code, 200)
+        self.assertEqual(repaired.json()['repair'], {'addedEventCount': 2})
+        self.candidate['pattern']['events'].append({'beat': 15.75, 'instrumentId': 'kick', 'velocity': 80})
+        accepted = await self.send(value=request)
+        self.assertEqual(accepted.status_code, 200)
+        self.assertEqual(accepted.json()['request']['difficulty'], 'advanced')
+
     async def test_structured_generation_repairs_focus_only(self) -> None:
         events = self.candidate['pattern']['events']
         self.candidate['pattern']['events'] = [event for event in events if event['instrumentId'] != 'snare']

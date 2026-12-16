@@ -10,6 +10,7 @@ import { saveBindings } from './pads';
 import type { PracticeAudio } from './player';
 import type { PlayerFactory } from './usePractice';
 import { openAiSource } from './workspace-test-helpers';
+import { CONVERSATION_KEY } from './conversation';
 
 afterEach(cleanup);
 function factory(): { audio: PracticeAudio; factory: PlayerFactory } {
@@ -97,7 +98,7 @@ it('retries scoring the same take and returns to the groove at the recommended t
     expect(within(groove).getByText('70', { selector: '.practice-tempo strong' })).toBeTruthy();
     expect(within(groove).getByRole('button', { name: '開始跟打' })).toBeTruthy();
     expect(audio.startFollow).toHaveBeenCalledOnce();
-    fireEvent.click(within(groove).getByRole('button', { name: '返回原譜與成績' }));
+    fireEvent.click(within(groove).getByRole('button', { name: '返回最初原譜與成績' }));
     expect(within(groove).getByText('80', { selector: '.practice-tempo strong' })).toBeTruthy();
     expect(within(await screen.findByRole('region', { name: '跟打結果' })).getByText('0%')).toBeTruthy();
     expect(score).toHaveBeenCalledTimes(2);
@@ -108,21 +109,35 @@ it('retries scoring the same take and returns to the groove at the recommended t
   }
 });
 
-it('shows AI feedback and the measured comparison without an apply button for text-only advice', async () => {
+it('generates editable follow-ups from the scored MIDI and returns to the initial chart and score', async () => {
   const { factory: create } = factory();
   const api = createFixtureApi();
+  localStorage.removeItem(CONVERSATION_KEY);
   const tip = '先跟節拍器打第一小節大鼓，再加回其他鼓件。';
   const advise: NonNullable<PracticeApi['advise']> = async request => ({
     version: 2, ok: true, requestId: 'a'.repeat(32), attemptId: request.attemptId,
     feedback: { tip, citations: [{ eventIndex: 0, timing: 'missed' }] },
+  });
+  const chat = vi.fn<NonNullable<PracticeApi['chat']>>(async request => {
+    const generated = await api.generate({...request.defaults, targetBpm: 80});
+    if (!generated.ok) throw new Error('Expected the fixture to generate');
+    const bpm = request.inputText.includes('70') ? 70 : 60;
+    return {
+      version: 2, ok: true, requestId: 'b'.repeat(32), clientRequestId: request.clientRequestId,
+      inputText: request.inputText, reply: '練習已生成', request: {...generated.request, targetBpm: bpm},
+      generation: generated.generation, verification: 'passed', validation: generated.validation,
+      candidateJson: JSON.stringify({pattern: {...generated.pattern, bpm}, explanation: generated.explanation}),
+    };
   });
   let frame: FrameRequestCallback = () => {};
   const clock = vi.spyOn(performance, 'now').mockReturnValue(1000);
   vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => { frame = callback; return 1; });
   vi.stubGlobal('cancelAnimationFrame', () => {});
   try {
-    render(<Practice active settings={{ mode: 'fixture', api: { ...api, advise } }} createPlayer={create} />);
-    fireEvent.click(await screen.findByRole('button', { name: /載入人工範例/ }));
+    render(<Practice active settings={{ mode: 'http', api: { ...api, advise, chat } }} createPlayer={create} />);
+    fireEvent.click(screen.getByRole('button', { name: /匯入 MIDI/ }));
+    fireEvent.change(screen.getByLabelText('MIDI 檔案'), { target: { files: [midiFile()] } });
+    fireEvent.click(await screen.findByRole('button', { name: '使用這段節奏' }));
     fireEvent.click(await screen.findByRole('button', { name: '啟用聲音' }));
     fireEvent.click(await screen.findByRole('button', { name: '選擇輸入' }));
     fireEvent.click(screen.getByRole('button', { name: '鍵盤' }));
@@ -133,10 +148,43 @@ it('shows AI feedback and the measured comparison without an apply button for te
     });
     const result = await screen.findByRole('region', { name: '跟打結果' });
     expect(await within(result).findByText(tip)).toBeTruthy();
+    expect(within(result).getByRole('list', { name: '實際評分拍點' }).textContent)
+      .toContain('第 1 小節第 1 拍 · Kick · 漏打');
     expect(within(result).getByText(/原譜比對.*實際命中 0 擊/)).toBeTruthy();
     expect(within(result).queryByRole('button', { name: '套用建議' })).toBeNull();
+    fireEvent.click(within(result).getByRole('button', { name: '根據這則建議產生練習' }));
+    const input = screen.getByRole<HTMLTextAreaElement>('textbox', { name: '你的練習需求' });
+    expect(input.value).toContain(tip);
+    expect(chat).not.toHaveBeenCalled();
+    const submit = screen.getByRole('button', { name: '送出練習需求' });
+    fireEvent.change(input, {target: {value: '照這個建議做 70 BPM 練習'}});
+    fireEvent.click(submit);
+    await waitFor(() => expect(screen.getByText('70', {selector: '.practice-tempo strong'})).toBeTruthy());
+    expect(chat.mock.calls[0][0]).toMatchObject({
+      inputText: '照這個建議做 70 BPM 練習', verify: true, practiceTargetIndices: [0],
+      referencePattern: { bpm: 100, events: [expect.objectContaining({ instrumentId: 'kick' }),
+        expect.objectContaining({ instrumentId: 'snare' }), expect.objectContaining({ instrumentId: 'hihat' })] },
+    });
+    expect(chat.mock.calls[0][0].currentPractice).toBeUndefined();
+    fireEvent.click(screen.getByRole('button', { name: '開始跟打' }));
+    act(() => {
+      clock.mockReturnValue(147_000);
+      frame(147_000);
+    });
+    const secondResult = await screen.findByRole('region', { name: '跟打結果' });
+    expect(within(secondResult).getByText(/原譜 48 擊/)).toBeTruthy();
+    fireEvent.click(await within(secondResult).findByRole('button', { name: '根據這則建議產生練習' }));
+    fireEvent.change(screen.getByRole('textbox', { name: '你的練習需求' }), {target: {value: '再改成 60 BPM'}});
+    fireEvent.click(screen.getByRole('button', { name: '送出練習需求' }));
+    await waitFor(() => expect(screen.getByText('60', {selector: '.practice-tempo strong'})).toBeTruthy());
+    expect(chat.mock.calls[1][0].referencePattern?.bpm).toBe(70);
+    expect(chat.mock.calls[1][0].referenceDifficulty).toBe('beginner');
+    fireEvent.click(screen.getByRole('button', { name: '返回最初原譜與成績' }));
+    expect(screen.getByText('100', {selector: '.practice-tempo strong'})).toBeTruthy();
+    expect(within(await screen.findByRole('region', { name: '跟打結果' })).getByText(/原譜 3 擊/)).toBeTruthy();
   } finally {
     cleanup();
+    localStorage.removeItem(CONVERSATION_KEY);
     clock.mockRestore();
     vi.unstubAllGlobals();
   }

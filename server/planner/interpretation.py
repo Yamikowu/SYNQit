@@ -17,7 +17,8 @@ FIELDS: tuple[ConditionField, ...] = ('style', 'difficulty', 'targetBpm', 'focus
 SYSTEM_PROMPT = '''Interpret a user's drum practice request. Return ONLY a JSON object with exactly
 "conditions" and "issues". Do not generate music. Do not fill defaults or infer missing preferences.
 conditions is a partial object containing only explicitly specified supported fields:
-style: rock/funk/hiphop; difficulty: beginner/standard; targetBpm: integer 40..200;
+style: rock/funk/hiphop; difficulty: beginner/standard/advanced; targetBpm: integer 40..200;
+Explicit requests for a challenging groove such as "來點有難度的節奏" mean advanced.
 focus: steady_backbeat/offbeat_hihat/kick_coordination;
 allowedInstruments: nonempty unique subset of kick/snare/hihat.
 大鼓=kick, 小鼓=snare, Hi-Hat/踩鈸=hihat. 反拍 Hi-Hat=offbeat_hihat.

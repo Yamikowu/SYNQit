@@ -238,8 +238,9 @@ class PracticeApiTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.calls[2][1]["verifierDiagnostics"], ["請重新核對引用。"])
 
     async def test_tutor_feedback_survives_missing_or_rejected_exercise(self) -> None:
-        feedback = {"tip": "先用大鼓跟著節拍器打第一拍，再加入其他鼓件。",
+        feedback = {"method": "isolate_then_add",
                     "citations": [{"eventIndex": 0, "timing": "on_time"}]}
+        rendered = {**feedback, "tip": "先單獨打標出的鼓件，跟著節拍器把這幾個拍點打穩，再加回其他鼓件。"}
         for exercise in (None, repeat()):
             with self.subTest(exercise=bool(exercise)):
                 self.outputs = [{"feedback": feedback, "exercise": exercise}]
@@ -249,14 +250,26 @@ class PracticeApiTests(unittest.IsolatedAsyncioTestCase):
                 call_index = len(self.calls)
                 response = await self.advice(attempt_id)
                 self.assertEqual(response.status_code, 200)
-                self.assertEqual(response.json()["feedback"], feedback)
+                self.assertEqual(response.json()["feedback"], rendered)
                 self.assertNotIn("advice", response.json())
                 comparison = cast(dict[str, object], self.calls[call_index][1]["comparison"])
                 actual = cast(list[float | None], comparison["actualMsByTarget"])
                 self.assertEqual(actual[0], self.request["performance"][0]["timeMs"])
                 self.assertIsNone(actual[-1])
-                self.assertEqual((await self.advice(attempt_id)).json()["feedback"], feedback)
-                self.assertEqual(self.store.get(attempt_id).feedback, feedback)
+                self.assertEqual((await self.advice(attempt_id)).json()["feedback"], rendered)
+                self.assertEqual(self.store.get(attempt_id).feedback, rendered)
+
+    async def test_saved_legacy_feedback_does_not_display_its_unverified_measurements(self) -> None:
+        attempt_id = (await self.score()).json()["requestId"]
+        self.store.save_review(attempt_id, {
+            "tip": "第五小節漏打。", "citations": [{"eventIndex": 0, "timing": "on_time"}],
+        }, None)
+        result = await self.advice(attempt_id)
+        self.assertEqual(result.status_code, 200)
+        feedback = result.json()["feedback"]
+        self.assertNotIn("第五小節", feedback["tip"])
+        self.assertEqual(feedback["citations"], [{"eventIndex": 0, "timing": "on_time"}])
+        self.assertEqual(self.calls, [])
 
     async def test_valid_proposals_rejected_by_verifier_offer_retryable_original_groove(self) -> None:
         attempt_id = (await self.score()).json()["requestId"]

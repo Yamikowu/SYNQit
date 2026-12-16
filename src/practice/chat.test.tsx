@@ -36,6 +36,28 @@ it('sends the request directly and restores the verified groove without asking A
  expect(screen.getByRole('button',{name:'更換節奏'})).toBeTruthy();
  expect(chat).toHaveBeenCalledOnce();
 });
+it('starts a new conversation from the input area with the current playable groove still available', async () => {
+ const {api,chat}=setup();
+ render(<Practice active settings={{api,mode:'http'}} createPlayer={player}/>);
+ openAiSource();
+ const form=screen.getByRole('form',{name:'自然語言需求'});
+ const input=within(form).getByRole<HTMLTextAreaElement>('textbox');
+ const submit=within(form).getByRole<HTMLButtonElement>('button',{name:'送出練習需求'});
+ fireEvent.change(input,{target:{value:'做個 Rock'}});
+ await waitFor(()=>expect(submit.disabled).toBe(false));
+ fireEvent.click(submit);
+ await screen.findByRole('heading',{name:'跟著打'});
+ fireEvent.change(input,{target:{value:'未送出的草稿'}});
+ fireEvent.click(within(form).getByRole('button',{name:'新對話'}));
+ expect(input.value).toBe('');
+ expect(document.activeElement).toBe(input);
+ expect(screen.getByRole('heading',{name:'跟著打'})).toBeTruthy();
+ fireEvent.change(input,{target:{value:'新的 Funk 練習'}});
+ fireEvent.click(submit);
+ await waitFor(()=>expect(chat).toHaveBeenCalledTimes(2));
+ expect(chat.mock.calls[1][0].history).toEqual([]);
+ expect(chat.mock.calls[1][0].currentPractice).toBeUndefined();
+});
 it('D off keeps invalid candidates for observation without enabling playback',async()=>{
  const {api,chat}=setup();chat.mockImplementation(async r=>({...response(r),candidateJson:'{"invalid":true}',verification:'skipped',validation:undefined}));
  const {result}=await boot(api);act(()=>result.current.changeVerification(false));await act(async()=>{await result.current.sendChat();});
