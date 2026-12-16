@@ -3,7 +3,9 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { writeMidi } from 'midi-file';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import Practice from './Practice';
+import type { PracticeApi } from './api';
 import { createFixtureApi } from './fixture-api';
+import { saveBindings } from './pads';
 import type { PracticeAudio } from './player';
 import type { PlayerFactory } from './usePractice';
 
@@ -63,4 +65,63 @@ describe('Practice play-along page (fixture mode)', () => {
     fireEvent.click(screen.getByRole('button', { name: '取消跟打' }));
     expect(await screen.findByText(/已取消這次跟打/)).toBeTruthy();
   });
+});
+
+it('protects the metronome from conversation edits and waits for pending generation before starting a take', async () => {
+  const { audio, factory: create } = factory();
+  const input = Object.assign(new EventTarget(), { id: 'pad', name: 'Test Pad', state: 'connected' });
+  const access = Object.assign(new EventTarget(), { inputs: new Map([[input.id, input]]) });
+  const midiAccess = Object.getOwnPropertyDescriptor(navigator, 'requestMIDIAccess');
+  const chat = vi.fn<NonNullable<PracticeApi['chat']>>((_request, signal) => new Promise((_, reject) => {
+    signal?.addEventListener('abort', () => reject(signal.reason), { once: true });
+  }));
+  vi.stubGlobal('isSecureContext', true);
+  Object.defineProperty(navigator, 'requestMIDIAccess', { configurable: true, value: async () => access });
+  saveBindings([
+    { inputId: input.id, inputName: input.name, channel: 10, note: 36, instrumentId: 'kick' },
+    { inputId: input.id, inputName: input.name, channel: 10, note: 38, instrumentId: 'snare' },
+    { inputId: input.id, inputName: input.name, channel: 10, note: 42, instrumentId: 'hihat' },
+  ]);
+
+  try {
+    render(<Practice active settings={{ mode: 'http', api: { ...createFixtureApi(), chat } }} createPlayer={create} />);
+    fireEvent.click(screen.getByRole('button', { name: '連接 MIDI' }));
+    fireEvent.change(screen.getByLabelText('MIDI 檔案'), { target: { files: [midiFile()] } });
+    fireEvent.click(await screen.findByRole('button', { name: '未指定者套用 GM 鼓組建議' }));
+    fireEvent.click(screen.getByRole('button', { name: '確認匯入並使用這段節奏' }));
+    fireEvent.click(screen.getByRole('button', { name: '啟用聲音' }));
+    const start = () => screen.getByRole<HTMLButtonElement>('button', { name: '開始跟打' });
+    await waitFor(() => expect(start().disabled).toBe(false));
+
+    const text = screen.getByRole<HTMLTextAreaElement>('textbox', { name: '你的練習需求' });
+    const submit = screen.getByRole<HTMLButtonElement>('button', { name: '送出' });
+    fireEvent.change(text, { target: { value: '改成 70 BPM' } });
+    fireEvent.click(start());
+    vi.mocked(audio.stop).mockClear();
+
+    expect(text.disabled).toBe(true);
+    expect(submit.disabled).toBe(true);
+    expect(screen.getByRole<HTMLInputElement>('checkbox', { name: 'D 確定性檢查' }).disabled).toBe(true);
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: '直接選條件' }).disabled).toBe(true);
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: '新對話' }).disabled).toBe(true);
+    fireEvent.change(text, { target: { value: '改成 90 BPM' } });
+    fireEvent.submit(screen.getByRole('form', { name: '自然語言需求' }));
+    expect(audio.stop).not.toHaveBeenCalled();
+    expect(chat).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole('button', { name: '取消跟打' }));
+    expect(text.disabled).toBe(false);
+    expect(text.value).toBe('改成 70 BPM');
+    fireEvent.click(submit);
+    expect(chat).toHaveBeenCalledOnce();
+    expect(start().disabled).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: /^取消$/ }));
+    expect(start().disabled).toBe(false);
+  } finally {
+    cleanup();
+    saveBindings([]);
+    if (midiAccess) Object.defineProperty(navigator, 'requestMIDIAccess', midiAccess);
+    else Reflect.deleteProperty(navigator, 'requestMIDIAccess');
+    vi.unstubAllGlobals();
+  }
 });

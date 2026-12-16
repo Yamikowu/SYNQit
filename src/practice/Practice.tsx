@@ -69,10 +69,12 @@ function PracticeWorkspace({ active, api, mode, createPlayer }: {
   const source: TakeSource = fixture && keyboard ? 'keyboard' : 'midi';
   const startInput = { pattern: currentPattern, source, inputId: pads.inputId, inputName: pads.selected?.name ?? '',
     inputConnected: pads.inputConnected, bindings: pads.bindings, audioReady };
-  const blocker = followBlocker(startInput);
+  const generating = flow.generationStatus === 'loading' || flow.interpretationStatus === 'loading';
+  const blocker = generating ? '請等練習生成完成，或取消後再開始跟打。' : followBlocker(startInput);
   const marks = useMemo(() => follow.scored ? resultMarks(follow.scored.success.result) : undefined, [follow.scored]);
 
   function startFollow() {
+    if (blocker) return;
     flow.stop();
     setTakeSource(source);
     follow.start(startInput);
@@ -103,15 +105,15 @@ function PracticeWorkspace({ active, api, mode, createPlayer }: {
       <div className="practice-layout">
         <aside className="practice-sidebar" aria-label="練習設定">
           {mode === 'http' && <section className="practice-verification-switch" aria-label="D 驗證模式">
-            <label><input type="checkbox" checked={flow.verificationEnabled} onChange={event => flow.changeVerification(event.target.checked)} /> D 確定性檢查</label>
+            <label><input type="checkbox" checked={flow.verificationEnabled} disabled={follow.running} onChange={event => flow.changeVerification(event.target.checked)} /> D 確定性檢查</label>
             <p>{flow.verificationEnabled ? '開啟：通過 D 才可播放。' : '實驗模式：D 未執行，僅觀察原始輸出與格式預覽，不播放。'}</p>
           </section>}
           {mode === 'http' && <div className="practice-input-modes" role="group" aria-label="需求輸入方式">
-            <button type="button" className="practice-secondary" aria-pressed={textMode} onClick={() => flow.changeMode('text')}>文字需求</button>
-            <button type="button" className="practice-secondary" aria-pressed={!textMode} onClick={() => flow.changeMode('options')}>直接選條件</button>
+            <button type="button" className="practice-secondary" aria-pressed={textMode} disabled={follow.running} onClick={() => flow.changeMode('text')}>文字需求</button>
+            <button type="button" className="practice-secondary" aria-pressed={!textMode} disabled={follow.running} onClick={() => flow.changeMode('options')}>直接選條件</button>
           </div>}
           {options ? <PracticeForm draft={flow.draft} options={options} fixture={fixture}
-            loading={flow.generationStatus === 'loading' || flow.interpretationStatus === 'loading'}
+            loading={generating}
             hideCancel={flow.interpretationStatus === 'loading'}
             busyLabel={flow.interpretationStatus === 'loading' ? '正在理解…' : undefined}
             title={textMode ? '缺項預設條件' : undefined}
@@ -125,10 +127,10 @@ function PracticeWorkspace({ active, api, mode, createPlayer }: {
             fixture={fixture} lastHit={follow.lastHit} />
         </aside>
         <div className="practice-content">
-          <ModelResponses flow={flow} api={api} active={active} fixture={fixture} previous={!!previous}>
-            {textMode && <RequestInput flow={flow} options={options} />}
-            {textMode && flow.interpretationError && <ErrorPanel error={flow.interpretationError} retry={() => void flow.interpret()} label="重試理解" />}
-            {flow.generationError && <ErrorPanel error={flow.generationError} retry={() => void (textMode ? flow.sendChat() : flow.generate())} label="重新生成" />}
+          <ModelResponses flow={flow} api={api} active={active} fixture={fixture} previous={!!previous} locked={follow.running}>
+            {textMode && <RequestInput flow={flow} options={options} locked={follow.running} />}
+            {textMode && flow.interpretationError && <ErrorPanel error={flow.interpretationError} retry={() => void flow.interpret()} label="重試理解" disabled={follow.running} />}
+            {flow.generationError && <ErrorPanel error={flow.generationError} retry={() => void (textMode ? flow.sendChat() : flow.generate())} label="重新生成" disabled={follow.running} />}
           </ModelResponses>
           <MidiImport disabled={follow.running} onConfirm={useImported} />
           <section className="practice-score-panel" aria-label="練習譜">

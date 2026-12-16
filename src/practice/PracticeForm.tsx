@@ -16,11 +16,11 @@ export default function PracticeForm({ draft, options, fixture, loading, onChang
   const required = options.focuses.find((item) => item.id === draft.focus)?.requiredInstrument;
   const error = formError(draft);
   const fixtureMismatch = fixture && !sameConditions({ ...draft, clientRequestId: '', targetBpm: Number(draft.targetBpm) }, FIXTURE_REQUEST);
-  return <form className="practice-form" onSubmit={(event) => { event.preventDefault(); onGenerate(); }}>
+  return <form className="practice-form" onSubmit={(event) => { event.preventDefault(); if (!generateDisabled) onGenerate(); }}>
     <div className="practice-section-label">01 / CREATE</div>
     <h2>{title ?? '設定你的練習'}</h2>
     <p className="practice-muted">從律動、程度與重點開始。</p>
-    <fieldset disabled={loading || fixture}>
+    <fieldset disabled={loading || fixture || generateDisabled}>
       <legend className="practice-sr-only">練習條件</legend>
       <label htmlFor="practice-style">曲風</label>
       <select id="practice-style" value={draft.style} onChange={(event) => onChange({ ...draft, style: event.target.value as Style })}>

@@ -99,8 +99,8 @@ function SavedResponseLookup({ api, active }: { api: PracticeApi; active: boolea
   </details>;
 }
 
-export default function ModelResponses({ flow, api, active, fixture, previous, children }: {
-  children?: ReactNode; flow: Flow; api: PracticeApi; active: boolean; fixture: boolean; previous: boolean;
+export default function ModelResponses({ flow, api, active, fixture, previous, locked, children }: {
+  children?: ReactNode; flow: Flow; api: PracticeApi; active: boolean; fixture: boolean; previous: boolean; locked: boolean;
 }) {
   const historyRef = useRef<HTMLDivElement>(null);
   useEffect(() => { const node=historyRef.current;if(node)node.scrollTop=node.scrollHeight; },[flow.chatTurns.length]);
@@ -110,7 +110,7 @@ export default function ModelResponses({ flow, api, active, fixture, previous, c
   const error = showingGeneration ? flow.generationError : flow.interpretationError;
   const explanation = flow.chatResult?.reply ?? flow.result?.explanation ?? (flow.experimentResult ? experimentPreview(flow.experimentResult.candidateJson)?.explanation : undefined);
   return <section className="practice-responses" aria-label="LLM 對話">
-    <div className="practice-chat-heading"><h2>LLM 對話</h2>{!fixture && <button type="button" className="practice-secondary" onClick={flow.newConversation}>新對話</button>}</div>
+    <div className="practice-chat-heading"><h2>LLM 對話</h2>{!fixture && <button type="button" className="practice-secondary" onClick={flow.newConversation} disabled={locked}>新對話</button>}</div>
     {!fixture && <p>對話保留在此瀏覽器本機；重新整理可恢復。新對話會清除目前訊息與上下文。</p>}
     {flow.storageWarning && <p role="status">{flow.storageWarning}</p>}
     <div ref={historyRef} className="practice-chat-history" aria-label="對話紀錄">
@@ -119,7 +119,7 @@ export default function ModelResponses({ flow, api, active, fixture, previous, c
         <div className="practice-chat-assistant"><strong>LLM</strong><p>{turn.response.reply}</p>
           {turn.response.candidateJson !== undefined && <>
             <small>{turn.response.verification==='passed'?'D 通過':turn.response.verification==='rejected'?'D 未通過':'D 未執行'}</small>
-            <button type="button" className="practice-secondary" onClick={()=>flow.selectChatTurn(index)} aria-pressed={flow.chatResult?.requestId===turn.response.requestId}>查看第 {index+1} 段律動</button>
+            <button type="button" className="practice-secondary" onClick={()=>flow.selectChatTurn(index)} disabled={locked} aria-pressed={flow.chatResult?.requestId===turn.response.requestId}>查看第 {index+1} 段律動</button>
           </>}
         </div>
       </section>)}
