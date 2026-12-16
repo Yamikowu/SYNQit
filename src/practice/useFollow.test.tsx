@@ -11,7 +11,7 @@ import { PracticeClientError } from './errors';
 
 const pattern = structuredClone(scoreRequest.pattern) as unknown as PracticePattern; // 80 BPM → 750 ms per beat, 12000 ms
 const bindings: PadBinding[] = (['kick', 'snare', 'hihat'] as const).map((instrumentId, index) => ({ inputId: 'pad', inputName: 'Pad', channel: 10, note: 36 + index, instrumentId }));
-const input = (overrides: Partial<StartInput> = {}): StartInput => ({ pattern, source: 'midi', inputId: 'pad', inputName: 'Pad', inputConnected: true, bindings, audioReady: true, ...overrides });
+const input = (overrides: Partial<StartInput> = {}): StartInput => ({ pattern, source: 'midi', inputId: 'pad', inputName: 'Pad', inputConnected: true, bindings, keys: {}, audioReady: true, ...overrides });
 
 function setup(api = createFixtureApi()) {
   let clock = 0;
@@ -25,6 +25,23 @@ const note = (instrument: number, timeStamp: number) => ({ inputId: 'pad', chann
 afterEach(() => vi.restoreAllMocks());
 
 describe('useFollow', () => {
+  it('checks all required keyboard drums and freezes the bound keys for the take', async () => {
+    const api = createFixtureApi();
+    const score = vi.spyOn(api, 'score');
+    const { hook, player, setClock } = setup(api);
+    const keyboardInput = { source: 'keyboard', inputId: '', inputName: '綁定頁鍵位', inputConnected: false, bindings: [] } as const;
+    act(() => hook.result.current.start(input({ ...keyboardInput, bindings: [], keys: { KeyA: 'kick' } })));
+    expect(hook.result.current.notice).toMatch(/缺少鍵位：Snare、Hi-Hat/);
+    expect(player.startFollow).not.toHaveBeenCalled();
+    act(() => hook.result.current.start(input({ ...keyboardInput, bindings: [], keys: { KeyA: 'kick', KeyS: 'snare', KeyD: 'hihat' } })));
+    act(() => {
+      expect(hook.result.current.handleKey('KeyA', 4000, { KeyA: 'snare' })).toBe(true);
+      expect(hook.result.current.handleKey('KeyF', 4020, { KeyF: 'snare' })).toBe(false);
+    });
+    setClock(16200);
+    await waitFor(() => expect(hook.result.current.phase).toBe('scored'));
+    expect(score.mock.calls[0][0].performance).toEqual([{ instrumentId: 'kick', timeMs: 0 }]);
+  });
   it('counts in, records only in-window hits with frozen bindings, then scores, advises and refreshes history', async () => {
     const api = createFixtureApi();
     const score = vi.spyOn(api, 'score' as never) as unknown as ReturnType<typeof vi.fn>;

@@ -11,7 +11,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Iterator, cast
 
-from contracts.models import Advice, AttemptEvidence, PracticeAttempt, ScoreRequest, ScoreResult, ScoreSuccess
+from contracts.models import Advice, AttemptEvidence, AttemptTiming, AttemptTimingEvent, EventTiming, PracticeAttempt, PracticeFeedback, ScoreRequest, ScoreResult, ScoreSuccess
 from contracts.validation import validate_contract
 from server.scoring.service import validate_score_request
 
@@ -35,6 +35,7 @@ class StoredAttempt:
     request: ScoreRequest
     result: ScoreResult
     advice: Advice | None
+    feedback: PracticeFeedback | None = None
 
     def success(self) -> ScoreSuccess:
         return {"version": 2, "ok": True, "requestId": self.attempt_id, "result": self.result}
@@ -59,6 +60,24 @@ class StoredAttempt:
             "result": self.result, "advice": self.advice,
         }
 
+    def timing(self) -> AttemptTiming:
+        offsets = {match["patternEventIndex"]: match["offsetMs"] for match in self.result["matches"]}
+        events: list[AttemptTimingEvent] = []
+        for index, event in enumerate(self.request["pattern"]["events"]):
+            offset = offsets.get(index)
+            timing: EventTiming = "on_time"
+            if offset is None:
+                timing = "missed"
+            elif offset < -30:
+                timing = "early"
+            elif offset > 30:
+                timing = "late"
+            events.append({"beat": event["beat"], "instrumentId": event["instrumentId"],
+                           "offsetMs": round(offset, 1) if offset is not None else None, "timing": timing})
+        evidence: AttemptTiming = {"attemptId": self.attempt_id, "onTimeWindowMs": 30, "events": events}
+        validate_contract("AttemptTiming", evidence)
+        return evidence
+
 
 def _decode(row: sqlite3.Row) -> StoredAttempt:
     request = validate_score_request(json.loads(row["request_json"]))
@@ -67,7 +86,10 @@ def _decode(row: sqlite3.Row) -> StoredAttempt:
     advice = json.loads(row["advice_json"]) if row["advice_json"] is not None else None
     if advice is not None:
         validate_contract("Advice", advice)
-    attempt = StoredAttempt(row["attempt_id"], row["created_at"], request, result, advice)
+    feedback = json.loads(row["feedback_json"]) if "feedback_json" in row.keys() and row["feedback_json"] is not None else None
+    if feedback is not None:
+        validate_contract("PracticeFeedback", feedback)
+    attempt = StoredAttempt(row["attempt_id"], row["created_at"], request, result, advice, feedback)
     validate_contract("PracticeAttempt", attempt.projection())
     return attempt
 
@@ -96,7 +118,7 @@ class PracticeStore:
             connection.execute("PRAGMA journal_mode=WAL")
             connection.execute("BEGIN IMMEDIATE")
             version = connection.execute("PRAGMA user_version").fetchone()[0]
-            if version not in (0, 1):
+            if version not in (0, 1, 2):
                 raise RuntimeError("Unsupported practice database version")
             connection.execute("""CREATE TABLE IF NOT EXISTS attempts (
                 attempt_id TEXT PRIMARY KEY,
@@ -106,8 +128,10 @@ class PracticeStore:
                 result_json TEXT NOT NULL,
                 advice_json TEXT
             )""")
+            if version < 2 and "feedback_json" not in {row["name"] for row in connection.execute("PRAGMA table_info(attempts)")}:
+                connection.execute("ALTER TABLE attempts ADD COLUMN feedback_json TEXT")
             connection.execute("CREATE INDEX IF NOT EXISTS attempts_recent ON attempts(created_at DESC, attempt_id DESC)")
-            connection.execute("PRAGMA user_version=1")
+            connection.execute("PRAGMA user_version=2")
             connection.commit()
 
     def get(self, attempt_id: str) -> StoredAttempt:
@@ -158,6 +182,18 @@ class PracticeStore:
             connection.execute("UPDATE attempts SET advice_json=? WHERE attempt_id=?", (_json(advice), attempt_id))
             connection.commit()
         return advice
+
+    def save_review(self, attempt_id: str, feedback: PracticeFeedback, advice: Advice | None) -> StoredAttempt:
+        validate_contract("PracticeFeedback", feedback)
+        if advice is not None:
+            validate_contract("Advice", advice)
+        with self._connect() as connection:
+            row = connection.execute("""UPDATE attempts SET feedback_json=COALESCE(feedback_json, ?),
+                advice_json=COALESCE(advice_json, ?) WHERE attempt_id=? RETURNING *""",
+                (_json(feedback), _json(advice) if advice is not None else None, attempt_id)).fetchone()
+        if row is None:
+            raise AttemptNotFound("Attempt not found")
+        return _decode(row)
 
     def recent(self) -> list[PracticeAttempt]:
         with self._connect(readonly=True) as connection:

@@ -35,7 +35,11 @@ export function saveConversation(conversation: Conversation): boolean {
 export function chatContext(turns: ChatTurn[], selected: ChatPracticeSuccess | null) {
   let currentPractice: ChatCurrentPractice | undefined;
   let scoreOmitted = false;
-  const source = selected?.request ? selected : [...turns].reverse().find(turn => turn.response.request)?.response;
+  const recent = [...turns].reverse().map(turn => turn.response);
+  const source = (selected?.request && selected.verification === 'passed' ? selected : undefined)
+    ?? recent.find(turn => turn.request && turn.verification === 'passed')
+    ?? (selected?.request && selected.verification === 'skipped' ? selected : undefined)
+    ?? recent.find(turn => turn.request && turn.verification === 'skipped');
   if (source?.request) {
     currentPractice = { requestId: source.requestId, request: source.request, verification: source.verification,
       ...(source.candidateJson !== undefined ? { candidateJson: source.candidateJson } : {}) };

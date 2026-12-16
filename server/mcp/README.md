@@ -8,6 +8,7 @@
 | --- | --- |
 | `score_performance` | `{request: ScoreRequest}` → `ScoreResult`；無保存副作用 |
 | `get_attempt_evidence` | `{attemptId}` → BPM、命中／漏打／多打／早晚拍與平均絕對偏差 |
+| `get_attempt_timing` | `{attemptId}` → 依原譜索引排列的拍點、鼓件、帶正負號的偏差（ms）及準時／早／晚／漏打狀態 |
 | `validate_practice` | `{request: PracticeRequest, candidate}` → 既有 `ValidationResult` |
 | `synqit://practice/rules` | 共用規則 Markdown |
 | `synqit://practice/attempts/{attemptId}` | 與 evidence 工具相同的唯讀 JSON |
@@ -23,6 +24,6 @@ python -m server.mcp --database /absolute/path/to/evaluation/records/practice.sq
 
 此程序等待 Client 經 stdin/stdout 傳協定訊息，沒有網頁或額外 HTTP port。正常 UI 使用者只需啟動 Host 與 Vite，無須另跑這條指令。
 
-Host 固定編排兩個獨立模型角色。Tutor 提案後，Verifier 再查一次同一嘗試；工具輸出先經契約與保存值核對。Verifier 同意且 Host 的引用／BPM 檢查通過才保存。Host 依數值產生說明並複製原譜，只改 BPM。最多修正一次；供應商與 MCP 故障不進修正迴圈。
+Host 固定編排兩個獨立模型角色。Tutor 依逐拍偏差和分布選擇速度、片段和鼓件。Verifier 再透過 MCP 取得同次嘗試，判斷練法和引用是否有依據。Host 核對逐拍引用的索引、狀態、範圍及速度，通過後將原譜片段循環成四小節。最多修正一次。若有通過 Host 核對的提案遭 Verifier 駁回，且修正後仍無核准建議，Host 提供清楚標示的原速原譜重練選項。供應商與 MCP 故障直接回報。
 
 `python -m unittest server.tests.test_mcp server.tests.test_practice` 使用真實 MCP 子程序與注入模型。`python -m evaluation.verify_practice` 另保存可檢查的 V1-01／V1-02 歷史重驗及 V1-03 受控重現證據，不呼叫外部模型。這不代表模型已自主選工具，也不代表已觀測到新的真實模型失敗。

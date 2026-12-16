@@ -17,8 +17,9 @@ export default function PatternGrid({ pattern, cursorStep = null, marks }: {
     const { bar, step } = eventPosition(event);
     return [`${bar}:${event.instrumentId}:${step}`, { event, index }] as const;
   }));
-  return <div className="practice-bars">
-    {Array.from({ length: pattern.bars }, (_, bar) => <section key={bar} className="practice-bar">
+  return <div className="practice-bars" data-playing={cursorStep === null ? undefined : true}>
+    {Array.from({ length: pattern.bars }, (_, bar) => <section key={bar}
+      className={cursorStep !== null && Math.floor(cursorStep / 16) === bar ? 'practice-bar practice-bar-current' : 'practice-bar'}>
       <div className="practice-bar-heading"><h3>小節 {String(bar + 1).padStart(2, '0')}</h3><span>4/4</span></div>
       <div className="practice-grid-scroll" tabIndex={0} role="region" aria-label={`第 ${bar + 1} 小節，可水平捲動`}>
         <table className="practice-grid" aria-label={`第 ${bar + 1} 小節節奏格`}>

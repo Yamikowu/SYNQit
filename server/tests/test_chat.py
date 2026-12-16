@@ -48,6 +48,22 @@ class ChatTests(unittest.IsolatedAsyncioTestCase):
         self.output={'reply':'有問題的生成','request':self.request['defaults'],'candidate':{'bad':1}}
         bad=(await self.send()).json();self.assertEqual(bad['verification'],'rejected');self.assertEqual(bad['reply'],'有問題的生成')
         self.assertFalse(bad['validation']['passed']);self.assertEqual(self.verifier.call_count,2)
+
+    async def test_missing_backbeat_is_repaired_without_replacing_model_events(self) -> None:
+        self.request['verify'] = True
+        events = self.candidate['pattern']['events']
+        remaining = [event for event in events if not (event['instrumentId'] == 'snare' and event['beat'] in (3, 7, 11, 15))]
+        self.candidate['pattern']['events'] = remaining
+        data = (await self.send()).json()
+        self.assertEqual(data['verification'], 'passed')
+        self.assertEqual(data['repair'], {'addedEventCount': 4})
+        final = json.loads(data['candidateJson'])['pattern']['events']
+        self.assertTrue(all(event in final for event in remaining))
+        self.assertEqual([event['beat'] for event in final if event not in remaining], [3, 7, 11, 15])
+        folder = self.directory / data['requestId']
+        self.assertEqual(json.loads((folder / 'candidate.json').read_text())['candidate']['pattern']['events'], remaining)
+        self.assertFalse(json.loads((folder / 'focus-repair.json').read_text())['originalValidation']['passed'])
+        self.assertEqual(self.calls, 1)
     async def test_clarification_is_normal_model_reply_no_separate_interpreter(self) -> None:
         self.output={'reply':'八小節鋼琴超出能力，要改成四小節鼓譜嗎？'}
         response=await self.send();self.assertEqual(response.status_code,200)

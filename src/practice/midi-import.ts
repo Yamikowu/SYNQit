@@ -1,12 +1,13 @@
 import { parseMidi, type MidiData } from 'midi-file';
 import type { InstrumentId, PatternEvent, PracticePattern } from '../../contracts';
+import { AD2_DRUMS, AD2_NOTE_NAMES, GM_DRUMS } from '../drum-mapping';
 import { INSTRUMENTS } from './validation';
 
 export class MidiImportError extends Error {
   constructor(message: string) { super(message); this.name = 'MidiImportError'; }
 }
 
-export type SourceNote = { tick: number; track: number; channel: number; note: number; velocity: number; order: number };
+export type SourceNote = { tick: number; track: number; channel: number; note: number; velocity: number; order: number; endTick?: number };
 export type MidiSource = { key: string; track: number; channel: number; noteCount: number; trackName: string };
 type Marker<T> = { tick: number; value: T };
 export type MidiSummary = {
@@ -33,6 +34,7 @@ export function readMidi(bytes: Uint8Array): MidiSummary {
   data.tracks.forEach((events, track) => {
     let tick = 0;
     let trackName = '';
+    const held = new Map<string, SourceNote[]>();
     for (const event of events) {
       tick += event.deltaTime;
       if (event.type === 'trackName' && !trackName) trackName = event.text.trim();
@@ -40,11 +42,22 @@ export function readMidi(bytes: Uint8Array): MidiSummary {
       else if (event.type === 'timeSignature') timeSignatures.push({ tick, value: [event.numerator, event.denominator] });
       else if (event.type === 'noteOn' && event.velocity > 0) {
         const channel = event.channel + 1;
-        notes.push({ tick, track, channel, note: event.noteNumber, velocity: event.velocity, order: order++ });
+        const note = { tick, track, channel, note: event.noteNumber, velocity: event.velocity, order: order++ };
+        notes.push(note);
+        const pitch = `${channel}:${event.noteNumber}`;
+        const pending = held.get(pitch) ?? [];
+        pending.push(note);
+        held.set(pitch, pending);
         const key = `${track}:${channel}`;
         const source = counts.get(key) ?? { key, track, channel, noteCount: 0, trackName };
         source.noteCount += 1;
         counts.set(key, source);
+      } else if (event.type === 'noteOff' || event.type === 'noteOn') {
+        const pitch = `${event.channel + 1}:${event.noteNumber}`;
+        const pending = held.get(pitch);
+        const note = pending?.shift();
+        if (note) note.endTick = tick;
+        if (!pending?.length) held.delete(pitch);
       }
     }
     for (const source of counts.values()) if (source.track === track && !source.trackName) source.trackName = trackName;
@@ -70,6 +83,7 @@ function regionOf<T>(markers: Marker<T>[], start: number, end: number, same: (a:
 }
 
 export type Selection = {
+  ppq: number;
   startBar: number; startBeat: number; endBeat: number;
   notes: (SourceNote & { beat: number })[];
   noteCounts: { note: number; count: number }[];
@@ -109,11 +123,27 @@ export function selectRange(summary: MidiSummary, sourceKey: string, startBar: n
     if (rounded >= MIN_BPM && rounded <= MAX_BPM) { suggestedBpm = rounded; tempoNote = `檔案 tempo ${tempo.current.toFixed(2)} BPM，四捨五入為 ${rounded}，請確認。`; }
     else tempoNote = `檔案 tempo ${tempo.current.toFixed(2)} BPM 超出 ${MIN_BPM}–${MAX_BPM}，請填寫有效值。`;
   }
-  return { startBar, startBeat, endBeat, notes, noteCounts: [...counts].map(([note, count]) => ({ note, count })).sort((a, b) => a.note - b.note),
+  return { ppq: summary.ppq, startBar, startBeat, endBeat, notes, noteCounts: [...counts].map(([note, count]) => ({ note, count })).sort((a, b) => a.note - b.note),
     timeSignature: ts.current ? 'ok' : 'assumed', suggestedBpm, tempoNote, blocked };
 }
 
 export type NoteMapping = Record<number, InstrumentId | 'skip' | undefined>;
+export type DrumPreset = 'ad2' | 'gm';
+
+export function defaultDrumPreset(selection: Selection): DrumPreset {
+  const count = (map: typeof AD2_DRUMS) => selection.noteCounts.reduce((total, { note, count }) => total + (map[note] ? count : 0), 0);
+  const ad2 = count(AD2_DRUMS);
+  return ad2 > 0 && ad2 >= count(GM_DRUMS) ? 'ad2' : 'gm';
+}
+
+export function presetMapping(selection: Selection, preset: DrumPreset, overrides: NoteMapping): NoteMapping {
+  const map = preset === 'ad2' ? AD2_DRUMS : GM_DRUMS;
+  return Object.fromEntries(selection.noteCounts.map(({ note }) => [note, overrides[note] ?? map[note] ?? 'skip']));
+}
+
+export function presetNoteName(preset: DrumPreset, note: number): string | undefined {
+  return (preset === 'ad2' ? AD2_NOTE_NAMES : GM_NAMES)[note];
+}
 export type SimplifyStats = { moved: number; merged: number; skipped: number; final: number };
 
 /** Quarter-beat quantize (ties go later, max 15.75), keep velocity, dedupe same beat+drum by highest velocity then earliest source. */
@@ -139,10 +169,8 @@ export function simplify(selection: Selection, mapping: NoteMapping, bpm: number
     stats: { moved, merged: candidates - events.length, skipped, final: events.length } };
 }
 
-/** General MIDI percussion names, only shown as hints and as an opt-in suggestion. */
-export const GM_NAMES: Record<number, string> = {
+const GM_NAMES: Readonly<Partial<Record<number, string>>> = {
   35: 'Acoustic Bass Drum', 36: 'Bass Drum', 37: 'Side Stick', 38: 'Acoustic Snare', 39: 'Hand Clap', 40: 'Electric Snare',
   41: 'Low Floor Tom', 42: 'Closed Hi-Hat', 43: 'High Floor Tom', 44: 'Pedal Hi-Hat', 45: 'Low Tom', 46: 'Open Hi-Hat',
   47: 'Low-Mid Tom', 48: 'Hi-Mid Tom', 49: 'Crash', 50: 'High Tom', 51: 'Ride', 53: 'Ride Bell', 57: 'Crash 2', 59: 'Ride 2',
 };
-export const GM_SUGGESTION: Record<number, InstrumentId> = { 35: 'kick', 36: 'kick', 37: 'snare', 38: 'snare', 40: 'snare', 42: 'hihat', 44: 'hihat', 46: 'hihat' };

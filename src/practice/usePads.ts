@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { InstrumentId } from '../../contracts';
 import { parseNoteMessage } from '../midi';
-import { KEYBOARD_PADS, bindPad, loadBindings, saveBindings, type PadBinding, type PadNote } from './pads';
+import { isPlayableKey } from '../phase2/core';
+import { bindPad, loadBindings, saveBindings, type PadBinding, type PadNote } from './pads';
 import { INSTRUMENT_LABELS } from './validation';
 
 export type PadStatus = 'unsupported' | 'idle' | 'connecting' | 'ready' | 'denied';
@@ -10,22 +11,24 @@ type Options = {
   active: boolean;
   /** Bound or unbound positive Note On from the selected input (learn mode consumes notes instead). */
   onNote: (note: PadNote) => void;
-  /** Keyboard stand-in (fixture mode only). */
-  onKey?: (instrument: InstrumentId, timeStamp: number) => void;
+  onKey: (code: string, timeStamp: number) => boolean;
   keyboard: boolean;
+  sharedMidi?: { access: MIDIAccess | null; connect: () => Promise<MIDIAccess | null> };
   /** Freeze bindings while a take is running. */
   locked: boolean;
 };
 
 function isField(target: EventTarget | null): boolean {
-  return target instanceof HTMLElement && (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT', 'BUTTON'].includes(target.tagName));
+  return target instanceof HTMLElement && (target.isContentEditable || !!target.closest('input, textarea, select, button, summary, a[href]'));
 }
 
-export function usePads({ active, onNote, onKey, keyboard, locked }: Options) {
+export function usePads({ active, onNote, onKey, keyboard, locked, sharedMidi }: Options) {
   const supported = typeof navigator !== 'undefined' && typeof navigator.requestMIDIAccess === 'function' && window.isSecureContext;
   const [status, setStatus] = useState<PadStatus>(supported ? 'idle' : 'unsupported');
-  const [message, setMessage] = useState(supported ? '按「連接 MIDI」後選擇輸入裝置。' : '此瀏覽器不支援 Web MIDI（或不是 https／localhost）。請改用桌機版 Chrome 或 Edge。');
-  const [access, setAccess] = useState<MIDIAccess | null>(null);
+  const [message, setMessage] = useState(supported ? '按「連接 Pad」並允許瀏覽器使用 MIDI。' : '請用桌機版 Chrome 或 Edge，在 HTTPS 或 localhost 開啟練習頁後連接 Pad。');
+  const [localAccess, setAccess] = useState<MIDIAccess | null>(null);
+  const access = sharedMidi?.access ?? localAccess;
+  const connectShared = sharedMidi?.connect;
   const [inputs, setInputs] = useState<PadInput[]>([]);
   const [inputId, setInputId] = useState('');
   const [bindings, setBindings] = useState<PadBinding[]>(() => loadBindings());
@@ -45,6 +48,7 @@ export function usePads({ active, onNote, onKey, keyboard, locked }: Options) {
     const refresh = () => {
       const list = Array.from(access.inputs.values()).map((input) => ({ id: input.id, name: input.name || input.id, connected: input.state === 'connected' }));
       setInputs(list);
+      setStatus('ready');
       setInputId((current) => current || (list.filter((item) => item.connected).length === 1 ? list.find((item) => item.connected)!.id : ''));
     };
     refresh();
@@ -83,10 +87,8 @@ export function usePads({ active, onNote, onKey, keyboard, locked }: Options) {
   useEffect(() => {
     if (!keyboard || !active) return;
     const listener = (event: KeyboardEvent) => {
-      const instrument = KEYBOARD_PADS[event.code];
-      if (!instrument || event.repeat || event.ctrlKey || event.metaKey || event.altKey || isField(event.target)) return;
-      event.preventDefault();
-      handlers.current.onKey?.(instrument, event.timeStamp);
+      if (isField(event.target) || !isPlayableKey(event)) return;
+      if (handlers.current.onKey(event.code, event.timeStamp)) event.preventDefault();
     };
     window.addEventListener('keydown', listener);
     return () => window.removeEventListener('keydown', listener);
@@ -97,15 +99,16 @@ export function usePads({ active, onNote, onKey, keyboard, locked }: Options) {
     setStatus('connecting');
     setMessage('正在請求 MIDI 權限…');
     try {
-      const next = await navigator.requestMIDIAccess({ sysex: false });
-      setAccess(next);
+      const next = connectShared ? await connectShared() : await navigator.requestMIDIAccess({ sysex: false });
+      if (!next) throw new Error('MIDI 無法連線');
+      if (!connectShared) setAccess(next);
       setStatus('ready');
-      setMessage(next.inputs.size ? '已連接 MIDI，請選擇輸入裝置並綁定鼓件。' : '已取得權限，但沒有偵測到輸入裝置。請插上 Pad 後重新連接。');
-    } catch (error) {
+      setMessage(next.inputs.size ? '選擇你的 Pad，再綁定這份譜需要的鼓件。' : '請插上 Pad，再按「重新連接 Pad」。');
+    } catch {
       setStatus('denied');
-      setMessage(`MIDI 權限被拒或無法連線（${error instanceof Error ? error.name : '未知錯誤'}）。請在網址列允許 MIDI 後按「重新連接」。`);
+      setMessage('在瀏覽器網址列允許 MIDI，確認 Pad 已插上，再按「重新連接 Pad」。');
     }
-  }, [supported]);
+  }, [supported, connectShared]);
 
   function selectInput(id: string) { if (!locked) { setInputId(id); setLearning(null); } }
   function startLearn(instrument: InstrumentId) {

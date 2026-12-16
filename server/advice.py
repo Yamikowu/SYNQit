@@ -4,8 +4,10 @@ from __future__ import annotations
 import asyncio
 import copy
 import json
+import re
 import sys
 import time
+from dataclasses import dataclass
 from pathlib import Path
 from typing import cast
 
@@ -13,7 +15,7 @@ from jsonschema.exceptions import ValidationError
 from mcp import Client, StdioServerParameters
 from mcp.types import TextContent
 
-from contracts.models import Advice, AdviceProposal, AdviceVerdict, AttemptEvidence, ValidationIssue, ValidationResult
+from contracts.models import Advice, AdviceProposal, AdviceVerdict, AttemptEvidence, AttemptTiming, GenerationMetadata, InstrumentId, PracticeDrill, PracticeFeedback, ValidationIssue, ValidationResult
 from contracts.validation import validate_contract
 from server.mcp.prompts import TUTOR_VERSION, VERIFIER_VERSION
 from server.planner.service import PlannerError, TransportFunc, call_model, parse_candidate_response, resolve_generation_metadata
@@ -21,6 +23,7 @@ from server.practice_store import PracticeStore, StoredAttempt
 from server.records import write_record
 
 ROOT = Path(__file__).resolve().parents[1]
+TUTOR_CLOSING_ECHO = re.compile(r'(?:early|late|on_time|missed)?"?[}\]]+')
 
 
 class AdviceError(Exception):
@@ -30,11 +33,133 @@ class AdviceError(Exception):
         self.validation = validation
 
 
+@dataclass
+class AdviceOutcome:
+    advice: Advice | None = None
+    feedback: PracticeFeedback | None = None
+
+
+def measured_feedback(value: object, timing: AttemptTiming) -> PracticeFeedback | None:
+    try:
+        validate_contract("PracticeFeedback", value)
+    except ValidationError:
+        return None
+    feedback = cast(PracticeFeedback, value)
+    citations = feedback["citations"]
+    indices = {citation["eventIndex"] for citation in citations}
+    events = timing["events"]
+    if (not feedback["tip"].strip() or len(indices) != len(citations) or any(
+        citation["eventIndex"] >= len(events) or events[citation["eventIndex"]]["timing"] != citation["timing"]
+        for citation in citations
+    )):
+        return None
+    return feedback
+
+
+def compare_performance(attempt: StoredAttempt) -> dict[str, object]:
+    performance = attempt.request["performance"]
+    actual: list[float | None] = [None] * attempt.result["expectedCount"]
+    for match in attempt.result["matches"]:
+        actual[match["patternEventIndex"]] = round(performance[match["performanceEventIndex"]]["timeMs"], 1)
+    extras = [performance[index] for index in attempt.result["extraPerformanceEventIndices"][:24]]
+    return {"actualMsByTarget": actual,
+            "extraHits": [[event["instrumentId"], round(event["timeMs"], 1)] for event in extras]}
+
+
 def issue(path: str, message: str) -> ValidationIssue:
     return {"code": "SCHEMA_INVALID", "path": path, "message": message}
 
 
-def check_proposal(value: object, evidence: AttemptEvidence) -> ValidationResult:
+def parse_tutor_proposal(raw: str, generation: GenerationMetadata) -> object:
+    try:
+        return parse_candidate_response(raw, generation)
+    except PlannerError:
+        # Some completions echo the final timing label and closing delimiters after a full object.
+        # Only recover that suffix shape. The recovered object still goes through all proposal checks.
+        try:
+            decoded, end = json.JSONDecoder().raw_decode(raw.lstrip())
+        except ValueError:
+            decoded, end = None, 0
+        suffix = raw.lstrip()[end:]
+        if (isinstance(decoded, dict) and suffix.startswith(("\n", "\r\n")) and len(suffix) <= 512 and suffix.strip()
+                and all(TUTOR_CLOSING_ECHO.fullmatch(line.strip()) for line in suffix.strip().splitlines())):
+            return decoded
+        raise
+
+
+def model_timing(timing: AttemptTiming) -> dict[str, object]:
+    """Keep explicit indices in the model input while fitting the largest supported chart."""
+    bars = [{"early": 0, "on_time": 0, "late": 0, "missed": 0} for _ in range(4)]
+    for event in timing["events"]:
+        bars[int(event["beat"] // 4)][event["timing"]] += 1
+    return {"onTimeWindowMs": timing["onTimeWindowMs"],
+            "bars": bars,
+            "columns": ["eventIndex", "beat", "instrumentId", "offsetMs", "timing"],
+            "events": [[index, event["beat"], event["instrumentId"], event["offsetMs"], event["timing"]]
+                       for index, event in enumerate(timing["events"])]}
+
+
+def drill_contains(drill: PracticeDrill, beat: float, instrument: InstrumentId) -> bool:
+    return (drill["startBeat"] <= beat < drill["startBeat"] + drill["beatCount"]
+            and drill["instrumentId"] in (None, instrument))
+
+
+def focused_repeat(evidence: AttemptEvidence, timing: AttemptTiming) -> AdviceProposal | None:
+    missed: dict[tuple[int, InstrumentId], list[int]] = {}
+    for index, event in enumerate(timing["events"]):
+        if event["timing"] == "missed":
+            key = (int(event["beat"] // 4) * 4, event["instrumentId"])
+            missed.setdefault(key, []).append(index)
+    if not missed:
+        return None
+    (start, drum), indices = max(missed.items(), key=lambda entry: len(entry[1]))
+    if len(indices) < 2:
+        return None
+    return {
+        "action": "repeat", "targetBpm": evidence["bpm"],
+        "evidence": [{"metric": "missCount", "value": evidence["missCount"]}],
+        "drill": {"startBeat": start, "beatCount": 4, "instrumentId": drum,
+                  "citations": [{"eventIndex": index, "timing": "missed"} for index in indices[:8]]},
+    }
+
+
+def clear_missed_section(focus: AdviceProposal, timing: AttemptTiming) -> bool:
+    drill = focus["drill"]
+    if drill is None or len(drill["citations"]) < 3:
+        return False
+    section = [event for event in timing["events"] if drill_contains(drill, event["beat"], event["instrumentId"])]
+    if not section or any(event["timing"] != "missed" for event in section):
+        return False
+    other_misses: dict[tuple[int, InstrumentId], int] = {}
+    for event in timing["events"]:
+        if event["timing"] == "missed" and not drill_contains(drill, event["beat"], event["instrumentId"]):
+            group = (int(event["beat"] // 4), event["instrumentId"])
+            other_misses[group] = other_misses.get(group, 0) + 1
+    return len(section) > max(other_misses.values(), default=0)
+
+
+def citation_lookup(proposal: object, timing: AttemptTiming) -> list[dict[str, object]]:
+    try:
+        validate_contract("AdviceProposal", proposal)
+    except ValidationError:
+        return []
+    drill = cast(AdviceProposal, proposal).get("drill")
+    if drill is None:
+        return []
+    events = timing["events"]
+    rows: list[dict[str, object]] = []
+    for citation in drill["citations"]:
+        index = citation["eventIndex"]
+        if index >= len(events):
+            rows.append({"eventIndex": index, "exists": False})
+            continue
+        event = events[index]
+        rows.append({"eventIndex": index, **event,
+                     "insideDrill": drill_contains(drill, event["beat"], event["instrumentId"])})
+    return rows
+
+
+def check_proposal(value: object, evidence: AttemptEvidence, timing: AttemptTiming | None = None) -> ValidationResult:
     """The model's approval never substitutes for these checks."""
     try:
         validate_contract("AdviceProposal", value)
@@ -63,6 +188,29 @@ def check_proposal(value: object, evidence: AttemptEvidence) -> ValidationResult
         if not any(item["metric"] in ("lateCount", "missCount") and item["value"] > 0
                    for item in proposal["evidence"]):
             errors.append(issue("/evidence", "降速須引用正值的晚拍或漏打次數。"))
+    drill = proposal.get("drill")
+    if drill is None and timing is not None:
+        errors.append(issue("/drill", "建議須選擇練習範圍，並引用 MCP 的逐拍結果。"))
+    if drill is not None:
+        start = drill["startBeat"]
+        end = start + drill["beatCount"]
+        if end > 16:
+            errors.append(issue("/drill/beatCount", "練習範圍超出原譜。"))
+        cited: set[int] = set()
+        events = timing["events"] if timing is not None else []
+        for position, event_citation in enumerate(drill["citations"]):
+            index = event_citation["eventIndex"]
+            path = f"/drill/citations/{position}"
+            if index >= len(events) or index in cited:
+                errors.append(issue(path + "/eventIndex", "逐拍引用不存在或重複。"))
+                continue
+            cited.add(index)
+            event = events[index]
+            if not drill_contains(drill, event["beat"], event["instrumentId"]):
+                errors.append(issue(path + "/eventIndex",
+                                    f'事件 #{index} 位於 beat {event["beat"]:g}、{event["instrumentId"]}，超出所選範圍。'))
+            if event["timing"] != event_citation["timing"]:
+                errors.append(issue(path + "/timing", f'事件 #{index} 的 MCP 實測狀態為 {event["timing"]}。'))
     return {"passed": False, "errors": errors} if errors else {"passed": True, "errors": []}
 
 
@@ -75,8 +223,20 @@ def render_advice(proposal: AdviceProposal, attempt: StoredAttempt) -> Advice:
     action = "維持" if proposal["action"] == "repeat" else "降至"
     pattern = copy.deepcopy(attempt.request["pattern"])
     pattern["bpm"] = proposal["targetBpm"]
-    advice: Advice = {**proposal, "message": "、".join(descriptions) + f'；{action} {proposal["targetBpm"]} BPM 再練一次。',
-                      "nextPattern": pattern}
+    message = "、".join(descriptions) + f'；{action} {proposal["targetBpm"]} BPM 再練一次。'
+    drill = proposal.get("drill")
+    if drill is not None:
+        start, length = drill["startBeat"], drill["beatCount"]
+        instrument = {"kick": "大鼓", "snare": "小鼓", "hihat": "踩鈸"}.get(drill["instrumentId"] or "", "全鼓組")
+        segment = [event for event in pattern["events"] if drill_contains(drill, event["beat"], event["instrumentId"])]
+        pattern["events"] = [{**event, "beat": base + event["beat"] - start}
+                             for base in range(0, 16, length) for event in segment]
+        message = (f'{action} {pattern["bpm"]} BPM，循環原譜第 {start // 4 + 1} 小節第 {start % 4 + 1} 拍起'
+                   f'的 {length} 拍（{instrument}）。跟著節拍器練習，再查看引用拍點的時間偏差。')
+    advice: Advice = {"action": proposal["action"], "targetBpm": proposal["targetBpm"],
+                      "evidence": proposal["evidence"], "message": message, "nextPattern": pattern}
+    if drill is not None:
+        advice["drill"] = drill
     validate_contract("Advice", advice)
     return advice
 
@@ -90,18 +250,18 @@ class AdviceService:
         self.deadline = deadline
         self.mcp_timeout = mcp_timeout
         self.model_timeout = model_timeout
-        self.pending: dict[str, asyncio.Task[Advice]] = {}
+        self.pending: dict[str, asyncio.Task[AdviceOutcome]] = {}
         self.model_tasks: set[asyncio.Task[str]] = set()
 
-    async def get(self, attempt: StoredAttempt, request_id: str) -> Advice:
-        if attempt.advice is not None:
-            return attempt.advice
+    async def get(self, attempt: StoredAttempt, request_id: str) -> AdviceOutcome:
+        if attempt.advice is not None or attempt.feedback is not None:
+            return AdviceOutcome(attempt.advice, attempt.feedback)
         task = self.pending.get(attempt.attempt_id)
         if task is None:
             task = asyncio.create_task(self._run(attempt.attempt_id, request_id))
             self.pending[attempt.attempt_id] = task
 
-            def finished(completed: asyncio.Task[Advice]) -> None:
+            def finished(completed: asyncio.Task[AdviceOutcome]) -> None:
                 self.pending.pop(attempt.attempt_id, None)
                 if not completed.cancelled():
                     completed.exception()  # Also retrieve errors when every HTTP waiter disconnected.
@@ -119,7 +279,7 @@ class AdviceService:
     async def _model(self, prompt: str, payload: dict[str, object], version: str,
                      directory: Path, name: str, expires: float) -> object:
         generation = resolve_generation_metadata(prompt_version_override=version)
-        user = json.dumps(payload, ensure_ascii=False, allow_nan=False)
+        user = json.dumps(payload, ensure_ascii=False, allow_nan=False, separators=(",", ":"))
         write_record(directory, name + "-input", {"generation": generation, "systemPrompt": prompt, "input": payload})
 
         async def fetch() -> str:
@@ -157,7 +317,8 @@ class AdviceService:
                         pass
             task.add_done_callback(late)
             raise
-        parsed = parse_candidate_response(raw, generation)
+        parser = parse_tutor_proposal if version == TUTOR_VERSION else parse_candidate_response
+        parsed = parser(raw, generation)
         write_record(directory, name + "-parsed", parsed)
         return parsed
 
@@ -174,7 +335,20 @@ class AdviceService:
             raise AdviceError("INTERNAL_ERROR")
         return cast(AttemptEvidence, result.structured_content)
 
-    async def _rounds(self, client: Client, attempt: StoredAttempt, directory: Path, expires: float) -> Advice:
+    async def _timing(self, client: Client, attempt: StoredAttempt, directory: Path, name: str) -> AttemptTiming:
+        arguments = {"attemptId": attempt.attempt_id}
+        write_record(directory, name + "-input", {"tool": "get_attempt_timing", "arguments": arguments})
+        result = await client.call_tool("get_attempt_timing", arguments)
+        write_record(directory, name + "-result", result.model_dump(mode="json", by_alias=True))
+        if result.is_error:
+            raise AdviceError("INTERNAL_ERROR")
+        validate_contract("AttemptTiming", result.structured_content)
+        if result.structured_content != attempt.timing():
+            raise AdviceError("INTERNAL_ERROR")
+        return cast(AttemptTiming, result.structured_content)
+
+    async def _rounds(self, client: Client, attempt: StoredAttempt, directory: Path, expires: float,
+                      outcome: AdviceOutcome) -> Advice | None:
         prompts: list[str] = []
         for name in ("practice_tutor", "practice_verifier"):
             result = await client.get_prompt(name)
@@ -185,10 +359,18 @@ class AdviceService:
         diagnostics: list[ValidationIssue] = []
         verifier_diagnostics: list[str] = []
         previous: object = None
+        fallback_evidence: AttemptEvidence | None = None
+        fallback_focus: AdviceProposal | None = None
+        comparison = compare_performance(attempt)
         for round_number in (1, 2):
             prefix = f"round-{round_number}"
             tutor_evidence = await self._evidence(client, attempt, directory, prefix + "-tutor-tool")
-            payload: dict[str, object] = {"attemptId": attempt.attempt_id, "evidence": tutor_evidence}
+            tutor_timing = await self._timing(client, attempt, directory, prefix + "-tutor-timing")
+            payload: dict[str, object] = {"attemptId": attempt.attempt_id, "evidence": tutor_evidence,
+                                         "timing": model_timing(tutor_timing), "comparison": comparison}
+            focus = focused_repeat(tutor_evidence, tutor_timing)
+            if focus and (diagnostics or clear_missed_section(focus, tutor_timing)):
+                payload["measuredFocusedOption"] = focus
             if diagnostics:
                 payload.update(previousProposal=previous, repairDiagnostics=diagnostics,
                                verifierDiagnostics=verifier_diagnostics)
@@ -198,58 +380,132 @@ class AdviceService:
             except PlannerError as exc:
                 if exc.code != "LLM_OUTPUT_INVALID":
                     raise
-            validation = check_proposal(proposal, tutor_evidence)
+                diagnostics = [issue("", "Tutor 回覆無法讀成一個完整的 JSON 建議。")]
+                verifier_diagnostics = []
+                previous = None
+                write_record(directory, prefix + "-host-validation", {"passed": False, "errors": diagnostics})
+                continue
+            if isinstance(proposal, dict) and ("feedback" in proposal or "exercise" in proposal):
+                checked = measured_feedback(proposal.get("feedback"), tutor_timing)
+                if checked is not None and outcome.feedback is None:
+                    outcome.feedback = checked
+                    write_record(directory, prefix + "-feedback", checked)
+                proposal = proposal.get("exercise")
+                if proposal is None and outcome.feedback is not None:
+                    return None
             # Requery independently even when the proposal cites fabricated values.
             verifier_evidence = await self._evidence(client, attempt, directory, prefix + "-verifier-tool")
+            verifier_timing = await self._timing(client, attempt, directory, prefix + "-verifier-timing")
+            validation = check_proposal(proposal, verifier_evidence, verifier_timing)
+            focus = focused_repeat(verifier_evidence, verifier_timing)
+            focused_issue = None
+            if validation["passed"] and focus and clear_missed_section(focus, verifier_timing):
+                expected = focus["drill"]
+                actual = cast(AdviceProposal, proposal).get("drill")
+                if (actual is None or actual["startBeat"] != expected["startBeat"] or
+                        actual["beatCount"] != 4 or actual["instrumentId"] != expected["instrumentId"]):
+                    focused_issue = issue("/drill", "整個鼓件小節完全漏打。請以 measuredFocusedOption 指定的鼓件與四拍範圍練習。")
+            # The raw proposal is already archived. Bound what we echo into later model calls.
+            proposal_for_review = None
+            try:
+                if len(json.dumps(proposal, allow_nan=False)) <= 2500:
+                    proposal_for_review = proposal
+            except ValueError:
+                pass
             approved = False
             verifier_diagnostics = []
             try:
-                verdict = await self._model(prompts[1], {"attemptId": attempt.attempt_id, "proposal": proposal,
-                                                       "evidence": verifier_evidence}, VERIFIER_VERSION,
+                verdict = await self._model(prompts[1], {"attemptId": attempt.attempt_id, "proposal": proposal_for_review,
+                                                       "evidence": verifier_evidence, "timing": model_timing(verifier_timing),
+                                                       "citationLookup": citation_lookup(proposal_for_review, verifier_timing),
+                                                       "measuredFocusedOption": focus, "hostChecks": validation},
+                                            VERIFIER_VERSION,
                                             directory, prefix + "-verifier", expires)
                 validate_contract("AdviceVerdict", verdict)
                 approved = cast(AdviceVerdict, verdict)["approved"]
-                verifier_diagnostics = cast(AdviceVerdict, verdict)["diagnostics"]
+                verifier_diagnostics = list(dict.fromkeys(
+                    message[:300] for message in cast(AdviceVerdict, verdict)["diagnostics"]
+                ))[:5]
+                if (not approved or focused_issue) and validation["passed"]:
+                    fallback_evidence = verifier_evidence
+                    fallback_focus = focus if focus and check_proposal(focus, verifier_evidence, verifier_timing)["passed"] else None
             except ValidationError:
                 pass
             except PlannerError as exc:
                 if exc.code != "LLM_OUTPUT_INVALID":
                     raise
             diagnostics = list(validation["errors"])
+            if focused_issue:
+                diagnostics.append(focused_issue)
             if not approved:
                 diagnostics.append(issue("", "獨立審核未通過或回應格式無效。"))
             write_record(directory, prefix + "-host-validation", {"passed": not diagnostics, "errors": diagnostics})
+            write_record(directory, prefix + "-decision", {
+                "hostChecks": validation, "verifierApproved": approved, "verifierDiagnostics": verifier_diagnostics,
+                "scopeIssue": focused_issue,
+            })
             if not diagnostics:
                 return render_advice(cast(AdviceProposal, proposal), attempt)
-            previous = proposal
+            if outcome.feedback is not None:
+                return None
+            previous = proposal_for_review
+        if fallback_focus is not None:
+            fallback = render_advice(fallback_focus, attempt)
+            fallback["source"] = "score_focused"
+            validate_contract("Advice", fallback)
+            return fallback
+        if fallback_evidence is not None:
+            bpm = fallback_evidence["bpm"]
+            fallback = render_advice({
+                "action": "repeat", "targetBpm": bpm,
+                "evidence": [{"metric": "hitCount", "value": fallback_evidence["hitCount"]},
+                             {"metric": "missCount", "value": fallback_evidence["missCount"]}],
+            }, attempt)
+            fallback["source"] = "score_fallback"
+            fallback["message"] = f"AI 建議未獲核准。你可以先用原譜以 {bpm} BPM 再練一次。"
+            validate_contract("Advice", fallback)
+            return fallback
         raise AdviceError("VALIDATION_FAILED", {"passed": False, "errors": diagnostics})
 
-    async def _run(self, attempt_id: str, request_id: str) -> Advice:
+    async def _run(self, attempt_id: str, request_id: str) -> AdviceOutcome:
         directory = self.records_dir / attempt_id / "advice" / request_id
         started = time.monotonic()
         try:
             write_record(directory, "request", {"attemptId": attempt_id, "requestId": request_id,
                          "contractVersion": 2, "evidenceType": "injected-model" if self.transport else "live-model"})
             attempt = await asyncio.to_thread(self.store.get, attempt_id)
-            if attempt.advice is not None:
-                return attempt.advice
+            if attempt.advice is not None or attempt.feedback is not None:
+                return AdviceOutcome(attempt.advice, attempt.feedback)
+            outcome = AdviceOutcome()
             parameters = StdioServerParameters(command=sys.executable,
                 args=["-m", "server.mcp", "--database", str(self.store.path)], cwd=ROOT)
-            async with asyncio.timeout(self.deadline):
-                # Each processing task owns and closes its real stdio subprocess.
-                problem: Exception | None = None
-                async with Client(parameters, read_timeout_seconds=self.mcp_timeout) as client:
-                    try:
-                        advice = await self._rounds(client, attempt, directory, started + self.deadline)
-                    except Exception as exc:
-                        # Exit the SDK's TaskGroup before propagating domain/provider errors.
-                        problem = exc
-                if problem is not None:
-                    raise problem
-                write_record(directory, "verified-advice", advice)
-                saved = await asyncio.to_thread(self.store.save_advice, attempt_id, advice)
-                write_record(directory, "outcome", {"status": 200, "elapsedMs": (time.monotonic() - started) * 1000})
-                return saved
+            try:
+                async with asyncio.timeout(self.deadline):
+                    problem: Exception | None = None
+                    async with Client(parameters, read_timeout_seconds=self.mcp_timeout) as client:
+                        try:
+                            outcome.advice = await self._rounds(client, attempt, directory, started + self.deadline, outcome)
+                        except Exception as exc:
+                            # Exit the SDK's TaskGroup before propagating domain/provider errors.
+                            problem = exc
+                    if problem is not None:
+                        raise problem
+            except (TimeoutError, PlannerError, AdviceError) as exc:
+                if outcome.feedback is None:
+                    raise
+                write_record(directory, "exercise-unavailable", {"error": type(exc).__name__})
+            advice = outcome.advice
+            source = advice.get("source") if advice else None
+            if advice is not None:
+                write_record(directory, "fallback-advice" if source else "verified-advice", advice)
+            if outcome.feedback is not None:
+                saved = await asyncio.to_thread(self.store.save_review, attempt_id, outcome.feedback, advice if not source else None)
+                outcome = AdviceOutcome(saved.advice, saved.feedback)
+            elif advice is not None and not source:
+                outcome.advice = await asyncio.to_thread(self.store.save_advice, attempt_id, advice)
+            write_record(directory, "outcome", {"status": 200, "source": source,
+                                               "elapsedMs": (time.monotonic() - started) * 1000})
+            return outcome
         except asyncio.CancelledError:
             write_record(directory, "cancelled", {"status": "processing_cancelled"})
             raise

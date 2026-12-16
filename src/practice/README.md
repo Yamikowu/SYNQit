@@ -4,7 +4,7 @@
 
 ## 現況
 
-已實作深色 Practice 工作台、五項條件表單、四小節節奏格／說明、HTTP 與人工範例 adapter、契約檢查、音訊預載／啟用／播放／停止／重播，以及取消、過期回應和離頁清理。
+Practice 將操作分成選節奏、跟打、看結果。可匯入 MIDI、用 AI 建立節奏，或在人工範例模式載入固定譜面。四小節鼓譜就緒後，先啟用聲音，再用鍵盤或 MIDI Pad 跟打。評分和下一輪建議出現在鼓譜下方，過去的紀錄可從頁首開啟。
 
 原有Layout／Bind／Play／Phase 0／Sample與存檔格式保留。已串接B API、真實模型與D；新增對話累積、近期上下文、本機保存／恢復、新對話及歷史律動。人工fixture仍只供獨立測試並明確標示；真實操作證據與聽感缺口見STATUS。
 
@@ -18,7 +18,11 @@ VITE_PRACTICE_MODE=fixture npm run dev
 
 Windows PowerShell 可先設定 `$env:VITE_PRACTICE_MODE="fixture"`，再執行 `npm run dev`。或依根目錄 `.env.example` 建立自己的 `.env.local`（不提交）。開啟終端網址，點導覽列的 Practice。
 
-人工模式固定為共用 request 的 Rock／初學／80 BPM／穩定反拍／Kick + Snare + Hi-Hat，表單鎖定，畫面標示「人工範例，非 AI 生成」。按「載入人工範例」，等待音檔就緒，按「啟用聲音」再播放；停止和從頭重播不重新呼叫模型。切離 Practice、視窗失焦或隱藏分頁會停止，回來不自動重播。
+人工範例為 Rock／初學／80 BPM／穩定反拍／Kick + Snare + Hi-Hat。按「載入人工範例」與「啟用聲音」後，可選「聽示範」，也可在「選擇輸入」選「鍵盤」。人工範例模式在綁定頁無可用鍵位時提供 F／J／K。切離 Practice、視窗失焦或隱藏分頁會停止。
+
+兩種模式都能沿用「綁定與聲音」的鍵盤設定。鼓件由內建音色、名稱或已設定的 MIDI Note 辨識，也可在綁定頁指定「練習用鼓件」。MIDI 檔案會自動套用 AD2 或 General MIDI 對應，可在匯入預覽切換鼓組或調整指定音符。
+
+選擇工作空間的 Sample 或 MIDI Out 後，可以在匯入設定區直接按「試聽跟打譜」。連線 MIDI Out 時也可「試聽原 MIDI」，保留被三鼓件跟打譜略過的音符。正式模式選「用 AI 建立節奏」後，可以輸入練習需求或在「進階設定」直接選條件，通過規則檢查後可在原區塊試聽。AI 對話、D 確定性檢查與技術資訊各有折疊區。改選來源或建立新節奏失敗時，目前可練的鼓譜仍保留。
 
 ## B 的 HTTP 接線
 
@@ -60,4 +64,4 @@ npm test
 npm run build
 ```
 
-測試區分純函式／HTTP 替身、jsdom 元件流程與 Web Audio 替身。實跑結果與瀏覽器操作範圍見 [歷史驗收](../../docs/evidence/README.md#practice-ui)，不能拿替身當真實 API 或實體出聲證據。跟練、倒數、播放線、評分與 Agent／MCP 為本次待開發功能，優先序見團隊文件。
+測試區分純函式、HTTP 替身、jsdom 元件流程與 Web Audio 替身。實體 Pad、真實模型與聲音驗收依 [驗證任務書](../../docs/team/驗證/README.md) 執行。

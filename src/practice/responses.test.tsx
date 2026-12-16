@@ -5,6 +5,7 @@ import type { GenerationResponse, PracticeRequest, ResponseInspectionSuccess } f
 import type { PracticeApi } from './api';
 import { createHttpApi } from './api';
 import Practice from './Practice';
+import { openAiOptions, openAiSource, openModelDetails } from './workspace-test-helpers';
 import { createFixtureApi } from './fixture-api';
 import type { PlayerFactory } from './usePractice';
 import { validateGeneration } from './validation';
@@ -21,9 +22,10 @@ function setup() {
 }
 async function generateFromOptions(api:PracticeApi,player:PlayerFactory) {
   const view=render(<Practice active settings={{api,mode:'http'}} createPlayer={player}/>);
-  fireEvent.click(screen.getByRole('button',{name:'直接選條件'}));
+  await openAiOptions();
   fireEvent.click(await screen.findByRole('button',{name:/生成練習/}));
-  await screen.findByText('你的四小節練習');
+  await screen.findByRole('heading',{name:'跟著打'});
+  await openModelDetails();
   return view;
 }
 function deferred<T>() {
@@ -32,13 +34,17 @@ function deferred<T>() {
 }
 
 describe('visible model and API responses',()=>{
-  it('keeps text input and the reply together, with the score outside the conversation', async()=>{
-    const {api,player}=setup();render(<Practice active settings={{api,mode:'http'}} createPlayer={player}/>);
-    const chat=screen.getByRole('region',{name:'LLM 對話'});
-    expect(within(chat).getByLabelText('你的練習需求')).toBeTruthy();
-    expect(within(chat).getByRole('button',{name:'送出'})).toBeTruthy();
-    expect(within(chat).queryByRole('region',{name:'練習譜'})).toBeNull();
-    expect(within(screen.getByRole('complementary',{name:'練習設定'})).queryByLabelText('你的練習需求')).toBeNull();
+  it('shows only source choices initially and keeps technical details out of the composer', async()=>{
+    const {api,player,getResponse}=setup();render(<Practice active settings={{api,mode:'http'}} createPlayer={player}/>);
+    expect(screen.getByRole('button',{name:/匯入 MIDI/})).toBeTruthy();
+    expect(screen.queryByRole('form',{name:'自然語言需求'})).toBeNull();
+    expect(screen.queryByRole('region',{name:'跟著打'})).toBeNull();
+    openAiSource();
+    const composer=screen.getByRole('form',{name:'自然語言需求'});
+    expect(within(composer).getByLabelText('你的練習需求')).toBeTruthy();
+    expect(within(composer).getByRole('button',{name:'送出練習需求'})).toBeTruthy();
+    expect(screen.queryByRole('region',{name:'LLM 對話'})).toBeNull();
+    expect(getResponse).not.toHaveBeenCalled();
   });
   it('shows raw text and full API response in verified mode without another generation',async()=>{
     const {api,player,generate,getResponse}=setup();await generateFromOptions(api,player);
@@ -74,6 +80,7 @@ describe('visible model and API responses',()=>{
     generate.mockImplementation(async request=>validateGeneration({...structuredClone(success),requestId:nextId,request,clientRequestId:request.clientRequestId},request));
     await generateFromOptions(api,player);
     await waitFor(()=>expect(getResponse).toHaveBeenCalledOnce());
+    await openAiOptions();
     fireEvent.click(screen.getByRole('button',{name:/生成練習/}));
     await waitFor(()=>expect(getResponse).toHaveBeenCalledTimes(2));
     await screen.findByLabelText('原始模型文字');
@@ -95,6 +102,9 @@ describe('visible model and API responses',()=>{
     const {api,player,generate,getResponse}=setup();
     getResponse.mockImplementation(async requestId=>({version:2,ok:true,requestId,stage:'generation',rawModelText:'ARCHIVED_MODEL_TEXT',providerErrorCode:429}));
     render(<Practice active settings={{api,mode:'http'}} createPlayer={player}/>);
+    openAiSource();
+    await openModelDetails();
+    fireEvent.click(screen.getByText(/依 Request ID 查閱保存回應/));
     fireEvent.change(screen.getByLabelText('查閱 Request ID'),{target:{value:id}});
     fireEvent.click(screen.getByRole('button',{name:'讀取保存回應'}));
     await screen.findByText('ARCHIVED_MODEL_TEXT');
@@ -102,10 +112,13 @@ describe('visible model and API responses',()=>{
     expect(within(card).getByText(/供應商錯誤碼 429/)).toBeTruthy();
     expect(within(card).getByText('查看保存紀錄回應（非當時生成 API 原件）')).toBeTruthy();
     expect(generate).not.toHaveBeenCalled();expect(getResponse).toHaveBeenCalledOnce();
-    expect((screen.getByRole('button',{name:'播放'}) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.queryByRole('button',{name:'聽示範'})).toBeNull();
   });
   it('blocks malformed saved IDs before a read request',async()=>{
     const {api,player,getResponse}=setup();render(<Practice active settings={{api,mode:'http'}} createPlayer={player}/>);
+    openAiSource();
+    await openModelDetails();
+    fireEvent.click(screen.getByText(/依 Request ID 查閱保存回應/));
     fireEvent.change(screen.getByLabelText('查閱 Request ID'),{target:{value:'../anything'}});
     fireEvent.click(screen.getByRole('button',{name:'讀取保存回應'}));
     expect(screen.getByText('請填入完整的 32 位 Request ID。')).toBeTruthy();
@@ -114,7 +127,8 @@ describe('visible model and API responses',()=>{
   it('marks artificial API responses without inventing model raw text',async()=>{
     const {player}=setup();render(<Practice active settings={{api:createFixtureApi(),mode:'fixture'}} createPlayer={player}/>);
     fireEvent.click(await screen.findByRole('button',{name:/載入人工範例/}));
-    await screen.findByText('你的四小節練習');
+    await screen.findByRole('heading',{name:'跟著打'});
+    await openModelDetails(true);
     expect(screen.getByText('人工範例的 API 資料，不是真實模型回應。')).toBeTruthy();
     expect(screen.queryByLabelText('原始模型文字')).toBeNull();
   });

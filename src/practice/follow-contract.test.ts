@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { ScoreRequest } from '../../contracts';
+import type { Advice, ScoreRequest, ScoreResult } from '../../contracts';
 import scoreRequest from '../../contracts/examples/score-request.json';
 import scoreSuccess from '../../contracts/examples/score-success.json';
 import adviceSuccess from '../../contracts/examples/advice-success.json';
@@ -38,7 +38,7 @@ describe('score contract checks', () => {
 describe('advice checks', () => {
   it('accepts the shared example and the fixture rule; rejects wrong quotes or BPM rules', () => {
     const value = validateAdviceResponse(structuredClone(adviceSuccess), { version: 2, attemptId: adviceSuccess.attemptId });
-    if (!value.ok) throw new Error('expected success');
+    if (!value.ok || !value.advice) throw new Error('expected an exercise');
     expect(checkAdvice(value.advice, request().pattern, scoreSuccess.result as never).targetBpm).toBe(70);
     expect(fixtureAdvice(request(), scoreSuccess.result as never)).toMatchObject({ action: 'slow_down', targetBpm: 70 });
     const forged = { ...value.advice, evidence: [{ metric: 'lateCount' as const, value: 3 }] };
@@ -51,6 +51,21 @@ describe('advice checks', () => {
   it('validates the history examples', () => {
     const value = validateAttemptsResponse(structuredClone(attempts));
     expect(value.ok && value.attempts.length).toBeGreaterThan(0);
+  });
+
+  it('checks the source beat, measured timing and playable loop for a focused drill', () => {
+    const { pattern } = request();
+    const result: ScoreResult = scoreSuccess.result as ScoreResult;
+    const advice: Advice = {
+      action: 'repeat', targetBpm: pattern.bpm, message: '循環大鼓',
+      evidence: [{ metric: 'hitCount', value: result.hitCount }],
+      drill: { startBeat: 0, beatCount: 2, instrumentId: 'kick', citations: [{ eventIndex: 0, timing: 'on_time' }] },
+      nextPattern: { ...pattern, events: Array.from({ length: 8 }, (_, index) => ({ ...pattern.events[0], beat: index * 2 })) },
+    };
+    expect(checkAdvice(advice, pattern, result)).toBe(advice);
+    const forged: Advice = { ...advice, drill: { ...advice.drill!, citations: [{ eventIndex: 0, timing: 'late' }] } };
+    expect(() => checkAdvice(forged, pattern, result)).toThrow(/逐拍引用/);
+    expect(() => checkAdvice({ ...advice, nextPattern: pattern }, pattern, result)).toThrow(/下一段譜面/);
   });
 });
 

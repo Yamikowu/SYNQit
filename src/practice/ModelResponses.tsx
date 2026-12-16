@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useState } from 'react';
 import type { ChatPracticeSuccess, ApiFailure, ExperimentalGenerationSuccess, GenerationSuccess, InterpretationSuccess, ResponseInspectionSuccess } from '../../contracts';
 import type { PracticeApi } from './api';
 import { PracticeApiError } from './errors';
+import PatternGrid from './PatternGrid';
 import { experimentPreview } from './validation';
 import type { usePractice } from './usePractice';
 
@@ -10,9 +11,9 @@ type Flow = ReturnType<typeof usePractice>;
 type Stage = 'interpretation' | 'generation';
 const failureOf = (error: Error | null) => error instanceof PracticeApiError ? error.failure : null;
 
-function ResponseCard({ title, stage, status, data, error, api, active, fixture, previous = false, lookupId }: {
+function ResponseCard({ title, stage, status, data, error, api, active, fixture, lookupId }: {
   title: string; stage?: Stage; lookupId?: string; status: string; data: Envelope | null; error: Error | null;
-  api: PracticeApi; active: boolean; fixture: boolean; previous?: boolean;
+  api: PracticeApi; active: boolean; fixture: boolean;
 }) {
   const [inspection, setInspection] = useState<ResponseInspectionSuccess | null>(null);
   const [inspectionState, setInspectionState] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle');
@@ -45,7 +46,7 @@ function ResponseCard({ title, stage, status, data, error, api, active, fixture,
     429: '供應商目前限流或額度受限；請稍後再試。',
   };
   const sourceStage = stage ?? inspection?.stage;
-  const statusText = status === 'loading' || (!data && inspectionState === 'loading') ? '處理中…' : error ? '服務回應失敗' : data || inspection ? previous ? '上次回應' : '已收到回應' : inspectionState === 'error' ? '紀錄讀取失敗' : '尚未送出';
+  const statusText = status === 'loading' || (!data && inspectionState === 'loading') ? '處理中…' : error ? '服務回應失敗' : data || inspection ? '已收到回應' : inspectionState === 'error' ? '紀錄讀取失敗' : '尚未送出';
   return <section className="practice-response-card" aria-label={title}>
     <h3>{title} <small>{statusText}</small></h3>
     {data || inspection ? <>
@@ -99,40 +100,43 @@ function SavedResponseLookup({ api, active }: { api: PracticeApi; active: boolea
   </details>;
 }
 
-export default function ModelResponses({ flow, api, active, fixture, previous, locked, children }: {
-  children?: ReactNode; flow: Flow; api: PracticeApi; active: boolean; fixture: boolean; previous: boolean; locked: boolean;
+export default function ModelResponses({ flow, api, active, fixture, locked, onSelectTurn }: {
+  flow: Flow; api: PracticeApi; active: boolean; fixture: boolean; locked: boolean;
+  onSelectTurn: (index: number) => void;
 }) {
-  const historyRef = useRef<HTMLDivElement>(null);
-  useEffect(() => { const node=historyRef.current;if(node)node.scrollTop=node.scrollHeight; },[flow.chatTurns.length]);
+  const [open, setOpen] = useState(false);
   const generationData = flow.chatResult ?? flow.experimentResult ?? flow.result ?? failureOf(flow.generationError);
   const showingGeneration = flow.generationStatus === 'loading' || !!generationData || !!flow.generationError;
   const data = showingGeneration ? generationData : flow.interpretation ?? failureOf(flow.interpretationError);
   const error = showingGeneration ? flow.generationError : flow.interpretationError;
-  const explanation = flow.chatResult?.reply ?? flow.result?.explanation ?? (flow.experimentResult ? experimentPreview(flow.experimentResult.candidateJson)?.explanation : undefined);
-  return <section className="practice-responses" aria-label="LLM 對話">
-    <div className="practice-chat-heading"><h2>LLM 對話</h2>{!fixture && <button type="button" className="practice-secondary" onClick={flow.newConversation} disabled={locked}>新對話</button>}</div>
-    {!fixture && <p>對話保留在此瀏覽器本機；重新整理可恢復。新對話會清除目前訊息與上下文。</p>}
-    {flow.storageWarning && <p role="status">{flow.storageWarning}</p>}
-    <div ref={historyRef} className="practice-chat-history" aria-label="對話紀錄">
-      {flow.chatTurns.map((turn,index)=><section key={`${turn.response.requestId}-${index}`} aria-label={`第 ${index+1} 組對話`}>
-        <div className="practice-chat-user"><strong>你</strong><p>{turn.response.inputText}</p></div>
-        <div className="practice-chat-assistant"><strong>LLM</strong><p>{turn.response.reply}</p>
-          {turn.response.candidateJson !== undefined && <>
-            <small>{turn.response.verification==='passed'?'D 通過':turn.response.verification==='rejected'?'D 未通過':'D 未執行'}</small>
-            <button type="button" className="practice-secondary" onClick={()=>flow.selectChatTurn(index)} disabled={locked} aria-pressed={flow.chatResult?.requestId===turn.response.requestId}>查看第 {index+1} 段律動</button>
-          </>}
-        </div>
-      </section>)}
-    </div>
-    <div aria-live="polite">
-      {error ? <p>本次請求未完成，可在此重試；已完成的對話仍保留。</p> : flow.generationStatus==='loading' || flow.interpretationStatus==='loading' ? <p>LLM 正在回應…</p>
-        : !flow.chatTurns.length && explanation ? <div className="practice-chat-assistant"><strong>LLM</strong><p>{explanation}</p></div>
-        : !flow.chatTurns.length && <p>輸入需求後，回應會顯示在這裡；鼓譜會放在下方律動區。</p>}
-    </div>
-    <div className="practice-chat-composer">{children}</div>
-    <ResponseCard title="回應詳情" stage={showingGeneration ? 'generation' : 'interpretation'}
-      status={showingGeneration ? flow.generationStatus : flow.interpretationStatus} data={data}
-      error={error} api={api} active={active} fixture={fixture} previous={previous} />
-    {!fixture && <SavedResponseLookup api={api} active={active} />}
-  </section>;
+  const unverified = flow.chatResult && flow.chatResult.verification !== 'passed' && flow.chatResult.candidateJson
+    ? experimentPreview(flow.chatResult.candidateJson) : null;
+  return <details className="practice-panel practice-model-details" onToggle={event => setOpen(event.currentTarget.open)}>
+    <summary>{fixture ? '範例資料' : 'AI 對話與技術詳情'}</summary>
+    {open && <section className="practice-responses" aria-label={fixture ? '範例資料詳情' : 'LLM 對話'}>
+      {!fixture && <div className="practice-row-heading">
+        <h3>對話紀錄</h3>
+        <button type="button" className="practice-secondary" onClick={flow.newConversation} disabled={locked}>新對話</button>
+      </div>}
+      {flow.storageWarning && <p role="status">{flow.storageWarning}</p>}
+      {flow.chatTurns.length > 0 && <div className="practice-chat-history" aria-label="對話紀錄">
+        {flow.chatTurns.map((turn, index) => <section key={`${turn.response.requestId}-${index}`} aria-label={`第 ${index + 1} 組對話`}>
+          <div className="practice-chat-user"><strong>你</strong><p>{turn.response.inputText}</p></div>
+          <div className="practice-chat-assistant"><strong>AI</strong><p>{turn.response.reply}</p>
+            {turn.response.candidateJson !== undefined && <>
+              <small>{turn.response.verification === 'passed' ? '已通過規則檢查' : '僅供預覽'}</small>
+              <button type="button" className="practice-secondary" onClick={() => onSelectTurn(index)} disabled={locked}>
+                {turn.response.verification === 'passed' ? `使用第 ${index + 1} 段節奏` : `查看第 ${index + 1} 段預覽`}
+              </button>
+            </>}
+          </div>
+        </section>)}
+      </div>}
+      {unverified && <details className="practice-details"><summary>查看未驗證鼓譜</summary><PatternGrid pattern={unverified.pattern} /></details>}
+      <ResponseCard title="回應詳情" stage={showingGeneration ? 'generation' : 'interpretation'}
+        status={showingGeneration ? flow.generationStatus : flow.interpretationStatus} data={data}
+        error={error} api={api} active={active} fixture={fixture} />
+      {!fixture && <SavedResponseLookup api={api} active={active} />}
+    </section>}
+  </details>;
 }

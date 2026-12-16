@@ -163,6 +163,23 @@ class OpenRouterTests(unittest.TestCase):
                 _default_transport('system','中文字'*10000,paid,1)
         urlopen.assert_not_called()
 
+    def test_paid_practice_advice_requests_structured_outputs_for_both_roles(self) -> None:
+        response = b'{"choices":[{"message":{"content":"{}"}}]}'
+        for version, role in (("practice-tutor-v2.2", "practice_tutor"), ("practice-verifier-v2.3", "practice_verifier")):
+            generation: GenerationMetadata = {**GENERATION, "model": "google/gemini-2.5-flash-lite", "promptVersion": version}
+            with self.subTest(role=role), patch.dict(os.environ, {"OPENROUTER_API_KEY": "dummy"}), patch(
+                "urllib.request.urlopen", return_value=BytesIO(response)
+            ) as urlopen:
+                _default_transport("system", "user", generation, 1)
+            output = json.loads(urlopen.call_args.args[0].data)["response_format"]
+            self.assertEqual(output["type"], "json_schema")
+            self.assertEqual(output["json_schema"]["name"], role)
+            self.assertTrue(output["json_schema"]["strict"])
+            schema = output["json_schema"]["schema"]
+            self.assertNotIn("$ref", json.dumps(schema))
+            expected = {"action", "targetBpm", "drill", "evidence"} if role == "practice_tutor" else {"approved", "diagnostics"}
+            self.assertEqual(set(schema["required"]), expected)
+
     def test_chat_uses_structured_reply_and_nullable_score_without_changing_old_generation(self) -> None:
         envelope={'choices':[{'message':{'content':'{"reply":"需要更多資訊","request":null,"candidate":null}'}}]}
         with patch.dict(os.environ, {'OPENROUTER_API_KEY':'dummy'}), patch('urllib.request.urlopen',return_value=BytesIO(json.dumps(envelope).encode())) as urlopen:

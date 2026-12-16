@@ -58,6 +58,10 @@ export type ValidationResult = ({
   errors: Array<ValidationIssue>;
 });
 
+export type GenerationRepair = {
+  addedEventCount: number;
+};
+
 export type GenerationSuccess = {
   version: 2;
   ok: true;
@@ -65,6 +69,7 @@ export type GenerationSuccess = {
   clientRequestId: string;
   pattern: PracticePattern;
   explanation: string;
+  repair?: GenerationRepair;
   generation: GenerationMetadata;
   validation: {
   passed: true;
@@ -264,6 +269,7 @@ export type ChatPracticeSuccess = {
   generation: GenerationMetadata;
   request?: PracticeRequest;
   candidateJson?: string;
+  repair?: GenerationRepair;
   verification: "none" | "skipped" | "passed" | "rejected";
   validation?: ValidationResult;
 };
@@ -296,6 +302,17 @@ export type AdviceProposal = {
   action: "repeat" | "slow_down";
   targetBpm: number;
   evidence: Array<AdviceEvidence>;
+  drill?: PracticeDrill;
+};
+
+export type PracticeFeedback = {
+  tip: string;
+  citations: Array<DrillCitation>;
+};
+
+export type TutorReview = {
+  feedback: PracticeFeedback;
+  exercise: (AdviceProposal) | (null);
 };
 
 export type AdviceVerdict = {
@@ -320,6 +337,8 @@ export type Advice = {
   evidence: Array<AdviceEvidence>;
   message: string;
   nextPattern: PracticePattern;
+  drill?: PracticeDrill;
+  source?: "score_fallback" | "score_focused";
 };
 
 export type PracticeAdviceRequest = {
@@ -332,7 +351,8 @@ export type PracticeAdviceSuccess = {
   ok: true;
   requestId: AttemptId;
   attemptId: AttemptId;
-  advice: Advice;
+  advice?: Advice;
+  feedback?: PracticeFeedback;
 };
 
 export type PracticeAdviceResponse = (PracticeAdviceSuccess) | (ApiFailure);
@@ -354,3 +374,30 @@ export type PracticeAttemptsSuccess = {
 };
 
 export type PracticeAttemptsResponse = (PracticeAttemptsSuccess) | (ApiFailure);
+
+export type EventTiming = "early" | "on_time" | "late" | "missed";
+
+export type DrillCitation = {
+  eventIndex: number;
+  timing: EventTiming;
+};
+
+export type PracticeDrill = {
+  startBeat: number;
+  beatCount: 1 | 2 | 4 | 8 | 16;
+  instrumentId: (InstrumentId) | (null);
+  citations: Array<DrillCitation>;
+};
+
+export type AttemptTimingEvent = {
+  beat: number;
+  instrumentId: InstrumentId;
+  offsetMs: (number) | (null);
+  timing: EventTiming;
+};
+
+export type AttemptTiming = {
+  attemptId: AttemptId;
+  onTimeWindowMs: 30;
+  events: Array<AttemptTimingEvent>;
+};

@@ -1,21 +1,32 @@
-import type { Advice, EvidenceMetric, PracticeAdviceSuccess, ScoreResult } from '../../contracts';
+import type { Advice, EventTiming, EvidenceMetric, PracticeAdviceSuccess, ScoreRequest, ScoreResult } from '../../contracts';
 import ErrorPanel from './ErrorPanel';
-import { scoreEvidence } from './follow-contract';
-import { describeBeat } from './pattern';
+import { eventTiming, ON_TIME_WINDOW_MS } from './follow-contract';
+import { describeBeat, sameEvents } from './pattern';
 import type { EventMark } from './PatternGrid';
 import type { ScoredTake } from './useFollow';
 import { INSTRUMENT_LABELS } from './validation';
 
 const ms = (value: number) => `${Number(Math.abs(value).toFixed(1))} ms`;
-export function offsetLabel(offset: number): string { return offset > 0 ? `晚 ${ms(offset)}` : offset < 0 ? `早 ${ms(offset)}` : '準時'; }
+const TIMING_LABELS: Record<EventTiming, string> = { early: '打早', on_time: '準時', late: '打晚', missed: '漏打' };
+export function offsetLabel(offset: number): string {
+  const timing = eventTiming(offset);
+  return timing === 'on_time' ? `準時（偏差 ${offset > 0 ? '+' : offset < 0 ? '−' : ''}${ms(offset)}）`
+    : `${TIMING_LABELS[timing]} ${ms(offset)}`;
+}
 export const percent = (value: number) => `${Number((value * 100).toFixed(1))}%`;
 export const METRIC_LABELS: Record<EvidenceMetric, string> = {
-  hitCount: '命中', missCount: '漏打', extraCount: '多打', lateCount: '晚拍', earlyCount: '早拍', meanAbsoluteOffsetMs: '平均絕對偏差',
+  hitCount: '命中', missCount: '漏打', extraCount: '多打', lateCount: '命中且偏差為正', earlyCount: '命中且偏差為負', meanAbsoluteOffsetMs: '平均絕對偏差',
 };
 export function evidenceText(metric: EvidenceMetric, value: number): string {
   return `${METRIC_LABELS[metric]} ${metric === 'meanAbsoluteOffsetMs' ? ms(value) : `${value} 次`}`;
 }
 export function adviceTitle(advice: Advice): string {
+  if (advice.drill) {
+    const { beatCount, instrumentId } = advice.drill;
+    const tempo = `${advice.action === 'slow_down' ? '降至' : '維持'} ${advice.targetBpm} BPM`;
+    if (beatCount === 16 && instrumentId === null) return `${tempo}，練完整段`;
+    return `${tempo}，循環 ${beatCount} 拍${instrumentId === null ? '' : `的${INSTRUMENT_LABELS[instrumentId]}`}`;
+  }
   return advice.action === 'slow_down' ? `降速到 ${advice.targetBpm} BPM 再練一次` : `維持 ${advice.targetBpm} BPM 再練一次`;
 }
 
@@ -23,63 +34,106 @@ export function adviceTitle(advice: Advice): string {
 export function resultMarks(result: ScoreResult): Map<number, EventMark> {
   const marks = new Map<number, EventMark>();
   for (const match of result.matches) {
-    marks.set(match.patternEventIndex, { kind: match.offsetMs > 0 ? 'late' : match.offsetMs < 0 ? 'early' : 'ontime', label: `命中，${offsetLabel(match.offsetMs)}` });
+    const timing = eventTiming(match.offsetMs);
+    const kind = timing === 'late' || timing === 'early' ? timing : 'ontime';
+    marks.set(match.patternEventIndex, { kind, label: `命中，${offsetLabel(match.offsetMs)}` });
   }
   for (const index of result.missedPatternEventIndices) marks.set(index, { kind: 'miss', label: '漏打' });
   return marks;
 }
 
-function AdviceView({ status, advice, error, onRetry, onUse, fixture }: {
+function AdviceView({ status, advice, error, onRetry, onUse, fixture, pattern, offsets }: {
   status: 'idle' | 'loading' | 'ready' | 'error'; advice: PracticeAdviceSuccess | null; error: Error | null;
   onRetry: () => void; onUse: (advice: Advice) => void; fixture: boolean;
+  pattern: ScoreRequest['pattern']; offsets: Map<number, ScoreResult['matches'][number]>;
 }) {
+  const exercise = advice?.advice;
+  const feedback = advice?.feedback;
+  const source = exercise?.source;
+  const fallback = source === 'score_fallback' || source === 'score_focused';
+  const changed = exercise && (exercise.targetBpm !== pattern.bpm || !sameEvents(exercise.nextPattern, pattern));
+  const groups = new Map<string, { label: string; total: number; missed: number; early: number; late: number; on_time: number }>();
+  function groupKey(event: ScoreRequest['pattern']['events'][number]) {
+    return `${Math.floor(event.beat / 4) + 1}:${event.instrumentId}`;
+  }
+  pattern.events.forEach((event, index) => {
+    const key = groupKey(event);
+    const group = groups.get(key) ?? {
+      label: `第 ${Math.floor(event.beat / 4) + 1} 小節${INSTRUMENT_LABELS[event.instrumentId]}`,
+      total: 0, missed: 0, early: 0, late: 0, on_time: 0,
+    };
+    group.total += 1;
+    group[eventTiming(offsets.get(index)?.offsetMs)] += 1;
+    groups.set(key, group);
+  });
+  const cited = feedback && pattern.events[feedback.citations[0].eventIndex];
+  const focus = (cited && groups.get(groupKey(cited))) ?? [...groups.values()]
+    .sort((a, b) => b.missed - a.missed || (b.early + b.late) - (a.early + a.late))[0];
   return <section className="practice-advice" aria-label="下一步建議" aria-busy={status === 'loading'}>
     <h3>下一步建議</h3>
-    {status === 'loading' && <p role="status">{fixture ? '正在依人工範例規則整理建議…' : 'Tutor 正在依證據安排下一步，Verifier 透過 MCP 工具查證中…'}</p>}
-    {status === 'error' && error && <ErrorPanel error={error} retry={onRetry} label="重新取得建議" />}
-    {status === 'ready' && advice && <>
-      <p className="practice-advice-title"><strong>{adviceTitle(advice.advice)}</strong>
-        <span className="practice-badge">{fixture ? '人工範例規則' : '已通過查證'}</span></p>
-      <p className="practice-advice-message">{advice.advice.message}</p>
-      <ul className="practice-evidence" aria-label="引用證據">
-        {advice.advice.evidence.map((item) => <li key={item.metric}>{evidenceText(item.metric, item.value)}</li>)}
-      </ul>
-      <button type="button" className="practice-primary" onClick={() => onUse(advice.advice)}>用此建議再練一次</button>
+    {focus && <p className="practice-advice-message">原譜比對 · {focus.label}原有 {focus.total} 擊，實際命中 {focus.total - focus.missed} 擊，漏打 {focus.missed} 擊{focus.early > 0 && `，打早 ${focus.early} 擊`}{focus.late > 0 && `，打晚 ${focus.late} 擊`}。</p>}
+    {status === 'loading' && <p role="status">已完成評分，正在準備下一次練習建議…</p>}
+    {status === 'error' && error && <ErrorPanel error={error} message="成績已保存。要再試一次取得建議嗎？" retry={onRetry} label="重試取得建議" />}
+    {feedback && <>
+      <h4>AI 文字建議</h4>
+      <p className="practice-advice-message">{feedback.tip}</p>
     </>}
-    {status === 'idle' && <p className="practice-field-help">評分成功後會自動請求建議。</p>}
+    {exercise && (!feedback || changed) && <>
+      <p className="practice-advice-title"><strong>{adviceTitle(exercise)}</strong>
+        <span className="practice-badge">{source === 'score_focused' ? '依評分產生' : fallback ? '依評分原速重練' : fixture ? '人工範例規則' : '已通過查證'}</span></p>
+      {!feedback && <p className="practice-advice-message">{exercise.message}</p>}
+      {changed && <button type="button" className="practice-primary" onClick={() => onUse(exercise)}>套用建議</button>}
+      {fallback && <button type="button" className="practice-secondary" onClick={onRetry}>重試 AI 建議</button>}
+    </>}
+    {(feedback || exercise) && (
+      <details className="practice-details"><summary>建議依據</summary>
+        <ul className="practice-evidence" aria-label="引用證據">
+          {(feedback?.citations ?? exercise?.drill?.citations)?.map(({ eventIndex, timing }) => {
+            const event = pattern.events[eventIndex];
+            const match = offsets.get(eventIndex);
+            return <li key={eventIndex}>
+              {describeBeat(event.beat)} · {INSTRUMENT_LABELS[event.instrumentId]} · {match ? offsetLabel(match.offsetMs) : TIMING_LABELS[timing]}
+            </li>;
+          })}
+          {exercise?.evidence.map((item) => <li key={item.metric}>{evidenceText(item.metric, item.value)}</li>)}
+        </ul>
+      </details>
+    )}
   </section>;
 }
 
-export default function FollowResult({ scored, adviceStatus, advice, adviceError, onRetryAdvice, onUseAdvice, fixture }: {
+export default function FollowResult({ scored, adviceStatus, advice, adviceError, onRetryAdvice, onUseAdvice, onRepeat, fixture }: {
   scored: ScoredTake; adviceStatus: 'idle' | 'loading' | 'ready' | 'error'; advice: PracticeAdviceSuccess | null; adviceError: Error | null;
-  onRetryAdvice: () => void; onUseAdvice: (advice: Advice) => void; fixture: boolean;
+  onRetryAdvice: () => void; onUseAdvice: (advice: Advice) => void; onRepeat?: () => void; fixture: boolean;
 }) {
   const { request, success, source, inputName, clock } = scored;
   const result = success.result;
-  const facts = scoreEvidence(result);
-  const ontime = result.hitCount - (facts.lateCount ?? 0) - (facts.earlyCount ?? 0);
+  const early = result.matches.filter((match) => eventTiming(match.offsetMs) === 'early').length;
+  const late = result.matches.filter((match) => eventTiming(match.offsetMs) === 'late').length;
+  const ontime = result.hitCount - early - late;
   const byPattern = new Map(result.matches.map((match) => [match.patternEventIndex, match]));
   return <section className="practice-result-panel" aria-label="跟打結果">
-    <div className="practice-section-label">05 / RESULT</div>
     <h2>這次的跟打結果</h2>
     {(fixture || source === 'keyboard') && <p className="practice-provenance">
-      {fixture ? '人工範例：評分與建議由瀏覽器內的範例規則模擬，非後端、非 AI。' : ''}{source === 'keyboard' ? ' 本次以鍵盤模擬 Pad，不是實機紀錄。' : ''}</p>}
+      {fixture ? '人工範例評分與建議。' : ''}{source === 'keyboard' ? ` 本次使用鍵盤（${inputName}）。` : ''}</p>}
     <dl className="practice-stats">
       <div className="is-primary"><dt>命中率</dt><dd>{percent(result.accuracy)}</dd></div>
       <div><dt>命中</dt><dd>{result.hitCount}<small> / {result.expectedCount}</small></dd></div>
       <div><dt>漏打</dt><dd>{result.missCount}</dd></div>
       <div><dt>多打</dt><dd>{result.extraCount}</dd></div>
-      <div><dt>平均絕對偏差</dt><dd>{result.meanAbsoluteOffsetMs === null ? <span className="practice-stat-empty">無命中資料</span> : ms(result.meanAbsoluteOffsetMs)}</dd></div>
     </dl>
-    <p className="practice-timing-summary">命中裡：早 {facts.earlyCount} 次 · 準時 {ontime} 次 · 晚 {facts.lateCount} 次（正偏差為晚、負偏差為早，容許 ±{request.options.hitWindowMs} ms）</p>
-    <div className="practice-mark-legend" aria-hidden="true">
+    <p className="practice-timing-summary">命中裡：打早 {early} 次 · 準時（±{ON_TIME_WINDOW_MS} ms）{ontime} 次 · 打晚 {late} 次</p>
+    <div className="practice-mark-legend">
       <span className="practice-mark-ontime">準時</span><span className="practice-mark-early">早</span>
       <span className="practice-mark-late">晚</span><span className="practice-mark-miss">漏打</span>
-      <span>上方節奏格已標示每一擊的結果</span>
     </div>
-    <AdviceView status={adviceStatus} advice={advice} error={adviceError} onRetry={onRetryAdvice} onUse={onUseAdvice} fixture={fixture} />
+    <AdviceView status={adviceStatus} advice={advice} error={adviceError} onRetry={onRetryAdvice} onUse={onUseAdvice} fixture={fixture}
+      pattern={request.pattern} offsets={byPattern} />
+    {onRepeat &&
+      <button type="button" className="practice-secondary" onClick={onRepeat}>用原譜再練</button>}
     <details className="practice-details">
       <summary>逐拍明細（原譜 {result.expectedCount} 擊、實際 {result.performedCount} 擊）</summary>
+      <p>容許誤差 ±{request.options.hitWindowMs} ms。平均絕對偏差 {result.meanAbsoluteOffsetMs === null ? '無命中資料' : ms(result.meanAbsoluteOffsetMs)}。</p>
       <div className="practice-table-scroll">
         <table className="practice-result-table">
           <thead><tr><th scope="col">原譜 #</th><th scope="col">位置</th><th scope="col">鼓件</th><th scope="col">結果</th><th scope="col">實際 #</th></tr></thead>
@@ -105,7 +159,7 @@ export default function FollowResult({ scored, adviceStatus, advice, adviceError
       <dl>
         <div><dt>嘗試 ID</dt><dd>{scored.takeId}</dd></div>
         <div><dt>評分 ID</dt><dd>{success.requestId}</dd></div>
-        <div><dt>輸入</dt><dd>{source === 'keyboard' ? '鍵盤模擬（開發用）' : `MIDI：${inputName}`}</dd></div>
+        <div><dt>輸入</dt><dd>{source === 'keyboard' ? `鍵盤：${inputName}` : `MIDI：${inputName}`}</dd></div>
         <div><dt>速度</dt><dd>{request.pattern.bpm} BPM · {ms(clock.durationMs)}</dd></div>
         <div><dt>時鐘對應</dt><dd>{clock.clockSource === 'outputTimestamp' ? 'AudioContext.getOutputTimestamp()' : 'currentTime ↔ performance.now()'}；未做手動延遲校準</dd></div>
       </dl>

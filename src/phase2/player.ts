@@ -7,6 +7,7 @@ export class PerformancePlayer {
   private context: AudioContext | null = null;
   private buffers = new Map<string, AudioBuffer>();
   private pending = new Map<string, Promise<void>>();
+  private voices = new Set<PlaybackVoice>();
 
   get running(): boolean { return this.context?.state === 'running'; }
   has(id: string): boolean { return this.buffers.has(id); }
@@ -55,9 +56,7 @@ export class PerformancePlayer {
     source.connect(gain).connect(context.destination);
     let ended = false;
     let stopping = false;
-    source.onended = () => { ended = true; source.disconnect(); gain.disconnect(); };
-    source.start(0, start, end - start);
-    return { stop: () => {
+    const voice = { stop: () => {
       if (ended || stopping) return;
       stopping = true;
       const at = context.currentTime;
@@ -65,11 +64,21 @@ export class PerformancePlayer {
       gain.gain.linearRampToValueAtTime(0, at + 0.006);
       try { source.stop(at + 0.008); } catch { /* The Sample may have ended naturally. */ }
     } };
+    source.onended = () => { ended = true; this.voices.delete(voice); source.disconnect(); gain.disconnect(); };
+    source.start(0, start, end - start);
+    this.voices.add(voice);
+    return voice;
+  }
+
+  stopAll(): void {
+    this.voices.forEach(voice => voice.stop());
+    this.voices.clear();
   }
 
   duration(id: string): number | null { return this.buffers.get(id)?.duration ?? null; }
 
   async close(): Promise<void> {
+    this.stopAll();
     await this.context?.close();
     this.context = null;
     this.buffers.clear();

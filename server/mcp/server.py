@@ -10,7 +10,7 @@ from mcp.server import MCPServer
 from mcp.server.mcpserver.exceptions import ResourceError, ToolError
 from mcp.types import ToolAnnotations
 
-from contracts.models import AttemptEvidence, PracticeRequest, ScoreResult
+from contracts.models import AttemptEvidence, AttemptTiming, PracticeRequest, ScoreResult
 from contracts.validation import validate_contract
 from server.mcp.prompts import TUTOR, VERIFIER
 from server.practice_store import AttemptNotFound, PracticeStore
@@ -42,6 +42,14 @@ def create_mcp_server(database: Path) -> MCPServer:
         """Read measured evidence for a saved attempt; attemptId is a controlled hex UUID."""
         try:
             return evidence(attemptId)
+        except AttemptNotFound as exc:
+            raise ToolError("Attempt not found or invalid ID") from exc
+
+    @server.tool(name="get_attempt_timing", annotations=readonly)
+    def get_timing(attemptId: str) -> AttemptTiming:
+        """Read each expected hit in original index order, with signed offset and timing class."""
+        try:
+            return store.get(attemptId).timing()
         except AttemptNotFound as exc:
             raise ToolError("Attempt not found or invalid ID") from exc
 

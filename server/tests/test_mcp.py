@@ -41,7 +41,7 @@ class McpTests(unittest.IsolatedAsyncioTestCase):
     async def test_inventory_and_prompts(self) -> None:
         async with self.session() as client:
             tools = (await client.list_tools()).tools
-            self.assertEqual({tool.name for tool in tools}, {"score_performance", "get_attempt_evidence", "validate_practice"})
+            self.assertEqual({tool.name for tool in tools}, {"score_performance", "get_attempt_evidence", "get_attempt_timing", "validate_practice"})
             for tool in tools:
                 self.assertIsNotNone(tool.annotations)
                 if tool.annotations is not None:
@@ -67,6 +67,13 @@ class McpTests(unittest.IsolatedAsyncioTestCase):
             evidence = await client.call_tool("get_attempt_evidence", {"attemptId": self.attempt.attempt_id})
             self.assertFalse(evidence.is_error)
             self.assertEqual(evidence.structured_content, self.attempt.evidence())
+            timing = await client.call_tool("get_attempt_timing", {"attemptId": self.attempt.attempt_id})
+            self.assertFalse(timing.is_error)
+            self.assertEqual(timing.structured_content, self.attempt.timing())
+            validate_contract("AttemptTiming", timing.structured_content)
+            self.assertEqual(self.attempt.timing()["events"][0], {
+                "beat": 0, "instrumentId": "kick", "offsetMs": 20, "timing": "on_time"})
+            self.assertEqual(self.attempt.timing()["events"][47]["timing"], "missed")
             resource = await client.read_resource("synqit://practice/attempts/" + self.attempt.attempt_id)
             self.assertEqual(json.loads(cast(TextResourceContents, resource.contents[0]).text), evidence.structured_content)
             rules = await client.read_resource("synqit://practice/rules")

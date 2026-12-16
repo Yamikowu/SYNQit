@@ -163,6 +163,7 @@ export function validateChat(value: unknown, request: ChatPracticeRequest): Chat
   if (value.clientRequestId !== request.clientRequestId) invalid('對話回應不一致。');
   if (!value.ok) return value;
   if (value.inputText !== request.inputText || (!!value.request !== (value.candidateJson !== undefined))) invalid('對話回應不一致。');
+  if (value.repair && value.verification !== 'passed') invalid('修正後的譜面必須通過驗證。');
   if (value.request) {
     if (value.request.clientRequestId !== request.clientRequestId) invalid('對話條件不一致。');
     if (value.verification === 'none' || (request.verify ? value.verification === 'skipped' : value.verification !== 'skipped')) invalid('對話驗證模式不一致。');

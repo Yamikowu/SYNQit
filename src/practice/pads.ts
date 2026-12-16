@@ -1,4 +1,5 @@
 import type { InstrumentId, PerformanceEvent, PracticePattern } from '../../contracts';
+import type { PracticeKeys } from '../phase2/practice-keyboard';
 import { INSTRUMENTS } from './validation';
 
 /** One physical input: device + channel (1–16) + note. Each input maps to exactly one drum. */
@@ -67,5 +68,11 @@ export function saveBindings(bindings: PadBinding[], storage: Storage | undefine
 }
 
 /** Development stand-in when no pad is connected. Only offered in fixture mode and labelled as such. */
-export const KEYBOARD_PADS: Record<string, InstrumentId> = { KeyF: 'kick', KeyJ: 'snare', KeyK: 'hihat' };
-export const KEYBOARD_LABELS: Record<InstrumentId, string> = { kick: 'F', snare: 'J', hihat: 'K' };
+export const KEYBOARD_PADS: PracticeKeys = { KeyF: 'kick', KeyJ: 'snare', KeyK: 'hihat' };
+
+const SPECIAL_KEYS: Readonly<Partial<Record<string, string>>> = { Space: '空白鍵', ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→' };
+
+export function keysForDrum(bindings: PracticeKeys, drum: InstrumentId): string[] {
+  return Object.entries(bindings).filter(([, instrument]) => instrument === drum)
+    .map(([code]) => SPECIAL_KEYS[code] ?? code.replace(/^Key|^Digit/, '').replace(/^Numpad/, '數字鍵盤 '));
+}

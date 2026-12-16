@@ -22,7 +22,8 @@ function playableChat(value: ChatPracticeSuccess | undefined): GenerationSuccess
   try {
     const candidate = JSON.parse(value.candidateJson);
     const result = validateGeneration({ version:2, ok:true, requestId:value.requestId,clientRequestId:value.clientRequestId,
-      request:value.request, pattern:candidate.pattern, explanation:candidate.explanation,generation:value.generation,validation:value.validation },value.request);
+      request:value.request, pattern:candidate.pattern, explanation:candidate.explanation,generation:value.generation,
+      validation:value.validation, ...(value.repair && { repair: value.repair }) },value.request);
     return result.ok ? result : null;
   } catch { return null; }
 }
@@ -144,7 +145,9 @@ export function usePractice(api: PracticeApi, active: boolean, createPlayer: Pla
     const last = saved.conversation.turns.at(-1);
     setChatTurns(saved.conversation.turns); setStorageWarning(saved.warning); setCanPersist(!saved.warning); setInputText(saved.conversation.draftText);
     setConversationOwner(api);
-    setResult(playableChat(last?.response)); setExperimentResult(null); setChatResult(last?.response ?? null); setChatDefaults(last?.defaults ?? null);
+    const previous = [...saved.conversation.turns].reverse().find(turn => turn.response.verification === 'passed');
+    setResult(playableChat(previous?.response)); setExperimentResult(null);
+    setChatResult(last?.response ?? null); setChatDefaults(last?.defaults ?? null);
     setGenerationStatus(last ? 'ready' : 'idle');
     setGenerationError(null);
     if (last) { const {clientRequestId:_,targetBpm,...rest}=last.defaults;setDraft({...rest,targetBpm:String(targetBpm)}); } else setDraft(initialDraft());
@@ -273,12 +276,14 @@ export function usePractice(api: PracticeApi, active: boolean, createPlayer: Pla
       if(value.verification==='passed' && value.request && value.candidateJson) {
         const candidate=JSON.parse(value.candidateJson);
         const accepted=validateGeneration({version:2,ok:true,requestId:value.requestId,clientRequestId:value.clientRequestId,request:value.request,
-          pattern:candidate.pattern,explanation:candidate.explanation,generation:value.generation,validation:value.validation},value.request);
+          pattern:candidate.pattern,explanation:candidate.explanation,generation:value.generation,validation:value.validation,
+          ...(value.repair && { repair: value.repair })},value.request);
         if(!accepted.ok)throw new PracticeApiError(accepted);
         setResult(accepted);
       }
       setChatResult(value);setChatDefaults(request.defaults);setChatTurns(turns=>[...turns,{response:value,defaults:request.defaults}]);
-      setInputText('');setGenerationStatus('ready');setTextChanged(false);
+      if (value.verification !== 'rejected') setInputText('');
+      setGenerationStatus('ready');setTextChanged(false);
       setNotice(value.verification==='passed'?'律動已通過 D，可啟用聲音播放。':value.verification==='skipped'?'D 未執行，僅預覽、不播放。':value.verification==='rejected'?'D 未通過；保留模型回覆與譜面預覽，不播放。':'模型已回覆；這次沒有生成鼓譜。');
     } catch(error) {
       if(serial!==epoch.current || controller.signal.aborted || !activeRef.current || currentApi.current!==api)return;

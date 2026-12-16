@@ -77,6 +77,17 @@ class ApiTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(response.status_code, 422)
             self.assertEqual(response.json()['error']['code'], 'VALIDATION_FAILED')
 
+    async def test_structured_generation_repairs_focus_only(self) -> None:
+        events = self.candidate['pattern']['events']
+        self.candidate['pattern']['events'] = [event for event in events if event['instrumentId'] != 'snare']
+        response = await self.send()
+        self.assertEqual(response.status_code, 200)
+        data = response.json()
+        self.assertEqual(data['repair'], {'addedEventCount': 8})
+        self.assertEqual(data['pattern']['bpm'], self.request['targetBpm'])
+        self.candidate['pattern']['bpm'] += 1
+        self.assertEqual((await self.send()).status_code, 422)
+
     async def test_planner_error_matrix_hides_original(self) -> None:
         for code, status in [('LLM_TIMEOUT', 504), ('LLM_UNAVAILABLE', 503), ('LLM_OUTPUT_INVALID', 422)]:
             async def broken(request: PracticeRequest) -> PlannerResult:

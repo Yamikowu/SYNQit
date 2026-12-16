@@ -28,6 +28,8 @@ base=0/4/8/12。符合 focus 不代表只能出現必要拍點，仍可在允許
 
 B 在付費生成前檢查 focus/鼓聲相容，衝突回 INVALID_REQUEST；D 假設 request 已驗證，仍須驗生成譜滿足該 request。
 
+生成唯一診斷為 `FOCUS_REQUIREMENT_MISSING` 時，Host 可依本節補齊必要鼓點，保留既有事件，再交 D 完整檢查。反拍踩鈸使用小節內第一個可加鼓聲的指定拍點。若會超過同拍鼓聲或總事件上限，仍回原始拒絕。成功回應用 `repair.addedEventCount` 表示補拍數，實驗模式保存模型原始結果。
+
 ## 曲風與品質
 
 style 固定 rock/funk/hiphop，C 在 Prompt 提供風格方向並遵守難度/focus；不要求另一個模型自評後當作通過。v2 只支援 straight grid，沒有 swing、微時序或完整樂曲/旋律，應據實描述為「曲風節奏練習」。
@@ -66,7 +68,7 @@ ScoreRequest 同時是已實作的 POST /api/score 請求格式。Schema 驗證�
 
 ## 期末 MIDI 簡化與跟打時間
 
-- 匯入選段以 4/4 計算。選第 `n` 小節後，擷取來源 beat 落在 `[4 × (n - 1), 4 × (n - 1) + 16)` 的打擊並轉成相對 beat。使用者確認 40–200 的整數 BPM 及各來源音符的鼓件映射。
+- 匯入選段以 4/4 計算。選第 `n` 小節後，擷取來源 beat 落在 `[4 × (n - 1), 4 × (n - 1) + 16)` 的打擊並轉成相對 beat。使用者確認 40–200 的整數 BPM，並可調整預填的鼓件映射。
 - 略過的來源音符不進入量化。其餘取最近的 0.25 拍，等距往較晚格，結果最多為 15.75。保留力度。同一量化 beat 與鼓件保留力度最大者，力度相同保留來源順序較早者。輸出依基本譜規則排序。移動數計算去重前 beat 改變的事件，合併數計算去重移除的事件，略過數計算映射為略過的事件。
 - 匯入譜和跟打評分共用 `PracticePattern` 的基本譜規則。生成專用的 style、difficulty、focus 限制仍由各生成路徑查證。
-- 跟打第一拍為 `0 ms`，`durationMs = bars × timeSignature[0] × 60000 / bpm`。前端只捕捉半開區間 `[0, durationMs)` 內的已綁定 Note On，保留原順序。這是跟打介面的收集區間。評分 API 沿用 `PerformanceEvent.timeMs` 的非負有限數值與既有配對規則。
+- 跟打第一拍為 `0 ms`，`durationMs = bars × timeSignature[0] × 60000 / bpm`。前端只捕捉半開區間 `[0, durationMs)` 內已對應鼓件的 MIDI Note On 或鍵盤按下事件，保留原順序。這是跟打介面的收集區間。評分 API 沿用 `PerformanceEvent.timeMs` 的非負有限數值與既有配對規則。

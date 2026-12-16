@@ -16,7 +16,7 @@ afterEach(cleanup);
 it('mounts Practice on first navigation and retains its state with explicit active updates', () => {
   render(<App />);
   expect(screen.queryByTestId('practice-mount')).toBeNull();
-  for (const name of ['Layout 編輯', '綁定與 Sample', 'Play', 'Phase 0 測試']) expect(screen.getByRole('button', { name })).toBeTruthy();
+  for (const name of ['Layout 編輯', '綁定與聲音', 'Play', 'Phase 0 測試']) expect(screen.getByRole('button', { name })).toBeTruthy();
   fireEvent.click(screen.getByRole('button', { name: 'Practice' }));
   const mount = screen.getByTestId('practice-mount');
   expect(mount.getAttribute('data-active')).toBe('true');

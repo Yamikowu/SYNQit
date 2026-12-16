@@ -54,7 +54,11 @@ def register_practice(app: FastAPI, store: PracticeStore, advice_service: Advice
             attempt = await asyncio.to_thread(store.get, request["attemptId"])
             checked = await advice_service.get(attempt, request_id)
             body: PracticeAdviceSuccess = {"version": 2, "ok": True, "requestId": request_id,
-                                          "attemptId": attempt.attempt_id, "advice": checked}
+                                          "attemptId": attempt.attempt_id}
+            if checked.advice is not None:
+                body["advice"] = checked.advice
+            if checked.feedback is not None:
+                body["feedback"] = checked.feedback
             validate_contract("PracticeAdviceSuccess", body)
             return JSONResponse(body)
         except AttemptNotFound:

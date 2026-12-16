@@ -25,8 +25,15 @@ from server.practice_store import PracticeStore
 ROOT = Path(__file__).resolve().parents[2]
 
 
-def repeat(bpm: int = 80, metric: str = "hitCount", value: float = 47) -> dict[str, object]:
-    return {"action": "repeat", "targetBpm": bpm, "evidence": [{"metric": metric, "value": value}]}
+def drill(timing: str = "on_time") -> dict[str, object]:
+    return {"startBeat": 0, "beatCount": 16, "instrumentId": None,
+            "citations": [{"eventIndex": 0, "timing": timing}]}
+
+
+def repeat(bpm: int = 80, metric: str = "hitCount", value: float = 47,
+           timing: str = "on_time") -> dict[str, object]:
+    return {"action": "repeat", "targetBpm": bpm, "evidence": [{"metric": metric, "value": value}],
+            "drill": drill(timing)}
 
 
 APPROVED = {"approved": True, "diagnostics": []}
@@ -73,7 +80,8 @@ class PracticeApiTests(unittest.IsolatedAsyncioTestCase):
             output = self.outputs.pop(0)
             return output if isinstance(output, str) else json.dumps(output)
         evidence = payload["evidence"]
-        return json.dumps(repeat(evidence["bpm"], "hitCount", evidence["hitCount"]) if
+        return json.dumps(repeat(evidence["bpm"], "hitCount", evidence["hitCount"],
+                                 payload["timing"]["events"][0][-1]) if
                           generation["promptVersion"].startswith("practice-tutor") else APPROVED)
 
     async def score(self, value: object = None, key: str | None = None) -> httpx.Response:
@@ -199,11 +207,11 @@ class PracticeApiTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(reopened.get(attempt_id).advice, body["advice"])
 
     async def test_slow_down_copies_only_bpm(self) -> None:
-        self.outputs = [{"action": "slow_down", "targetBpm": 70, "evidence": [{"metric": "lateCount", "value": 47}]}, APPROVED]
+        self.outputs = [{**repeat(70, "lateCount", 47), "action": "slow_down"}, APPROVED]
         attempt_id = (await self.score()).json()["requestId"]
         body = (await self.advice(attempt_id)).json()
         self.assertEqual(body["advice"]["nextPattern"], {**self.request["pattern"], "bpm": 70})
-        self.assertIn("47", body["advice"]["message"])
+        self.assertEqual(body["advice"]["evidence"], [{"metric": "lateCount", "value": 47}])
         self.assertEqual(self.store.get(attempt_id).request, self.request)
 
     async def test_forged_evidence_rejected_despite_model_approval_and_can_retry(self) -> None:
@@ -229,23 +237,128 @@ class PracticeApiTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(len(self.calls), 4)
         self.assertEqual(self.calls[2][1]["verifierDiagnostics"], ["請重新核對引用。"])
 
+    async def test_tutor_feedback_survives_missing_or_rejected_exercise(self) -> None:
+        feedback = {"tip": "先用大鼓跟著節拍器打第一拍，再加入其他鼓件。",
+                    "citations": [{"eventIndex": 0, "timing": "on_time"}]}
+        for exercise in (None, repeat()):
+            with self.subTest(exercise=bool(exercise)):
+                self.outputs = [{"feedback": feedback, "exercise": exercise}]
+                if exercise:
+                    self.outputs.append({"approved": False, "diagnostics": ["請縮小練習範圍。"]})
+                attempt_id = (await self.score()).json()["requestId"]
+                call_index = len(self.calls)
+                response = await self.advice(attempt_id)
+                self.assertEqual(response.status_code, 200)
+                self.assertEqual(response.json()["feedback"], feedback)
+                self.assertNotIn("advice", response.json())
+                comparison = cast(dict[str, object], self.calls[call_index][1]["comparison"])
+                actual = cast(list[float | None], comparison["actualMsByTarget"])
+                self.assertEqual(actual[0], self.request["performance"][0]["timeMs"])
+                self.assertIsNone(actual[-1])
+                self.assertEqual((await self.advice(attempt_id)).json()["feedback"], feedback)
+                self.assertEqual(self.store.get(attempt_id).feedback, feedback)
+
+    async def test_valid_proposals_rejected_by_verifier_offer_retryable_original_groove(self) -> None:
+        attempt_id = (await self.score()).json()["requestId"]
+        focused = {**repeat(), "drill": {"startBeat": 0, "beatCount": 2, "instrumentId": "kick",
+                                         "citations": [{"eventIndex": 0, "timing": "on_time"}]}}
+        rejected = {"approved": False, "diagnostics": ["要求超過允許數量的引用。"]}
+        self.outputs = [focused, rejected, repeat(), rejected]
+
+        response = await self.advice(attempt_id)
+        self.assertEqual(response.status_code, 200)
+        body = response.json()
+        self.assertEqual(body["advice"]["source"], "score_fallback")
+        self.assertEqual(body["advice"]["nextPattern"], self.request["pattern"])
+        self.assertNotIn("drill", body["advice"])
+        folder = self.directory / attempt_id / "advice" / body["requestId"]
+        self.assertTrue((folder / "fallback-advice.json").exists())
+        self.assertFalse((folder / "verified-advice.json").exists())
+        self.assertIsNone(self.store.get(attempt_id).advice)
+        retry = (await self.advice(attempt_id)).json()
+        self.assertNotIn("source", retry["advice"])
+        self.assertIsNotNone(self.store.get(attempt_id).advice)
+
+    async def test_repair_and_backup_target_concentrated_misses(self) -> None:
+        events = self.request["pattern"]["events"]
+        bpm = self.request["pattern"]["bpm"]
+        misses = [index for index, event in enumerate(events) if event["beat"] < 4 and event["instrumentId"] == "hihat"]
+        performance = [{"instrumentId": event["instrumentId"], "timeMs": event["beat"] * 60000 / bpm}
+                       for index, event in enumerate(events) if index not in misses]
+        attempt_id = (await self.score({**self.request, "performance": performance})).json()["requestId"]
+        rejected = {"approved": False, "diagnostics": ["請練集中的漏拍。"]}
+        broad = repeat(bpm, "missCount", len(misses))
+        self.outputs = [broad, rejected, broad, rejected]
+        response = await self.advice(attempt_id)
+        self.assertEqual(response.status_code, 200)
+        result = response.json()["advice"]
+        self.assertEqual(result["source"], "score_focused")
+        self.assertEqual(result["drill"]["instrumentId"], "hihat")
+        self.assertEqual(result["drill"]["startBeat"], 0)
+        self.assertEqual([item["eventIndex"] for item in result["drill"]["citations"]], misses)
+        proposed = cast(dict[str, object], self.calls[2][1]["measuredFocusedOption"])
+        self.assertEqual(proposed["drill"], result["drill"])
+        self.assertIsNone(self.store.get(attempt_id).advice)
+
     async def test_bad_model_formats_get_one_repair_then_contract_422(self) -> None:
         attempt_id = (await self.score()).json()["requestId"]
-        self.outputs = ["not JSON", {"approved": "true"}, {"action": "invented"}, APPROVED]
+        self.outputs = ['{}\n{"action":"repeat"}', 'not JSON']
         response = await self.advice(attempt_id)
         self.assertEqual(response.status_code, 422)
         self.assertEqual(response.json()["error"]["code"], "VALIDATION_FAILED")
-        self.assertEqual(len(self.calls), 4)
+        self.assertEqual(len(self.calls), 2)
+        self.assertTrue(all(version.startswith("practice-tutor") for version, _ in self.calls))
+        self.assertIn("repairDiagnostics", self.calls[1][1])
         self.assertIsNone(self.store.get(attempt_id).advice)
+
+    async def test_tutor_closing_echo_recovers_complete_proposal_and_still_verifies(self) -> None:
+        attempt_id = (await self.score()).json()["requestId"]
+        raw = json.dumps(repeat()) + '\n"}]}}\nearly"}]}}\n}}'
+        self.outputs = [raw, APPROVED]
+        response = await self.advice(attempt_id)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(self.calls[1][1]["proposal"], repeat())
+        folder = self.directory / attempt_id / "advice" / response.json()["requestId"]
+        self.assertEqual(json.loads((folder / "round-1-tutor-raw.json").read_text())["modelText"], raw)
 
     async def test_null_mean_cannot_be_cited_but_misses_can(self) -> None:
         attempt_id = (await self.score({**self.request, "performance": []})).json()["requestId"]
         self.outputs = [repeat(metric="meanAbsoluteOffsetMs", value=0), APPROVED,
-                        {"action": "slow_down", "targetBpm": 70, "evidence": [{"metric": "missCount", "value": 48}]}, APPROVED]
+                        {**repeat(70, "missCount", 48, "missed"), "action": "slow_down"}, APPROVED]
         response = await self.advice(attempt_id)
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()["advice"]["targetBpm"], 70)
         self.assertEqual(len(self.calls), 4)
+
+    async def test_focused_drill_rejects_wrong_beat_then_loops_original_notes(self) -> None:
+        plan = {"startBeat": 0, "beatCount": 2, "instrumentId": "kick",
+                "citations": [{"eventIndex": 0, "timing": "on_time"}]}
+        proposal = {**repeat(), "drill": plan}
+        self.outputs = [
+            {**proposal, "drill": {**plan, "citations": [
+                {"eventIndex": 0, "timing": "late"}, {"eventIndex": 1, "timing": "on_time"}]}},
+            APPROVED, proposal, APPROVED,
+        ]
+        attempt_id = (await self.score()).json()["requestId"]
+        response = await self.advice(attempt_id)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["advice"]["drill"], proposal["drill"])
+        self.assertEqual(response.json()["advice"]["nextPattern"]["events"],
+                         [{"beat": beat, "instrumentId": "kick", "velocity": 90} for beat in range(0, 16, 2)])
+        folder = self.directory / attempt_id / "advice" / response.json()["requestId"]
+        rejected = json.loads((folder / "round-1-host-validation.json").read_text())
+        self.assertEqual([error["path"] for error in rejected["errors"]],
+                         ["/drill/citations/0/timing", "/drill/citations/1/eventIndex"])
+        lookup = self.calls[1][1]["citationLookup"]
+        self.assertEqual(lookup, [
+            {"eventIndex": 0, "beat": 0, "instrumentId": "kick", "offsetMs": 20,
+             "timing": "on_time", "insideDrill": True},
+            {"eventIndex": 1, "beat": 0, "instrumentId": "hihat", "offsetMs": 20,
+             "timing": "on_time", "insideDrill": False},
+        ])
+        for role in ("tutor", "verifier"):
+            self.assertTrue((folder / f"round-1-{role}-timing-result.json").exists())
+        self.assertEqual(self.store.get(attempt_id).request, self.request)
 
     async def test_provider_failures_do_not_repair_and_keep_score(self) -> None:
         attempt_id = (await self.score()).json()["requestId"]
@@ -357,4 +470,4 @@ class PracticeApiTests(unittest.IsolatedAsyncioTestCase):
         proposal = {"action": "slow_down", "targetBpm": 40, "evidence": [{"metric": "missCount", "value": 1}]}
         self.assertTrue(check_proposal(proposal, {**evidence, "bpm": 45})["passed"])
         self.assertFalse(check_proposal(proposal, {**evidence, "bpm": 40})["passed"])
-        self.assertTrue(check_proposal(repeat(40), {**evidence, "bpm": 40})["passed"])
+        self.assertTrue(check_proposal(repeat(40), {**evidence, "bpm": 40}, self.store.get(attempt_id).timing())["passed"])

@@ -1,31 +1,49 @@
 import type { InstrumentId, PracticePattern } from '../../contracts';
-import { KEYBOARD_LABELS, requiredInstruments } from './pads';
+import type { PracticeKeys } from '../phase2/practice-keyboard';
+import { keysForDrum, requiredInstruments } from './pads';
+import type { TakeSource } from './useFollow';
 import type { usePads } from './usePads';
 import { INSTRUMENTS, INSTRUMENT_LABELS } from './validation';
 
 type Pads = ReturnType<typeof usePads>;
 
-export default function PadSetup({ pads, pattern, locked, keyboard, onKeyboardChange, fixture, lastHit }: {
-  pads: Pads; pattern: PracticePattern | null; locked: boolean; keyboard: boolean;
-  onKeyboardChange: (value: boolean) => void; fixture: boolean; lastHit: InstrumentId | null;
+export default function PadSetup({ pads, pattern, locked, source, onSourceChange, keys, sampleKeys, lastHit, onClose, onOpenBindings }: {
+  pads: Pads; pattern: PracticePattern; locked: boolean; source: TakeSource; onSourceChange: (value: TakeSource) => void;
+  keys: PracticeKeys; sampleKeys: boolean; lastHit: InstrumentId | null; onClose: () => void; onOpenBindings?: () => void;
 }) {
-  const needed = new Set(pattern ? requiredInstruments(pattern) : []);
+  const needed = new Set(requiredInstruments(pattern));
   const own = pads.bindings.filter((item) => item.inputId === pads.inputId);
-  return <section className="practice-pads" aria-label="Pad 設定">
-    <div className="practice-section-label">PADS / 輸入</div>
-    <h2>連接你的 Pad</h2>
-    <p className="practice-field-help" role="status" aria-live="polite">{pads.message}</p>
-    {pads.status !== 'unsupported' && <button type="button" className="practice-secondary practice-block"
+  const keyboard = source === 'keyboard';
+  return <section className="practice-pads" aria-label="練習輸入設定">
+    <div className="practice-row-heading"><h3>選擇輸入</h3>
+      <button type="button" className="practice-secondary" onClick={onClose}>收起輸入設定</button>
+    </div>
+    <div className="practice-input-modes practice-input-source" role="group" aria-label="練習輸入來源">
+      <button type="button" className="practice-secondary" aria-pressed={keyboard} disabled={locked} onClick={() => onSourceChange('keyboard')}>鍵盤</button>
+      <button type="button" className="practice-secondary" aria-pressed={!keyboard} disabled={locked} onClick={() => onSourceChange('midi')}>MIDI Pad</button>
+    </div>
+    {keyboard && <>
+      <p className="practice-field-help">{sampleKeys ? '目前使用範例鍵位。' : '沿用「綁定與聲音」的鍵位。'}</p>
+      <ul className="practice-key-list" aria-label="這段節奏的鍵位">
+        {Array.from(needed, drum => {
+          const labels = keysForDrum(keys, drum);
+          return <li key={drum}><strong>{INSTRUMENT_LABELS[drum]}</strong> {labels.length ? labels.join(' / ') : '未設定鍵位'}</li>;
+        })}
+      </ul>
+      {!sampleKeys && onOpenBindings && <button type="button" className="practice-secondary" disabled={locked} onClick={onOpenBindings}>前往綁定與聲音</button>}
+    </>}
+    {!keyboard && <p className="practice-field-help" role="status">{pads.message}</p>}
+    {!keyboard && pads.status !== 'unsupported' && <button type="button" className={pads.inputConnected ? 'practice-secondary' : 'practice-primary'}
       onClick={() => void pads.connect()} disabled={locked || pads.status === 'connecting'}>
-      {pads.status === 'ready' || pads.status === 'denied' ? '重新連接 MIDI' : '連接 MIDI'}</button>}
-    {pads.status === 'ready' && <label className="practice-pads-input">輸入裝置
+      {pads.status === 'ready' || pads.status === 'denied' ? '重新連接 Pad' : '連接 Pad'}</button>}
+    {!keyboard && pads.status === 'ready' && <label className="practice-pads-input">選擇你的 Pad
       <select value={pads.inputId} disabled={locked} onChange={(event) => pads.selectInput(event.target.value)}>
         <option value="">請選擇</option>
         {pads.inputs.map((input) => <option key={input.id} value={input.id} disabled={!input.connected}>{input.name}{input.connected ? '' : '（已斷線）'}</option>)}
       </select>
     </label>}
-    {pads.inputId && !pads.inputConnected && pads.status === 'ready' && <p className="practice-error-text" role="alert">所選裝置已斷線，請重新插上後按「重新連接 MIDI」。</p>}
-    {pads.inputConnected && <ul className="practice-pad-list" aria-label="鼓件綁定">
+    {!keyboard && pads.inputId && !pads.inputConnected && pads.status === 'ready' && <p className="practice-error-text" role="alert">Pad 已斷線。請重新插上後按「重新連接 Pad」。</p>}
+    {!keyboard && pads.inputConnected && <ul className="practice-pad-list" aria-label="鼓件綁定">
       {INSTRUMENTS.map((instrument) => {
         const bound = own.filter((item) => item.instrumentId === instrument);
         const learning = pads.learning === instrument;
@@ -44,9 +62,5 @@ export default function PadSetup({ pads, pattern, locked, keyboard, onKeyboardCh
         </li>;
       })}
     </ul>}
-    {fixture && <label className="practice-keyboard-toggle">
-      <input type="checkbox" checked={keyboard} disabled={locked} onChange={(event) => onKeyboardChange(event.target.checked)} />
-      <span>開發測試：用鍵盤模擬 Pad<small>{INSTRUMENTS.map((id) => `${KEYBOARD_LABELS[id]} = ${INSTRUMENT_LABELS[id]}`).join('　')}。非實機紀錄，僅人工範例模式可用。</small></span>
-    </label>}
   </section>;
 }

@@ -13,7 +13,7 @@ from typing import cast
 import httpx
 from mcp import Client, StdioServerParameters
 
-from contracts.models import GenerationMetadata
+from contracts.models import GenerationMetadata, PlannerResult, PracticeRequest
 from contracts.validation import validate_contract
 from server.api.app import create_app
 from server.records import write_record
@@ -27,14 +27,29 @@ async def verify(destination: Path) -> dict[str, object]:
     modified = bool(subprocess.run(["git", "status", "--porcelain"], cwd=ROOT, capture_output=True, text=True, check=True).stdout)
     forged = {"action": "slow_down", "targetBpm": 70, "evidence": [{"metric": "lateCount", "value": 4}]}
     rejected = {"approved": False, "diagnostics": ["MCP 實測 lateCount=0，引用值 4 不符。"]}
-    corrected = {"action": "repeat", "targetBpm": 80, "evidence": [{"metric": "hitCount", "value": 48}]}
+    corrected = {"action": "repeat", "targetBpm": 80, "evidence": [{"metric": "hitCount", "value": 48}],
+                 "drill": {"startBeat": 0, "beatCount": 16, "instrumentId": None,
+                           "citations": [{"eventIndex": 0, "timing": "on_time"}]}}
     outputs: list[object] = [forged, rejected, corrected, {"approved": True, "diagnostics": []},
                              forged, rejected, forged, rejected]
 
     def transport(_system: str, _user: str, _generation: GenerationMetadata, _timeout: float) -> str:
         return json.dumps(outputs.pop(0), ensure_ascii=False)
 
-    app = create_app(records_dir=destination, advice_transport=transport)
+    focus_request = json.loads((ROOT / "contracts/examples/practice-request.json").read_text())
+    focus_candidate = json.loads((ROOT / "contracts/examples/planner-candidate.json").read_text())
+    focus_candidate["pattern"]["events"] = [
+        event for event in focus_candidate["pattern"]["events"]
+        if event["instrumentId"] != "snare" or event["beat"] not in (3, 7, 11, 15)
+    ]
+
+    async def focus_planner(request: PracticeRequest) -> PlannerResult:
+        if request != focus_request:
+            raise ValueError("Unexpected request in the backbeat replay")
+        return {"candidate": focus_candidate,
+                "generation": {"provider": "controlled", "model": "public-fixture", "promptVersion": "focus-replay"}}
+
+    app = create_app(records_dir=destination, advice_transport=transport, planner=focus_planner)
     historical: list[dict[str, object]] = []
     advice_cases: list[dict[str, object]] = []
     async with app.router.lifespan_context(app):
@@ -68,6 +83,23 @@ async def verify(destination: Path) -> dict[str, object]:
                 if (expected_code is None and not validation["passed"]) or (expected_code is not None and expected_code not in codes):
                     raise RuntimeError("Unexpected historical verification result")
                 historical.append({"caseId": case_id, "source": filename or "controlled fixture", "validation": validation})
+            before = await client.call_tool("validate_practice", {"request": focus_request, "candidate": focus_candidate})
+            if before.is_error or not before.structured_content or before.structured_content["passed"]:
+                raise RuntimeError("Backbeat regression must fail before repair")
+            write_record(destination, "V1-02-backbeat-before", before.structured_content)
+            async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as http_client:
+                response = await http_client.post("/api/generate-practice", json=focus_request)
+            accepted = response.json()
+            if response.status_code != 200 or accepted.get("repair") != {"addedEventCount": 4}:
+                raise RuntimeError("Backbeat regression must yield a verified repair")
+            after = await client.call_tool("validate_practice", {
+                "request": focus_request,
+                "candidate": {"pattern": accepted["pattern"], "explanation": accepted["explanation"]},
+            })
+            if after.is_error or not after.structured_content or not after.structured_content["passed"]:
+                raise RuntimeError("Repaired backbeat failed MCP recheck")
+            write_record(destination, "V1-02-backbeat-after", after.structured_content)
+            write_record(destination, "V1-02-backbeat-response", accepted)
         score_request = json.loads((ROOT / "contracts/examples/score-request.json").read_text())
         score_request["performance"] = [{"instrumentId": event["instrumentId"],
                                          "timeMs": event["beat"] * 60000 / score_request["pattern"]["bpm"]}

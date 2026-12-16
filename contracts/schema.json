@@ -268,6 +268,18 @@
         }
       ]
     },
+    "GenerationRepair": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "addedEventCount": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 8
+        }
+      },
+      "required": ["addedEventCount"]
+    },
     "GenerationSuccess": {
       "type": "object",
       "additionalProperties": false,
@@ -295,6 +307,9 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 4000
+        },
+        "repair": {
+          "$ref": "#/$defs/GenerationRepair"
         },
         "generation": {
           "$ref": "#/$defs/GenerationMetadata"
@@ -1187,6 +1202,9 @@
         "candidateJson": {
           "type": "string"
         },
+        "repair": {
+          "$ref": "#/$defs/GenerationRepair"
+        },
         "verification": {
           "type": "string",
           "enum": [
@@ -1331,6 +1349,9 @@
           },
           "minItems": 1,
           "maxItems": 6
+        },
+        "drill": {
+          "$ref": "#/$defs/PracticeDrill"
         }
       },
       "required": [
@@ -1338,6 +1359,34 @@
         "targetBpm",
         "evidence"
       ]
+    },
+    "PracticeFeedback": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "tip": { "type": "string", "minLength": 1, "maxLength": 600 },
+        "citations": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/DrillCitation" },
+          "minItems": 1,
+          "maxItems": 4
+        }
+      },
+      "required": ["tip", "citations"]
+    },
+    "TutorReview": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "feedback": { "$ref": "#/$defs/PracticeFeedback" },
+        "exercise": {
+          "oneOf": [
+            { "$ref": "#/$defs/AdviceProposal" },
+            { "type": "null" }
+          ]
+        }
+      },
+      "required": ["feedback", "exercise"]
     },
     "AdviceVerdict": {
       "type": "object",
@@ -1447,6 +1496,13 @@
         },
         "nextPattern": {
           "$ref": "#/$defs/PracticePattern"
+        },
+        "drill": {
+          "$ref": "#/$defs/PracticeDrill"
+        },
+        "source": {
+          "type": "string",
+          "enum": ["score_fallback", "score_focused"]
         }
       },
       "required": [
@@ -1491,15 +1547,18 @@
         },
         "advice": {
           "$ref": "#/$defs/Advice"
+        },
+        "feedback": {
+          "$ref": "#/$defs/PracticeFeedback"
         }
       },
       "required": [
         "version",
         "ok",
         "requestId",
-        "attemptId",
-        "advice"
-      ]
+        "attemptId"
+      ],
+      "anyOf": [{ "required": ["advice"] }, { "required": ["feedback"] }]
     },
     "PracticeAdviceResponse": {
       "oneOf": [
@@ -1590,6 +1649,137 @@
         {
           "$ref": "#/$defs/ApiFailure"
         }
+      ]
+    },
+    "EventTiming": {
+      "type": "string",
+      "enum": [
+        "early",
+        "on_time",
+        "late",
+        "missed"
+      ]
+    },
+    "DrillCitation": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "eventIndex": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 191
+        },
+        "timing": {
+          "$ref": "#/$defs/EventTiming"
+        }
+      },
+      "required": [
+        "eventIndex",
+        "timing"
+      ]
+    },
+    "PracticeDrill": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "startBeat": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 15
+        },
+        "beatCount": {
+          "type": "integer",
+          "enum": [
+            1,
+            2,
+            4,
+            8,
+            16
+          ]
+        },
+        "instrumentId": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/InstrumentId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "citations": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/DrillCitation"
+          },
+          "minItems": 1,
+          "maxItems": 8
+        }
+      },
+      "required": [
+        "startBeat",
+        "beatCount",
+        "instrumentId",
+        "citations"
+      ]
+    },
+    "AttemptTimingEvent": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "beat": {
+          "type": "number",
+          "minimum": 0,
+          "exclusiveMaximum": 16,
+          "multipleOf": 0.25
+        },
+        "instrumentId": {
+          "$ref": "#/$defs/InstrumentId"
+        },
+        "offsetMs": {
+          "oneOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "timing": {
+          "$ref": "#/$defs/EventTiming"
+        }
+      },
+      "required": [
+        "beat",
+        "instrumentId",
+        "offsetMs",
+        "timing"
+      ]
+    },
+    "AttemptTiming": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "attemptId": {
+          "$ref": "#/$defs/AttemptId"
+        },
+        "onTimeWindowMs": {
+          "const": 30
+        },
+        "events": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/AttemptTimingEvent"
+          },
+          "minItems": 1,
+          "maxItems": 192
+        }
+      },
+      "required": [
+        "attemptId",
+        "onTimeWindowMs",
+        "events"
       ]
     }
   }

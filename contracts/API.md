@@ -143,16 +143,20 @@ ChatPracticeRequest 可加 history（0–6組ChatContextTurn）和currentPractic
 
 | 型別 | JSON 欄位 |
 | --- | --- |
-| `Advice` | `{action, targetBpm, evidence, message, nextPattern}` |
+| `Advice` | `{action, targetBpm, evidence, message, nextPattern, drill?, source?}` |
 | `PracticeAdviceSuccess` | `{version: 2, ok: true, requestId, attemptId, advice: Advice}` |
 | `PracticeAttempt` | `{attemptId, createdAt, bpm, durationMs, result: ScoreResult, advice: Advice \| null}` |
 | `PracticeAttemptsSuccess` | `{version: 2, ok: true, requestId, attempts: PracticeAttempt[]}` |
 
-所有列出的欄位為必填。ID 為 32 位小寫 hex。建議及歷程回應的 `requestId` 用於追查該次 HTTP 請求，`attemptId` 指原評分紀錄。`createdAt` 為 UTC ISO 8601 字串，`durationMs` 為原譜 16 拍的毫秒數。`attempts` 最多 20 筆，依建立時間降冪，同時間以 `attemptId` 降冪，沒有資料時回空陣列。
+帶 `?` 的欄位為選填。ID 為 32 位小寫 hex。建議及歷程回應的 `requestId` 用於追查該次 HTTP 請求，`attemptId` 指原評分紀錄。`createdAt` 為 UTC ISO 8601 字串，`durationMs` 為原譜 16 拍的毫秒數。`attempts` 最多 20 筆，依建立時間降冪，同時間以 `attemptId` 降冪，沒有資料時回空陣列。
 
 `action` 為 `repeat` 或 `slow_down`。`repeat` 使用原 BPM。`slow_down` 使用 `max(40, 原 BPM - 10)`，且原 BPM 必須大於 40。降速需至少引用一項正值的 `lateCount` 或 `missCount`。`evidence` 是非空 `{metric, value}` 陣列，同一 metric 只出現一次。metric 可取 `hitCount`、`missCount`、`extraCount`、`lateCount`、`earlyCount`、`meanAbsoluteOffsetMs`。value 為有限數值，且等於同一次嘗試的工具回應。沒有命中時，略去值為 `null` 的平均偏差。早／晚各按負／正偏差的命中數計算。
 
-Host 在 Verifier 與工具判定均通過後，依 `action`、`targetBpm` 和引用值產生非空 `message`。由原譜拷貝 `nextPattern`，只更新 BPM。查到已成功的建議時回保存的 `Advice`。建議失敗仍保留可查詢的評分。
+新產生的建議包含 `drill={startBeat, beatCount, instrumentId, citations}`。起點是原譜從 0 起算的整數拍，長度可為 1、2、4、8 或 16 拍，終點不得超過第 16 拍。`instrumentId` 為單一鼓件或 `null`（全鼓組）。`citations` 包含 1 到 8 筆不重複的 `{eventIndex, timing}`，事件須在選定範圍內，且引用的狀態須與 MCP 實測相同。命中依偏差分成 `early`、`on_time`（±30 ms，含邊界）或 `late`，漏打為 `missed`。這個時間分類與總表按正負號計數的定義各自保留。
+
+Verifier 依獨立取得的 MCP 證據查核提案，Host 也核對引用、練習範圍與速度。通過後由 Host 將選定的原譜拍點移到起始位置，再循環填滿四小節、設定 BPM 並生成說明。已獲核准的建議會保存，歷史建議可缺少 `drill`。若有一個鼓件在單一小節至少漏三擊、該鼓件整小節皆漏打，且漏擊比其他鼓件小節多，Host 先要求聚焦該小節與鼓件。模型未核准時，符合條件的評分備援以 `source: "score_focused"` 回傳局部原速練習，原速原譜備援維持 `source: "score_fallback"`。備援以原評分 ID 重試 AI 建議，評分仍可從歷程查詢。
+
+Tutor 對照原譜目標、配對後的實際時間與額外敲擊，生成引述原譜事件的 `feedback`。成功回應可以只含經逐拍核對的文字建議，也可另含 `advice` 練習譜。練習譜查證未通過時仍可讀取文字建議。介面只對會改變速度或鼓點的譜面提供套用，並可返回原譜與成績。
 
 ### 新端點錯誤
 

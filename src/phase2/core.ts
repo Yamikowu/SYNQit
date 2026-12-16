@@ -1,13 +1,16 @@
 import type { LayoutV1 } from '../layout/core';
+import type { InstrumentId } from '../../contracts';
 
 export type MidiBinding = { channel: number; note: number };
 export type KeyboardBinding = { code: string };
 export type PlaybackMode = 'one-shot' | 'hold';
 export type MidiOutSetup = { channel: number; note: number; enabled: boolean };
+export type OutputMode = 'sample' | 'midi';
 export type TriggerSetup = {
   triggerId: string;
   midi?: MidiBinding;
   keyboard?: KeyboardBinding;
+  practiceInstrument?: InstrumentId | 'skip';
   sampleId?: string;
   trim?: { startSeconds: number; endSeconds: number };
   volume: number;
@@ -21,7 +24,12 @@ export type ControllerProfileV2 = {
   name: string;
   layoutId: string;
   triggers: TriggerSetup[];
+  outputMode?: OutputMode;
 };
+
+export function profileOutputMode(profile: ControllerProfileV2 | null): OutputMode {
+  return profile?.outputMode ?? (profile?.triggers.some(trigger => trigger.midiOut?.enabled) ? 'midi' : 'sample');
+}
 
 export function createProfile(layoutId: string): ControllerProfileV2 {
   return { version: 2, id: crypto.randomUUID(), name: '我的 Controller Profile', layoutId, triggers: [] };
@@ -73,6 +81,9 @@ export function validateProfile(value: unknown, layout: LayoutV1): ControllerPro
       typeof profile.name !== 'string' || profile.layoutId !== layout.id || !Array.isArray(profile.triggers)) {
     throw new Error('Profile 版本或 Layout 不相符');
   }
+  if (profile.outputMode !== undefined && profile.outputMode !== 'sample' && profile.outputMode !== 'midi') {
+    throw new Error('工作空間輸出設定無效');
+  }
   const validIds = new Set(layout.triggers.map((trigger) => trigger.id));
   const seenIds = new Set<string>();
   const seenMidi = new Set<string>();
@@ -111,6 +122,10 @@ export function validateProfile(value: unknown, layout: LayoutV1): ControllerPro
       seenKeys.add(item.keyboard.code);
       clean.keyboard = { code: item.keyboard.code };
     }
+    if (item.practiceInstrument !== undefined) {
+      if (!['kick', 'snare', 'hihat', 'skip'].includes(item.practiceInstrument)) throw new Error('練習鼓件設定無效');
+      clean.practiceInstrument = item.practiceInstrument;
+    }
     if (item.sampleId !== undefined) {
       if (typeof item.sampleId !== 'string' || !item.sampleId) throw new Error('Sample ID 無效');
       clean.sampleId = item.sampleId;
@@ -131,7 +146,8 @@ export function validateProfile(value: unknown, layout: LayoutV1): ControllerPro
     }
     triggers.push(clean);
   }
-  return { version: 2, id: profile.id, name: profile.name, layoutId: layout.id, triggers };
+  return { version: 2, id: profile.id, name: profile.name, layoutId: layout.id, triggers,
+    ...(profile.outputMode === undefined ? {} : { outputMode: profile.outputMode }) };
 }
 
 export function migrateProfileV1(value: unknown, layout: LayoutV1): ControllerProfileV2 {

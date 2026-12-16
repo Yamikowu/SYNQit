@@ -8,6 +8,7 @@ import { createFixtureFollowApi } from './fixture-follow';
 import { sameConditions, validateGeneration, validateOptions, validateRequest } from './validation';
 
 export const FIXTURE_REQUEST: PracticeRequest = validateRequest(structuredClone(request));
+export const FIXTURE_PATTERN = validateGeneration(success, FIXTURE_REQUEST);
 
 export function createFixtureApi(): PracticeApi {
   return {

@@ -1,26 +1,23 @@
 import type { Difficulty, Focus, OptionsResponse, Style } from '../../contracts';
 import type { PracticeDraft } from './usePractice';
-import { INSTRUMENT_LABELS, sameConditions, validateRequest } from './validation';
-import { FIXTURE_REQUEST } from './fixture-api';
+import { INSTRUMENT_LABELS, validateRequest } from './validation';
 
 export function formError(draft: PracticeDraft): string {
   try { validateRequest({ ...draft, targetBpm: Number(draft.targetBpm), clientRequestId: 'form-check' }); return ''; }
   catch (error) { return error instanceof Error ? error.message : '請檢查練習條件。'; }
 }
 
-export default function PracticeForm({ draft, options, fixture, loading, onChange, onGenerate, onCancel, hideSubmit = false, submitLabel, generateDisabled = false, title, busyLabel, hideCancel = false }: {
-  hideCancel?: boolean; hideSubmit?: boolean; submitLabel?: string; generateDisabled?: boolean; title?: string; busyLabel?: string;
-  draft: PracticeDraft; options: OptionsResponse; fixture: boolean; loading: boolean;
+export default function PracticeForm({ draft, options, loading, onChange, onGenerate, onCancel, hideSubmit, generateDisabled, title }: {
+  hideSubmit: boolean; generateDisabled: boolean; title: string;
+  draft: PracticeDraft; options: OptionsResponse; loading: boolean;
   onChange: (value: PracticeDraft) => void; onGenerate: () => void; onCancel: () => void;
 }) {
   const required = options.focuses.find((item) => item.id === draft.focus)?.requiredInstrument;
   const error = formError(draft);
-  const fixtureMismatch = fixture && !sameConditions({ ...draft, clientRequestId: '', targetBpm: Number(draft.targetBpm) }, FIXTURE_REQUEST);
-  return <form className="practice-form" onSubmit={(event) => { event.preventDefault(); if (!generateDisabled) onGenerate(); }}>
-    <div className="practice-section-label">01 / CREATE</div>
-    <h2>{title ?? '設定你的練習'}</h2>
-    <p className="practice-muted">從律動、程度與重點開始。</p>
-    <fieldset disabled={loading || fixture || generateDisabled}>
+  const canSubmit = !hideSubmit && !loading && !error && !generateDisabled;
+  return <form className="practice-form" onSubmit={(event) => { event.preventDefault(); if (canSubmit) onGenerate(); }}>
+    <h4>{title}</h4>
+    <fieldset disabled={loading || generateDisabled}>
       <legend className="practice-sr-only">練習條件</legend>
       <label htmlFor="practice-style">曲風</label>
       <select id="practice-style" value={draft.style} onChange={(event) => onChange({ ...draft, style: event.target.value as Style })}>
@@ -56,11 +53,11 @@ export default function PracticeForm({ draft, options, fixture, loading, onChang
       </fieldset>
     </fieldset>
     <p id="practice-form-hint" className={error ? 'practice-error-text' : 'practice-field-help'}>
-      {error || (fixture ? '人工範例的條件已固定；切換至真實服務模式後可調整。' : `${options.minBpm}–${options.maxBpm} BPM・${options.bars} 小節・${options.timeSignature.join('/')} 拍`)}
+      {error || `${options.minBpm}–${options.maxBpm} BPM・${options.bars} 小節・${options.timeSignature.join('/')} 拍`}
     </p>
-    {!hideSubmit && <button className="practice-primary" type="submit" disabled={loading || !!error || fixtureMismatch || generateDisabled}>
-      {loading ? busyLabel ?? '正在生成…' : submitLabel ?? (fixture ? '載入人工範例' : '生成練習')}<span aria-hidden="true"> ↗</span>
+    {!hideSubmit && <button className="practice-primary" type="submit" disabled={!canSubmit}>
+      {loading ? '正在建立節奏…' : '生成練習'}
     </button>}
-    {loading && !hideSubmit && !hideCancel && <button className="practice-secondary" type="button" onClick={onCancel}>取消生成</button>}
+    {loading && !hideSubmit && <button className="practice-secondary" type="button" onClick={onCancel}>取消生成</button>}
   </form>;
 }

@@ -14,6 +14,7 @@ from jsonschema.exceptions import ValidationError
 
 from contracts.models import ChatPracticeRequest, PracticeRequest, ValidatePractice
 from contracts.validation import validate_contract
+from server.api.generation_validation import verify_generation
 from server.api.interpretation import compatible
 from server.planner.service import PlannerError, TransportFunc, call_model, parse_candidate_response, resolve_generation_metadata
 from server.records import record_directory, write_record
@@ -104,9 +105,10 @@ def register_chat(app: FastAPI, destination: Path, deadline: float, verifier: Va
                 body.update(request=resolved, candidateJson=json.dumps(parsed['candidate'],ensure_ascii=False))
                 write_record(directory,'candidate',{'candidate':parsed['candidate'],'generation':generation,'resolvedRequest':resolved})
                 if request['verify']:
-                    validation = verifier(resolved_request,parsed['candidate'])
-                    validate_contract('ValidationResult',validation)
+                    checked, validation, added = verify_generation(resolved_request, parsed['candidate'], verifier, directory)
                     body.update(validation=validation,verification='passed' if validation['passed'] else 'rejected')
+                    if added:
+                        body.update(candidateJson=json.dumps(checked, ensure_ascii=False), repair={'addedEventCount': added})
                 else:
                     body['verification']='skipped'
             validate_contract('ChatPracticeSuccess',body)

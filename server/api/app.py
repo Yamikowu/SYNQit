@@ -20,6 +20,7 @@ from jsonschema.exceptions import ValidationError
 from contracts.models import GeneratePractice, PlannerCandidate, PlannerResult, PracticeRequest, ValidatePractice
 from contracts.validation import validate_contract
 from server.api.responses import inspect_response
+from server.api.generation_validation import verify_generation
 from server.api.practice import register_practice
 from server.advice import AdviceService
 from server.api.chat import register_chat
@@ -188,15 +189,16 @@ def create_app(*, planner: GeneratePractice = generate_practice,
                 write_record(directory, 'outcome', {'requestId': request_id, 'status': 200,
                              'verification': {'status': 'skipped'}, 'elapsedMs': (time.monotonic() - started) * 1000})
                 return JSONResponse(body_experiment)
-            validation = verifier(request, result['candidate'])
-            validate_contract('ValidationResult', validation)
+            checked, validation, added = verify_generation(request, result['candidate'], verifier, directory)
             if not validation['passed']:
                 response = failure('VALIDATION_FAILED', request_id, client_id, validation)
             else:
-                candidate = cast(PlannerCandidate, result['candidate'])
+                candidate = cast(PlannerCandidate, checked)
                 body = {'version': 2, 'ok': True, 'requestId': request_id, 'clientRequestId': request['clientRequestId'],
                         'request': request, 'pattern': candidate['pattern'], 'explanation': candidate['explanation'],
                         'generation': result['generation'], 'validation': validation}
+                if added:
+                    body['repair'] = {'addedEventCount': added}
                 validate_contract('GenerationSuccess', body)
                 response = JSONResponse(body)
             write_record(directory, 'outcome', {'requestId': request_id, 'status': response.status_code,

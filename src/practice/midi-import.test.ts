@@ -1,6 +1,7 @@
 import { writeMidi, type MidiData, type MidiEvent } from 'midi-file';
 import { describe, expect, it } from 'vitest';
-import { MidiImportError, maxStartBar, readMidi, selectRange, simplify } from './midi-import';
+import { MidiImportError, defaultDrumPreset, maxStartBar, presetMapping, readMidi, selectRange, simplify } from './midi-import';
+import { originalMidiHits, practiceMidiHits } from './rhythm-output';
 
 const PPQ = 480;
 type Spec = { tick: number; event: Omit<MidiEvent, 'deltaTime'> };
@@ -18,6 +19,16 @@ function file(tracks: Spec[][], format: 0 | 1 = 1, header: Partial<MidiData['hea
 }
 
 describe('readMidi', () => {
+  it('keeps original MIDI notes, velocity and note length separately from the practice reduction', () => {
+    const summary = readMidi(file([[on(60, 65, 91), { tick: 240, event: { type: 'noteOff', channel: 9, noteNumber: 65, velocity: 0 } as never }, on(480, 72, 85)]], 0));
+    const selection = selectRange(summary, '0:10', 1);
+    expect(originalMidiHits(selection, 120)).toEqual([
+      { channel: 10, note: 65, velocity: 91, timeMs: 62.5, lengthMs: 187.5 },
+      { channel: 10, note: 72, velocity: 85, timeMs: 500, lengthMs: 90 },
+    ]);
+    const { pattern } = simplify(selection, presetMapping(selection, 'ad2', {}), 120);
+    expect(practiceMidiHits(pattern, 'ad2')).toMatchObject([{ channel: 1, note: 61, velocity: 91, timeMs: 125 }]);
+  });
   it('reads PPQ, format and track/channel sources; tempo can come from another track', () => {
     const summary = readMidi(file([[tempo(0, 92.4), sig(0, 4)], [on(0, 36), on(480, 38), on(480, 42, 0)]]));
     expect(summary).toMatchObject({ format: 1, trackCount: 2, ppq: PPQ });
@@ -63,6 +74,17 @@ describe('selectRange', () => {
 });
 
 describe('simplify', () => {
+  it('recognizes AD2 notes from the supplied drum map, skips unsupported drums, and preserves manual corrections', () => {
+    const notes = [60, 61, 62, 63, 64, 65, 66, 67, 68, 72, 75];
+    const selection = selectRange(readMidi(file([notes.map((note, index) => on(index * PPQ, note))], 0)), '0:10', 1);
+    expect(defaultDrumPreset(selection)).toBe('ad2');
+    expect(presetMapping(selection, 'ad2', { 72: 'hihat' })).toEqual({
+      60: 'kick', 61: 'snare', 62: 'hihat', 63: 'hihat', 64: 'kick', 65: 'snare', 66: 'snare', 67: 'hihat', 68: 'skip', 72: 'hihat', 75: 'skip',
+    });
+    expect(simplify(selection, presetMapping(selection, 'ad2', {}), 80).stats).toMatchObject({ final: 8, skipped: 3 });
+    const gm = selectRange(readMidi(file([[on(0, 36), on(PPQ, 38), on(PPQ * 2, 42)]], 0)), '0:10', 1);
+    expect(defaultDrumPreset(gm)).toBe('gm');
+  });
   it('quantizes to quarter beats (ties later, max 15.75), merges by velocity then source order, and counts stats', () => {
     const summary = readMidi(file([[
       on(0, 36, 80), on(60, 42, 50), // 0.125 beat → tie goes later to 0.25

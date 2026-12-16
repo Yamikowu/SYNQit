@@ -4,18 +4,22 @@ import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 const read = (name) => JSON.parse(readFileSync(new URL(`../contracts/${name}`, import.meta.url), 'utf8'));
 const schema = read('schema.json');
-const supported = new Set(['$ref', 'type', 'const', 'enum', 'oneOf', 'additionalProperties', 'properties', 'required', 'items', 'minItems', 'maxItems', 'uniqueItems', 'minimum', 'maximum', 'exclusiveMinimum', 'exclusiveMaximum', 'multipleOf', 'minLength', 'maxLength', 'pattern']);
+const supported = new Set(['$ref', 'type', 'const', 'enum', 'oneOf', 'anyOf', 'additionalProperties', 'properties', 'required', 'items', 'minItems', 'maxItems', 'uniqueItems', 'minimum', 'maximum', 'exclusiveMinimum', 'exclusiveMaximum', 'multipleOf', 'minLength', 'maxLength', 'pattern']);
 function checkVocabulary(s) {
   for (const key of Object.keys(s)) assert(supported.has(key), `Unsupported schema keyword: ${key}`);
   for (const child of Object.values(s.properties ?? {})) checkVocabulary(child);
   if (s.items) checkVocabulary(s.items);
   for (const child of s.oneOf ?? []) checkVocabulary(child);
+  for (const child of s.anyOf ?? []) checkVocabulary(child);
   if (s.$ref) assert(schema.$defs[s.$ref.split('/').at(-1)], `Missing ref ${s.$ref}`);
 }
 for (const s of Object.values(schema.$defs)) checkVocabulary(s);
 function valid(s, value) {
   if (s.$ref) return valid(schema.$defs[s.$ref.split('/').at(-1)], value);
   if (s.oneOf) return s.oneOf.filter((child) => valid(child, value)).length === 1;
+  if (s.anyOf && !s.anyOf.some((child) => valid(child, value))) return false;
+  if (value && typeof value === 'object' && !Array.isArray(value) &&
+      (s.required ?? []).some((key) => !Object.hasOwn(value, key))) return false;
   if ('const' in s && JSON.stringify(s.const) !== JSON.stringify(value)) return false;
   if (s.enum && !s.enum.includes(value)) return false;
   if (!s.type) return true;
@@ -23,7 +27,6 @@ function valid(s, value) {
   if (s.type === 'boolean') return typeof value === 'boolean';
   if (s.type === 'object') {
     if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
-    if ((s.required ?? []).some((key) => !Object.hasOwn(value, key))) return false;
     if (s.additionalProperties === false && Object.keys(value).some((key) => !Object.hasOwn(s.properties, key))) return false;
     return Object.entries(value).every(([key, item]) => valid(s.properties[key], item));
   }

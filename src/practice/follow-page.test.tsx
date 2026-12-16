@@ -1,13 +1,15 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { writeMidi } from 'midi-file';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import Practice from './Practice';
 import type { PracticeApi } from './api';
 import { createFixtureApi } from './fixture-api';
+import { PracticeClientError } from './errors';
 import { saveBindings } from './pads';
 import type { PracticeAudio } from './player';
 import type { PlayerFactory } from './usePractice';
+import { openAiSource } from './workspace-test-helpers';
 
 afterEach(cleanup);
 function factory(): { audio: PracticeAudio; factory: PlayerFactory } {
@@ -32,39 +34,112 @@ describe('Practice play-along page (fixture mode)', () => {
   it('shows empty history, imports a MIDI selection and gates play-along on audio + pads', async () => {
     const { audio, factory: create } = factory();
     render(<Practice active settings={{ api: createFixtureApi(), mode: 'fixture' }} createPlayer={create} />);
+    expect(screen.queryByRole('region', { name: '練習歷程' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: '練習歷程' }));
     expect(await screen.findByText('尚無練習紀錄')).toBeTruthy();
-    const start = screen.getByRole('button', { name: '開始跟打' }) as HTMLButtonElement;
-    expect(start.disabled).toBe(true);
-    expect(screen.getByText(/開始前：先載入、生成或匯入一段節奏/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: '收起練習歷程' }));
+    expect(screen.queryByRole('button', { name: '開始跟打' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /匯入 MIDI/ }));
 
     fireEvent.change(screen.getByLabelText('MIDI 檔案'), { target: { files: [midiFile()] } });
     expect(await screen.findByText('Format 0')).toBeTruthy();
     expect(screen.getByText(/四捨五入為 100/)).toBeTruthy();
     expect((screen.getByLabelText(/BPM（40–200 整數）/) as HTMLInputElement).value).toBe('100');
-    const confirm = screen.getByRole('button', { name: '確認匯入並使用這段節奏' }) as HTMLButtonElement;
-    expect(confirm.disabled).toBe(true);
-    fireEvent.click(screen.getByRole('button', { name: '未指定者套用 GM 鼓組建議' }));
+    const confirm = screen.getByRole('button', { name: '使用這段節奏' }) as HTMLButtonElement;
+    expect(confirm.disabled).toBe(false);
+    expect((screen.getByLabelText('鼓組對應') as HTMLSelectElement).selectedOptions[0].text).toBe('自動（General MIDI）');
     expect(screen.getByText(/移動 0 · 合併 0 · 略過 0 · 最終 3 個鼓點/)).toBeTruthy();
     fireEvent.click(confirm);
-    expect(await screen.findByText('匯入的四小節節奏')).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: '跟著打' })).toBeTruthy();
     expect(screen.getByText('100', { selector: '.practice-tempo strong' })).toBeTruthy();
-    // Import preview + main groove grid both show the converted hit.
-    expect(screen.getAllByRole('cell', { name: 'Hi-Hat，第 1 小節第 2.5 拍，力度 70' })).toHaveLength(2);
+    expect(screen.getAllByRole('cell', { name: 'Hi-Hat，第 1 小節第 2.5 拍，力度 70' })).toHaveLength(1);
 
-    expect(screen.getByText(/開始前：請先啟用聲音/)).toBeTruthy();
+    expect(screen.getByText(/開啟聲音後就能聽示範/)).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: '啟用聲音' }));
-    await waitFor(() => expect(screen.getByText(/開始前：請先連接 MIDI/)).toBeTruthy());
-    fireEvent.click(screen.getByRole('button', { name: '播放' }));
+    fireEvent.click(await screen.findByRole('button', { name: '聽示範' }));
     expect(audio.play).toHaveBeenCalledWith(expect.objectContaining({ bpm: 100 }), expect.any(Function));
 
-    fireEvent.click(screen.getByRole('checkbox', { name: /用鍵盤模擬 Pad/ }));
-    expect(start.disabled).toBe(false);
-    fireEvent.click(start);
+    fireEvent.click(screen.getByRole('button', { name: '選擇輸入' }));
+    fireEvent.click(screen.getByRole('button', { name: '鍵盤' }));
+    fireEvent.click(screen.getByRole('button', { name: '開始跟打' }));
     expect(audio.startFollow).toHaveBeenCalledWith(expect.objectContaining({ bpm: 100 }), 4);
     expect(await screen.findByRole('button', { name: '取消跟打' })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: '取消跟打' }));
     expect(await screen.findByText(/已取消這次跟打/)).toBeTruthy();
   });
+});
+
+it('retries scoring the same take and returns to the groove at the recommended tempo', async () => {
+  const { audio, factory: create } = factory();
+  const api = createFixtureApi();
+  const score = vi.fn(api.score!).mockRejectedValueOnce(new PracticeClientError('network', '連線中斷'));
+  let frame: FrameRequestCallback = () => {};
+  const clock = vi.spyOn(performance, 'now').mockReturnValue(1000);
+  vi.stubGlobal('requestAnimationFrame', vi.fn((callback: FrameRequestCallback) => { frame = callback; return 1; }));
+  vi.stubGlobal('cancelAnimationFrame', vi.fn());
+  try {
+    render(<Practice active settings={{ mode: 'fixture', api: { ...api, score } }} createPlayer={create} />);
+    fireEvent.click(await screen.findByRole('button', { name: /載入人工範例/ }));
+    fireEvent.click(await screen.findByRole('button', { name: '啟用聲音' }));
+    fireEvent.click(await screen.findByRole('button', { name: '選擇輸入' }));
+    fireEvent.click(screen.getByRole('button', { name: '鍵盤' }));
+    fireEvent.click(screen.getByRole('button', { name: '開始跟打' }));
+    act(() => {
+      clock.mockReturnValue(74_000);
+      frame(74_000);
+    });
+    fireEvent.click(await screen.findByRole('button', { name: '重送這次評分' }));
+    const result = await screen.findByRole('region', { name: '跟打結果' });
+    expect(within(result).getByText('0%')).toBeTruthy();
+    expect(score.mock.calls[1].slice(0, 2)).toEqual(score.mock.calls[0].slice(0, 2));
+    fireEvent.click(await within(result).findByRole('button', { name: '套用建議' }));
+    const groove = screen.getByRole('region', { name: '跟著打' });
+    expect(within(groove).getByText('70', { selector: '.practice-tempo strong' })).toBeTruthy();
+    expect(within(groove).getByRole('button', { name: '開始跟打' })).toBeTruthy();
+    expect(audio.startFollow).toHaveBeenCalledOnce();
+    fireEvent.click(within(groove).getByRole('button', { name: '返回原譜與成績' }));
+    expect(within(groove).getByText('80', { selector: '.practice-tempo strong' })).toBeTruthy();
+    expect(within(await screen.findByRole('region', { name: '跟打結果' })).getByText('0%')).toBeTruthy();
+    expect(score).toHaveBeenCalledTimes(2);
+  } finally {
+    cleanup();
+    clock.mockRestore();
+    vi.unstubAllGlobals();
+  }
+});
+
+it('shows AI feedback and the measured comparison without an apply button for text-only advice', async () => {
+  const { factory: create } = factory();
+  const api = createFixtureApi();
+  const tip = '先跟節拍器打第一小節大鼓，再加回其他鼓件。';
+  const advise: NonNullable<PracticeApi['advise']> = async request => ({
+    version: 2, ok: true, requestId: 'a'.repeat(32), attemptId: request.attemptId,
+    feedback: { tip, citations: [{ eventIndex: 0, timing: 'missed' }] },
+  });
+  let frame: FrameRequestCallback = () => {};
+  const clock = vi.spyOn(performance, 'now').mockReturnValue(1000);
+  vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => { frame = callback; return 1; });
+  vi.stubGlobal('cancelAnimationFrame', () => {});
+  try {
+    render(<Practice active settings={{ mode: 'fixture', api: { ...api, advise } }} createPlayer={create} />);
+    fireEvent.click(await screen.findByRole('button', { name: /載入人工範例/ }));
+    fireEvent.click(await screen.findByRole('button', { name: '啟用聲音' }));
+    fireEvent.click(await screen.findByRole('button', { name: '選擇輸入' }));
+    fireEvent.click(screen.getByRole('button', { name: '鍵盤' }));
+    fireEvent.click(screen.getByRole('button', { name: '開始跟打' }));
+    act(() => {
+      clock.mockReturnValue(74_000);
+      frame(74_000);
+    });
+    const result = await screen.findByRole('region', { name: '跟打結果' });
+    expect(await within(result).findByText(tip)).toBeTruthy();
+    expect(within(result).getByText(/原譜比對.*實際命中 0 擊/)).toBeTruthy();
+    expect(within(result).queryByRole('button', { name: '套用建議' })).toBeNull();
+  } finally {
+    cleanup();
+    clock.mockRestore();
+    vi.unstubAllGlobals();
+  }
 });
 
 it('protects the metronome from conversation edits and waits for pending generation before starting a take', async () => {
@@ -85,37 +160,40 @@ it('protects the metronome from conversation edits and waits for pending generat
 
   try {
     render(<Practice active settings={{ mode: 'http', api: { ...createFixtureApi(), chat } }} createPlayer={create} />);
-    fireEvent.click(screen.getByRole('button', { name: '連接 MIDI' }));
+    fireEvent.click(screen.getByRole('button', { name: /匯入 MIDI/ }));
     fireEvent.change(screen.getByLabelText('MIDI 檔案'), { target: { files: [midiFile()] } });
-    fireEvent.click(await screen.findByRole('button', { name: '未指定者套用 GM 鼓組建議' }));
-    fireEvent.click(screen.getByRole('button', { name: '確認匯入並使用這段節奏' }));
+    fireEvent.click(await screen.findByRole('button', { name: '使用這段節奏' }));
     fireEvent.click(screen.getByRole('button', { name: '啟用聲音' }));
+    fireEvent.click(await screen.findByRole('button', { name: '選擇輸入' }));
+    fireEvent.click(screen.getByRole('button', { name: '連接 Pad' }));
     const start = () => screen.getByRole<HTMLButtonElement>('button', { name: '開始跟打' });
     await waitFor(() => expect(start().disabled).toBe(false));
 
+    openAiSource();
     const text = screen.getByRole<HTMLTextAreaElement>('textbox', { name: '你的練習需求' });
-    const submit = screen.getByRole<HTMLButtonElement>('button', { name: '送出' });
+    const submit = screen.getByRole<HTMLButtonElement>('button', { name: '送出練習需求' });
+    const form = screen.getByRole('form', { name: '自然語言需求' });
     fireEvent.change(text, { target: { value: '改成 70 BPM' } });
     fireEvent.click(start());
     vi.mocked(audio.stop).mockClear();
 
     expect(text.disabled).toBe(true);
     expect(submit.disabled).toBe(true);
-    expect(screen.getByRole<HTMLInputElement>('checkbox', { name: 'D 確定性檢查' }).disabled).toBe(true);
-    expect(screen.getByRole<HTMLButtonElement>('button', { name: '直接選條件' }).disabled).toBe(true);
-    expect(screen.getByRole<HTMLButtonElement>('button', { name: '新對話' }).disabled).toBe(true);
+    expect(screen.queryByRole('button', { name: '更換節奏' })).toBeNull();
+    expect(screen.queryByRole('form', { name: '自然語言需求' })).toBeNull();
     fireEvent.change(text, { target: { value: '改成 90 BPM' } });
-    fireEvent.submit(screen.getByRole('form', { name: '自然語言需求' }));
+    fireEvent.submit(form);
     expect(audio.stop).not.toHaveBeenCalled();
     expect(chat).not.toHaveBeenCalled();
 
     fireEvent.click(screen.getByRole('button', { name: '取消跟打' }));
+    openAiSource();
     expect(text.disabled).toBe(false);
     expect(text.value).toBe('改成 70 BPM');
     fireEvent.click(submit);
     expect(chat).toHaveBeenCalledOnce();
     expect(start().disabled).toBe(true);
-    fireEvent.click(screen.getByRole('button', { name: /^取消$/ }));
+    fireEvent.click(screen.getByRole('button', { name: '取消生成' }));
     expect(start().disabled).toBe(false);
   } finally {
     cleanup();

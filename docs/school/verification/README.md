@@ -19,6 +19,8 @@
 
 ## 現有證據
 
+- [期末三案與完整流程驗證](FINAL.md)
+- [逐拍練習建議前後對照](TIMING_ADVICE.md)：兩筆命中率接近的真實跟打、逐拍 MCP 查證及錯誤引用的受控修正。
 - [Verification Log v1.0](VERIFICATION_LOG.md)：歷史兩個模型失敗案例及 prompt 批次比較，尚非期末三個 System 2 改善案例。
 - [逐筆重驗結果](record-review.json)：原歷史候選的正式規則檢查。
 - [自然語言與多輪紀錄](NATURAL_LANGUAGE_LOG.md)：解讀／生成與修改幅度的觀察。

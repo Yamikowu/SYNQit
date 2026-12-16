@@ -374,7 +374,17 @@ def _call_chat_sync(
         "temperature": 0.2,
         "response_format": {"type": "json_object"},
     }
-    if generation['provider'] == 'openrouter' and generation['promptVersion'].startswith('chat-practice-v'):
+    version = generation["promptVersion"]
+    router = generation["provider"] == "openrouter"
+    paid_router = router and generation["model"] == OPENROUTER_PAID_MODEL
+    chat_practice = router and version.startswith("chat-practice-v")
+    advice_schema = None
+    if paid_router and version.startswith("practice-tutor-v"):
+        definition = "TutorReview" if version.startswith("practice-tutor-v3.") else "AdviceProposal"
+        advice_schema = ("practice_tutor", definition)
+    if paid_router and version.startswith("practice-verifier-v"):
+        advice_schema = ("practice_verifier", "AdviceVerdict")
+    if chat_practice or advice_schema:
         contract = json.loads((Path(__file__).resolve().parents[2] / 'contracts/schema.json').read_text(encoding='utf-8'))
         definitions = contract['$defs']
         def inline(value: object) -> object:
@@ -385,16 +395,26 @@ def _call_chat_sync(
                     return {'type':'array','items':{'type':'integer'}}
                 # Provider grammar enforces structure; full numeric/length constraints remain in B/D.
                 ignored = {'minimum','maximum','exclusiveMinimum','exclusiveMaximum','multipleOf','minItems','maxItems','uniqueItems','minLength','maxLength','pattern'}
-                return {key:inline(child) for key,child in value.items() if key not in ignored or isinstance(child, dict)}
+                return {("anyOf" if advice_schema and key == "oneOf" else key): inline(child)
+                        for key, child in value.items() if key not in ignored or isinstance(child, dict)}
             if isinstance(value,list):
                 return [inline(child) for child in value]
             return value
-        model_schema = {'type':'object','additionalProperties':False,'required':['reply','request','candidate'],
-                        'properties':{'reply':{'type':'string'},
-                        'request':{'anyOf':[inline(definitions['PracticeRequest']),{'type':'null'}]},
-                        'candidate':{'anyOf':[inline(definitions['PlannerCandidate']),{'type':'null'}]}}}
-        payload['response_format'] = {'type':'json_schema','json_schema':{'name':'chat_practice','strict':True,'schema':model_schema}}
-    paid_router = generation["provider"] == "openrouter" and generation["model"] == OPENROUTER_PAID_MODEL
+        if advice_schema:
+            name, definition = advice_schema
+            model_schema = inline(definitions[definition])
+            assert isinstance(model_schema, dict)
+            if definition == "AdviceProposal":
+                model_schema["required"].append("drill")
+            elif definition == "TutorReview":
+                model_schema["properties"]["exercise"]["anyOf"][0]["required"].append("drill")
+        else:
+            name = "chat_practice"
+            model_schema = {'type':'object','additionalProperties':False,'required':['reply','request','candidate'],
+                            'properties':{'reply':{'type':'string'},
+                            'request':{'anyOf':[inline(definitions['PracticeRequest']),{'type':'null'}]},
+                            'candidate':{'anyOf':[inline(definitions['PlannerCandidate']),{'type':'null'}]}}}
+        payload["response_format"] = {"type": "json_schema", "json_schema": {"name": name, "strict": True, "schema": model_schema}}
     if paid_router and len((system_prompt + user_prompt).encode("utf-8")) > 20000:
         raise PlannerError("LLM_UNAVAILABLE", "付費模型請求超過本次設定的輸入上限。", generation=generation)
     if generation["provider"] == "openrouter":

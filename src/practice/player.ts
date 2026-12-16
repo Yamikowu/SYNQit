@@ -153,7 +153,7 @@ export class PracticePlayer implements PracticeAudio {
   startFollow(pattern: PracticePattern, countInBeats: number): FollowClock {
     this.stop();
     const context = this.context;
-    if (!context || !this.running || !this.ready) throw new Error('請等待音檔載入，並先啟用聲音。');
+    if (!context || !this.running) throw new Error('請先啟用節拍器。');
     const beat = 60 / pattern.bpm;
     const totalBeats = pattern.bars * pattern.timeSignature[0];
     const firstBeatAt = context.currentTime + 0.1 + countInBeats * beat;

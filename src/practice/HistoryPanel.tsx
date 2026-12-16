@@ -12,7 +12,7 @@ export default function HistoryPanel({ attempts, status, error, onReload, fixtur
 }) {
   return <section className="practice-history" aria-label="練習歷程" aria-busy={status === 'loading'}>
     <div className="practice-history-heading">
-      <div><div className="practice-section-label">06 / HISTORY</div><h2>練習歷程</h2></div>
+      <h2>練習歷程</h2>
       <button type="button" className="practice-secondary" onClick={onReload} disabled={status === 'loading'}>重新整理</button>
     </div>
     <p className="practice-field-help">最近 20 筆{fixture ? '（人工範例：只存在這個分頁，重新整理後清空）' : ''}。</p>

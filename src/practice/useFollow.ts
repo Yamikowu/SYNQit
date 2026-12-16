@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { InstrumentId, PerformanceEvent, PracticeAdviceSuccess, PracticeAttempt, PracticePattern, ScoreRequest, ScoreSuccess } from '../../contracts';
 import type { PracticeApi } from './api';
+import type { PracticeKeys } from '../phase2/practice-keyboard';
 import { PracticeApiError, PracticeClientError, isAbort, messageOf } from './errors';
-import { adviceRequest, buildScoreRequest, checkAdvice, newAttemptId } from './follow-contract';
-import { capture, missingInstruments, resolvePad, type PadBinding, type PadNote } from './pads';
+import { adviceRequest, buildScoreRequest, checkAdvice, checkFeedback, newAttemptId } from './follow-contract';
+import { capture, missingInstruments, requiredInstruments, resolvePad, type PadBinding, type PadNote } from './pads';
 import type { FollowClock, PracticeAudio } from './player';
 import { INSTRUMENT_LABELS } from './validation';
 
@@ -15,23 +16,36 @@ export type TakeSource = 'midi' | 'keyboard';
 export type FollowPhase = 'idle' | 'countdown' | 'recording' | 'scoring' | 'scored' | 'scoreError';
 type Take = {
   id: string; pattern: PracticePattern; bindings: PadBinding[]; inputId: string; inputName: string; source: TakeSource;
+  keys: PracticeKeys;
   clock: FollowClock; performance: PerformanceEvent[]; request: ScoreRequest | null; closed: boolean;
 };
 export type ScoredTake = { takeId: string; request: ScoreRequest; success: ScoreSuccess; source: TakeSource; inputName: string; clock: FollowClock };
 type Status = 'idle' | 'loading' | 'ready' | 'error';
-type Options = { api: PracticeApi; active: boolean; getPlayer: () => PracticeAudio | null; now?: () => number };
-export type StartInput = { pattern: PracticePattern | null; source: TakeSource; inputId: string; inputName: string; inputConnected: boolean; bindings: PadBinding[]; audioReady: boolean };
+export type FollowReview = {
+  scored: ScoredTake;
+  advice: PracticeAdviceSuccess | null;
+  adviceStatus: Status;
+  adviceError: Error | null;
+};
+type Options = { api: PracticeApi; active: boolean; getPlayer: () => PracticeAudio | null; now?: () => number;
+  onHit?: (instrument: InstrumentId, velocity: number, input: string | PadNote) => boolean };
+export type StartInput = { pattern: PracticePattern | null; source: TakeSource; inputId: string; inputName: string; inputConnected: boolean;
+  bindings: PadBinding[]; keys: PracticeKeys; audioReady: boolean };
 
-export function followBlocker({ pattern, source, inputId, inputConnected, bindings, audioReady }: StartInput): string | null {
+export function followBlocker({ pattern, source, inputId, inputConnected, bindings, keys, audioReady }: StartInput): string | null {
   if (!pattern) return '先載入、生成或匯入一段節奏。';
   if (!audioReady) return '請先啟用聲音（跟打需要節拍器）。';
-  if (source === 'keyboard') return null;
+  if (source === 'keyboard') {
+    const mapped = new Set(Object.values(keys));
+    const missing = requiredInstruments(pattern).filter(drum => !mapped.has(drum));
+    return missing.length ? `這段節奏缺少鍵位：${missing.map(drum => INSTRUMENT_LABELS[drum]).join('、')}。` : null;
+  }
   if (!inputId || !inputConnected) return '請先連接 MIDI 並選擇輸入裝置。';
   const missing = missingInstruments(bindings, inputId, pattern);
   return missing.length ? `尚未綁定：${missing.map((id) => INSTRUMENT_LABELS[id]).join('、')}。` : null;
 }
 
-export function useFollow({ api, active, getPlayer, now = () => performance.now() }: Options) {
+export function useFollow({ api, active, getPlayer, onHit, now = () => performance.now() }: Options) {
   const [phase, setPhase] = useState<FollowPhase>('idle');
   const [countdown, setCountdown] = useState<number | null>(null);
   const [cursorStep, setCursorStep] = useState<number | null>(null);
@@ -101,8 +115,17 @@ export function useFollow({ api, active, getPlayer, now = () => performance.now(
       const value = await source.advise(adviceRequest(target.success.requestId), controller.signal);
       if (controller.signal.aborted || scoredRef.current !== target) return;
       if (!value.ok) throw new PracticeApiError(value);
-      checkAdvice(value.advice, target.request.pattern, target.success.result);
-      setAdvice(value); setAdviceStatus('ready');
+      if (value.feedback) checkFeedback(value.feedback, target.request.pattern, target.success.result);
+      let exercise = value.advice;
+      if (exercise) {
+        try {
+          checkAdvice(exercise, target.request.pattern, target.success.result);
+        } catch (error) {
+          if (!value.feedback) throw error;
+          exercise = undefined;
+        }
+      }
+      setAdvice({ ...value, advice: exercise }); setAdviceStatus('ready');
       void loadHistory();
     } catch (error) {
       if (controller.signal.aborted || isAbort(error) || scoredRef.current !== target) return;
@@ -176,7 +199,7 @@ export function useFollow({ api, active, getPlayer, now = () => performance.now(
     try { clock = player.startFollow(pattern, COUNT_IN_BEATS); }
     catch (error) { setNotice(messageOf(error)); return; }
     const current: Take = { id: newAttemptId(), pattern, bindings: input.bindings.filter((item) => item.inputId === input.inputId).map((item) => ({ ...item })),
-      inputId: input.inputId, inputName: input.source === 'keyboard' ? '鍵盤模擬' : input.inputName, source: input.source, clock, performance: [], request: null, closed: false };
+      inputId: input.inputId, inputName: input.inputName, source: input.source, keys: { ...input.keys }, clock, performance: [], request: null, closed: false };
     take.current = current;
     scoredRef.current = null;
     setScored(null); setScoreError(null); setAdvice(null); setAdviceStatus('idle'); setAdviceError(null);
@@ -186,9 +209,12 @@ export function useFollow({ api, active, getPlayer, now = () => performance.now(
     loop(current);
   }
 
-  function record(instrument: InstrumentId | null, velocity: number, timeStamp: number) {
+  function record(instrument: InstrumentId | null, velocity: number, timeStamp: number, input: string | PadNote) {
     const current = take.current;
-    if (instrument) { getPlayer()?.hit?.(instrument, velocity); setLastHit(instrument); }
+    if (instrument) {
+      if (!onHit?.(instrument, velocity, input)) getPlayer()?.hit?.(instrument, velocity);
+      setLastHit(instrument);
+    }
     if (!current || current.closed) return;
     if (capture(current.performance, instrument, velocity, timeStamp, current.clock.startPerfMs, current.clock.durationMs)) setHitCount(current.performance.length);
   }
@@ -198,13 +224,16 @@ export function useFollow({ api, active, getPlayer, now = () => performance.now(
     const current = take.current && !take.current.closed ? take.current : null;
     if (current?.source === 'keyboard') return;
     if (current && note.inputId !== current.inputId) return;
-    record(resolvePad(current ? current.bindings : liveBindings, note), note.velocity, note.timeStamp);
+    record(resolvePad(current ? current.bindings : liveBindings, note), note.velocity, note.timeStamp, note);
   }
 
-  function handleKey(instrument: InstrumentId, timeStamp: number) {
+  function handleKey(code: string, timeStamp: number, liveKeys: PracticeKeys) {
     const current = take.current && !take.current.closed ? take.current : null;
-    if (current && current.source !== 'keyboard') return;
-    record(instrument, 100, timeStamp);
+    if (current && current.source !== 'keyboard') return false;
+    const instrument = (current?.keys ?? liveKeys)[code];
+    if (!instrument) return false;
+    record(instrument, 100, timeStamp, code);
+    return true;
   }
 
   /** Network or server failure: resend the identical body with the same attempt ID. */
@@ -221,6 +250,16 @@ export function useFollow({ api, active, getPlayer, now = () => performance.now(
     take.current = null; scoredRef.current = null;
     setScored(null); setScoreError(null); setAdvice(null); setAdviceStatus('idle'); setAdviceError(null); setPhase('idle'); setNotice('');
   }, []);
+
+  function restoreReview(review: FollowReview) {
+    clearResult();
+    scoredRef.current = review.scored;
+    setScored(review.scored);
+    setAdvice(review.advice);
+    setAdviceStatus(review.adviceStatus);
+    setAdviceError(review.adviceError);
+    setPhase('scored');
+  }
 
   useEffect(() => {
     const blur = () => cancel('視窗失焦，這次跟打已停止並捨棄，可重新開始。');
@@ -250,5 +289,5 @@ export function useFollow({ api, active, getPlayer, now = () => performance.now(
 
   const running = phase === 'countdown' || phase === 'recording';
   return { phase, running, countdown, cursorStep, hitCount, lastHit, notice, scored, scoreError, advice, adviceStatus, adviceError,
-    attempts, historyStatus, historyError, start, cancel, handleNote, handleKey, retryScore, requestAdvice, loadHistory, clearResult };
+    attempts, historyStatus, historyError, start, cancel, handleNote, handleKey, retryScore, requestAdvice, loadHistory, clearResult, restoreReview };
 }

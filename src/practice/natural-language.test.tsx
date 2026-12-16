@@ -7,6 +7,7 @@ import { createFixtureApi } from './fixture-api';
 import { usePractice, type PlayerFactory } from './usePractice';
 import { validateGeneration, validateInterpretation } from './validation';
 import Practice from './Practice';
+import { openAiOptions, openAiSource } from './workspace-test-helpers';
 import success from '../../contracts/examples/generation-success.json';
 import interpretationExample from '../../contracts/examples/interpretation-request.json';
 
@@ -104,29 +105,32 @@ describe('natural-language review lifecycle',()=>{
     await act(async()=>{pending.resolve(validateGeneration({...structuredClone(success),request:old,clientRequestId:old.clientRequestId},old));});
     expect(result.current.result).toBeNull();expect(result.current.interpretation).toBeNull();
   });
-  it('marks an old option result as previous after a new text request is typed',async()=>{
+  it('keeps the current option groove after a new text request is typed',async()=>{
     const {api}=apiSetup();render(<Practice active settings={{api,mode:'http'}} createPlayer={player}/>);
-    fireEvent.click(screen.getByRole('button',{name:'直接選條件'}));
+    await openAiOptions();
     fireEvent.click(await screen.findByRole('button',{name:/生成練習/}));
-    await screen.findByText('你的四小節練習');
+    await screen.findByRole('heading',{name:'跟著打'});
+    openAiSource();
     fireEvent.click(screen.getByRole('button',{name:'文字需求'}));
     fireEvent.change(screen.getByLabelText('你的練習需求'),{target:{value:'a new request'}});
-    expect(screen.getByText('上次生成結果')).toBeTruthy();
+    expect(screen.getByText('80', { selector: '.practice-tempo strong' })).toBeTruthy();
   });
   it('keeps fixture generation usable after switching from an HTTP workspace',async()=>{
     const {api}=apiSetup();const fixture=createFixtureApi();
     const {rerender}=render(<Practice active settings={{api,mode:'http'}} createPlayer={player}/>);
-    await screen.findByRole('button',{name:'送出'});
+    openAiSource();
+    await screen.findByRole('button',{name:'送出練習需求'});
     rerender(<Practice active settings={{api:fixture,mode:'fixture'}} createPlayer={player}/>);
     fireEvent.click(await screen.findByRole('button',{name:/載入人工範例/}));
-    await screen.findByText('你的四小節練習');
+    await screen.findByRole('heading',{name:'跟著打'});
   });
   it('offers direct sending instead of interpretation and confirmation gates',async()=>{
     const {api,interpret,generate}=apiSetup();render(<Practice active settings={{api,mode:'http'}} createPlayer={player}/>);
+    openAiSource();
     fireEvent.change(screen.getByLabelText('你的練習需求'),{target:{value:'Funk'}});
     expect(screen.queryByRole('button',{name:'理解需求'})).toBeNull();
     expect(screen.queryByRole('button',{name:/確認條件並生成/})).toBeNull();
-    expect(screen.getByRole('button',{name:'送出'})).toBeTruthy();
+    expect(screen.getByRole('button',{name:'送出練習需求'})).toBeTruthy();
     expect(interpret).not.toHaveBeenCalled();expect(generate).not.toHaveBeenCalled();
   });
 });

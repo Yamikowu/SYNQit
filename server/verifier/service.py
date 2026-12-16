@@ -11,7 +11,7 @@ from typing import Literal, cast
 
 from jsonschema.exceptions import ValidationError
 
-from contracts.models import PlannerCandidate, PracticeRequest, ValidationIssue, ValidationResult
+from contracts.models import InstrumentId, PlannerCandidate, PracticeRequest, ValidationIssue, ValidationResult
 from contracts.validation import validate_contract
 
 IssueCode = Literal[
@@ -46,7 +46,7 @@ MAX_SIMULTANEOUS = {"beginner": 2, "standard": 3}
 # 練習重點：(必要樂器, 小節內拍點, 是否每個拍點都要有)
 #   True  = 列出的拍點全部都要有（steady_backbeat、kick_coordination）
 #   False = 列出的拍點任一個有就好（offbeat_hihat）
-FOCUS_RULES: dict[str, tuple[str, tuple[float, ...], bool]] = {
+FOCUS_RULES: dict[str, tuple[InstrumentId, tuple[float, ...], bool]] = {
     "steady_backbeat": ("snare", (1, 3), True),
     "kick_coordination": ("kick", (0, 2), True),
     "offbeat_hihat": ("hihat", (0.5, 1.5, 2.5, 3.5), False),
@@ -189,6 +189,36 @@ def _check_focus(steps: list[int], instruments: Sequence[str], focus: str) -> li
         "/pattern/events",
         f"未達成練習重點 {focus}。" + "；".join(failures),
     )]
+
+
+def fill_required_hits(request: PracticeRequest, candidate: PlannerCandidate) -> PlannerCandidate | None:
+    """Build a new candidate for a schema-valid chart rejected only for missing focus hits."""
+    drum, offsets, all_required = FOCUS_RULES[request["focus"]]
+    if drum not in request["allowedInstruments"]:
+        return None
+    pattern = candidate["pattern"]
+    events = pattern["events"].copy()
+    occupied = _instruments_by_step(
+        [_to_step(event["beat"]) for event in events], [event["instrumentId"] for event in events],
+    )
+    limit = MAX_SIMULTANEOUS[request["difficulty"]]
+    for bar in range(BARS):
+        targets = [bar * STEPS_PER_BAR + _to_step(offset) for offset in offsets]
+        missing = [step for step in targets if drum not in occupied.get(step, set())]
+        if not all_required:
+            if len(missing) < len(targets):
+                continue
+            missing = [step for step in missing if len(occupied.get(step, set())) < limit][:1]
+            if not missing:
+                return None
+        for step in missing:
+            if len(occupied.get(step, set())) >= limit:
+                return None
+            events.append({"beat": step / STEPS_PER_BEAT, "instrumentId": drum, "velocity": 80})
+    if len(events) == len(pattern["events"]) or len(events) > 192:
+        return None
+    events.sort(key=lambda event: (event["beat"], INSTRUMENT_ORDER[event["instrumentId"]]))
+    return {**candidate, "pattern": {**pattern, "events": events}}
 
 
 # ---- 共用小工具 ----

@@ -1,5 +1,5 @@
 import type {
-  Advice, EvidenceMetric, PerformanceEvent, PracticeAdviceRequest, PracticeAdviceResponse, PracticeAttemptsResponse,
+  Advice, EventTiming, EvidenceMetric, PerformanceEvent, PracticeAdviceRequest, PracticeAdviceResponse, PracticeAdviceSuccess, PracticeAttemptsResponse,
   PracticePattern, ScoreRequest, ScoreResponse, ScoreResult,
 } from '../../contracts';
 import { PracticeClientError } from './errors';
@@ -7,6 +7,7 @@ import { sameEvents, validatePattern } from './pattern';
 import { compileDef, validateFailure } from './validation';
 
 export const HIT_WINDOW_MS = 100;
+export const ON_TIME_WINDOW_MS = 30;
 export const MAX_ATTEMPTS = 20;
 const ID = /^[0-9a-f]{32}$/;
 const EPSILON = 1e-6;
@@ -104,6 +105,21 @@ export function scoreEvidence(result: ScoreResult): Record<EvidenceMetric, numbe
   };
 }
 
+export function eventTiming(offset: number | undefined): EventTiming {
+  if (offset === undefined) return 'missed';
+  if (offset < -ON_TIME_WINDOW_MS) return 'early';
+  if (offset > ON_TIME_WINDOW_MS) return 'late';
+  return 'on_time';
+}
+
+export function checkFeedback(feedback: NonNullable<PracticeAdviceSuccess['feedback']>, pattern: PracticePattern, result: ScoreResult) {
+  const offsets = new Map(result.matches.map(match => [match.patternEventIndex, match.offsetMs]));
+  const indices = new Set(feedback.citations.map(citation => citation.eventIndex));
+  if (!feedback.tip.trim() || indices.size !== feedback.citations.length || feedback.citations.some(
+    ({ eventIndex, timing }) => !pattern.events[eventIndex] || eventTiming(offsets.get(eventIndex)) !== timing,
+  )) invalid('文字建議的引用與本次評分不一致。');
+}
+
 /** Client-side guard: advice must follow the action rules and quote this attempt's numbers. */
 export function checkAdvice(advice: Advice, pattern: PracticePattern, result: ScoreResult): Advice {
   const fail = (message: string): never => invalid(`建議與本次評分不一致：${message}`);
@@ -120,7 +136,32 @@ export function checkAdvice(advice: Advice, pattern: PracticePattern, result: Sc
     if (pattern.bpm <= 40 || advice.targetBpm !== Math.max(40, pattern.bpm - 10)) fail('降速幅度不符規則。');
     if (!advice.evidence.some((item) => (item.metric === 'lateCount' || item.metric === 'missCount') && item.value > 0)) fail('降速缺少晚拍或漏打證據。');
   }
+  if (advice.source === 'score_fallback' && (advice.action !== 'repeat' || advice.drill)) fail('原速重練須使用完整原譜。');
+  if (advice.source === 'score_focused' && (advice.action !== 'repeat' || !advice.drill)) fail('評分局部練習須維持原速並指定練習範圍。');
+  let expected = pattern;
+  const { drill } = advice;
+  if (drill) {
+    const end = drill.startBeat + drill.beatCount;
+    if (end > 16) fail('練習範圍超出原譜。');
+    const offsets = new Map(result.matches.map((match) => [match.patternEventIndex, match.offsetMs]));
+    const seen = new Set<number>();
+    const inDrill = (event: PracticePattern['events'][number]) =>
+      event.beat >= drill.startBeat && event.beat < end &&
+      (drill.instrumentId === null || event.instrumentId === drill.instrumentId);
+    for (const citation of drill.citations) {
+      const event = pattern.events[citation.eventIndex];
+      if (!event || seen.has(citation.eventIndex) || !inDrill(event) ||
+          eventTiming(offsets.get(citation.eventIndex)) !== citation.timing) fail('逐拍引用不符。');
+      seen.add(citation.eventIndex);
+    }
+    const segment = pattern.events.filter(inDrill);
+    const events: PracticePattern['events'] = [];
+    for (let base = 0; base < 16; base += drill.beatCount) {
+      events.push(...segment.map((event) => ({ ...event, beat: base + event.beat - drill.startBeat })));
+    }
+    expected = { ...pattern, events };
+  }
   validatePattern(advice.nextPattern, '建議的下一段譜面不符合基本譜規則。');
-  if (advice.nextPattern.bpm !== advice.targetBpm || !sameEvents(advice.nextPattern, pattern)) fail('下一段譜面應只更新 BPM。');
+  if (advice.nextPattern.bpm !== advice.targetBpm || !sameEvents(advice.nextPattern, expected)) fail('下一段譜面與建議的拍點或速度不符。');
   return advice;
 }

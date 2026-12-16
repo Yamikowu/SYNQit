@@ -2,10 +2,24 @@ import { describe, expect, it } from 'vitest';
 import { createDefaultLayout } from '../layout/core';
 import {
   bindKeyboard, bindMidi, createProfile, isPlayableKey, keyboardOwner, midiOwner,
-  reconcileProfile, updateSetup, validateProfile,
+  profileOutputMode, reconcileProfile, updateSetup, validateProfile,
 } from './core';
 import { LEGACY_PROFILE_STORAGE_KEY, PROFILE_STORAGE_KEY, loadProfile, saveWorkspace } from './storage';
 import { LAYOUT_STORAGE_KEY, loadLayout } from '../layout/storage';
+
+it('uses legacy enabled MIDI output as the workspace default and saves an explicit mode', () => {
+  const layout = createDefaultLayout('output-layout');
+  const storage = memoryStorage();
+  const profile = createProfile(layout.id);
+  const legacy = updateSetup(profile, layout.triggers[0].id, { sampleId: 'builtin:kick', midiOut: { enabled: true, channel: 1, note: 64 } });
+  expect(profileOutputMode(profile)).toBe('sample');
+  expect(profileOutputMode(legacy)).toBe('midi');
+  saveWorkspace(storage, layout, { ...legacy, outputMode: 'sample' });
+  const loaded = loadProfile(storage, layout)!;
+  expect(profileOutputMode(loaded)).toBe('sample');
+  expect(loaded.triggers[0].midiOut?.note).toBe(64);
+  expect(loaded.triggers[0].sampleId).toBe('builtin:kick');
+});
 
 function memoryStorage(): Storage {
   const values = new Map<string, string>();

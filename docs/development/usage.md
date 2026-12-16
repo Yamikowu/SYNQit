@@ -2,15 +2,11 @@
 
 [目前實作／驗收](STATUS.md) · [文件導覽](../README.md) · [現有架構](architecture.md) · [團隊分工](../team/README.md)
 
-Practice對話已可直接送出、接續修改、回看律動與本機保存；D開啟且通過才可播放，關閉只預覽。既有Layout／Bind／Play／MIDI Out保留，新增跟練／評分未實作。
-
 ## 啟動與 Practice
 
 安裝、人工範例與真實模型啟動依 [根目錄 README](../../README.md)。以 Vite 顯示的網址開啟前端，Python API 另開終端執行。正式部署需同時提供 API 與 `/api` 反向代理。
 
-進Practice輸入需求按「送出」，可接續「降到70 BPM」。回覆留在對話區，譜面在律動區；每段可回看，下一次修改參考所選譜面。新對話清除目前本機上下文並取消在途請求；同瀏覽器／同網址重整可恢復、不自動播放。近期上下文裁切、最多50組與儲存失敗提示見 [對話說明](conversation.md)。
-
-D開啟檢查本次候選，通過後啟用聲音即可播放／停止／重播；關閉時只預覽、不播放。D拒絕與理解錯誤不同，不能用D通過保證語意或音樂品質。網路／供應商／格式錯誤可手動重試，沒有人工成功fallback。
+選「匯入 MIDI」或「用 AI 建立節奏」。匯入時在同一區調速度、選小節、確認鼓件，按「試聽跟打譜」。MIDI Out 已連線時也能按「試聽原 MIDI」，會送出選段的原通道、音符和力度。按「使用這段節奏」後，再用鍵盤或 Pad 跟打。AI 生成通過規則檢查後可在原本的設定區按「試聽 AI 節奏」。可以接著送出「降到 70 BPM」修改；原始回應和對話紀錄可從「AI 對話與技術詳情」查看。[對話說明](conversation.md)
 
 ## Phase 1：Layout 編輯
 
@@ -20,26 +16,14 @@ D開啟檢查本次候選，通過後啟用聲音即可播放／停止／重播�
 
 畫布使用 960 × 600 邏輯座標，視窗縮放不改變存檔數值。Layout 記錄 Trigger 的 ID、標籤、顏色、位置與尺寸；舊存檔沒有顏色時會補上中性灰。綁定與聲音另存於 Controller Profile。測試結果見 [Phase 1 測試紀錄](../evidence/README.md#phase-1)。
 
-## Phase 2：綁定、Sample 與 Play
+## 綁定、試聽與自由演奏
 
-1. 在「Layout 編輯」建立或調整 Trigger；前往「綁定與 Sample」並點選要設定的 Trigger。
-2. 要綁 MIDI，先按「連接 MIDI」授權並選 Input，接著按「MIDI Learn」敲擊 Controller。畫面會儲存實際收到的 Channel 與 Note。若尚無實體設備，可先按「設定按鍵」綁電腦鍵盤；輸入框取得焦點時不會演奏。
-3. 選擇「單次播放」或「按住播放，放開停止」，再從內建 Kick、Snare、Hi-Hat 選擇音效，或上傳／錄製 Sample。上傳檔案與錄音需可由目前瀏覽器解碼，最大 10 MB／30 秒。可 Preview、設定起訖秒數與音量。錄音需麥克風權限；若拒絕，其他播放方式仍可使用。
-4. 按「儲存工作空間」。Layout／Profile 存於此瀏覽器的 `localStorage`；自訂音檔 Blob 存於 IndexedDB。清除網站資料會刪除這些本機內容。
-5. 切到「Play」，按「啟用聲音」，即可敲已綁定的 Controller／鍵盤，或點按畫面上的 Trigger。聲音由**網頁**的音訊輸出播放；每次重新整理都須重新啟用聲音。鍵盤與畫面點按使用固定力度 100，MIDI 使用設備提供的 Velocity。
+1. 在「Layout 編輯」調整 Pad，再到「綁定與聲音」選一個 Pad。按「設定按鍵」，或連接 MIDI Input 後用「MIDI Learn」。同一個按鍵或同一組輸入 Channel + Note 可綁一個 Pad。
+2. 在頁首選工作空間的聲音輸出。選 Sample 時指派音檔，設定播放方式、音量和起訖位置。選 MIDI Out 時，連接並選擇 AD2／DAW 接收的端口，再設定 Pad 的輸出 Channel 和 Note。
+3. 直接在綁定頁按「試聽此 Pad」。確認後按「儲存工作空間」，會保存輸出模式及兩種輸出的 Pad 設定。上傳或錄製的 Sample 留在此瀏覽器，檔案最多 10 MB／30 秒，錄音需麥克風權限。
+4. 在 Play 用鍵盤、實體 Pad 或滑鼠自由演奏。Play 和 Practice 沿用同一個輸出模式和已連線的裝置。Sample 模式可單次播放或按住播放。MIDI Out 模式送出設定的 Note On，放開時送 Note Off。鍵盤與畫面點按使用力度 100，MIDI Input 沿用原始力度。
 
-同一份 Profile 中，一組 Channel + Note 或一個鍵盤鍵位只會綁定一個 Trigger；衝突時可明確選擇取代。沒有指派 Sample 的 Trigger 只會高亮，不會偷播 Phase 0 音效。自訂 Sample 被任何 Trigger 使用時不能刪除。測試結果與尚待實機驗證的項目見 [Phase 2 測試紀錄](../evidence/README.md#phase-2)。
-
-「按住播放」適合需要放開即停的 Trigger：MIDI Note Off、鍵盤放開或畫面放開會停止該次播放；音檔若先播完，不會自動循環。既有 Trigger 預設維持單次播放，避免短敲時截斷鼓聲。
-
-## Phase 2.5：MIDI Out／DAW 路由
-
-1. 在「綁定與 Sample」選 Trigger，開啟「啟用此 Trigger 的 MIDI Out」，設定輸出 Channel（1–16）與 Note（0–127）。可保留 Sample 指派，並用「啟用 Sample 輸出」決定是否同時由網頁播放。
-2. 在 macOS 的 Logic Pro 可先嘗試啟用 Logic Pro Virtual In，或在 Audio MIDI Setup 啟用 IAC Driver 並建立 Bus。啟動虛擬端口後，回到 SYNQit 按「連接 MIDI」，在「選擇 MIDI Output」選對應端口。
-3. 切到 Play，按「啟用 MIDI 路由」。敲已綁定的 Controller／鍵盤，或點按 Trigger；Note On 依各 Trigger 的輸出設定送出，放開時送 Note Off。MIDI Out 不要求先啟用網頁聲音。要停止時按「停止 MIDI 路由」或「停止所有輸出音符」。
-4. 重新整理後，輸出 Channel／Note 與各 Trigger 的開關會恢復；Output 端口與路由啟用狀態不會自動恢復。端口斷線或視窗失焦時路由會停止。若 Note Off 因斷線無法送達，需在 DAW 停止殘留音符，再重新選擇端口並啟用路由。
-
-此階段的網頁功能與尚待 Logic Pro 實機驗證項目見 [Phase 2.5 測試紀錄](../evidence/README.md#phase-2-5)。
+舊工作空間若已有已啟用的 MIDI Out，載入時會選用 MIDI Out。瀏覽器重整後重新選擇 MIDI Output。切換輸出、換頁與失焦會停止音符。若端口斷線而且音符仍在 DAW 發聲，請在 DAW 停止音符後重新選擇 MIDI Output。[歷史測試紀錄](../evidence/README.md#phase-2-5)
 
 ## Phase 0：MIDI 與聲音測試
 

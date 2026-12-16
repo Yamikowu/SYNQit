@@ -59,6 +59,9 @@ class ValidationResultValue2(TypedDict):
 
 ValidationResult: TypeAlias = ValidationResultValue1 | ValidationResultValue2
 
+class GenerationRepair(TypedDict):
+    addedEventCount: int
+
 class GenerationSuccessValidation(TypedDict):
     passed: Literal[True]
     errors: list[ValidationIssue]
@@ -70,6 +73,7 @@ class GenerationSuccess(TypedDict):
     clientRequestId: str
     pattern: PracticePattern
     explanation: str
+    repair: NotRequired[GenerationRepair]
     generation: GenerationMetadata
     validation: GenerationSuccessValidation
     request: PracticeRequest
@@ -254,6 +258,7 @@ class ChatPracticeSuccess(TypedDict):
     generation: GenerationMetadata
     request: NotRequired[PracticeRequest]
     candidateJson: NotRequired[str]
+    repair: NotRequired[GenerationRepair]
     verification: Literal['none', 'skipped', 'passed', 'rejected']
     validation: NotRequired[ValidationResult]
 
@@ -282,6 +287,17 @@ class AdviceProposal(TypedDict):
     action: Literal['repeat', 'slow_down']
     targetBpm: int
     evidence: list[AdviceEvidence]
+    drill: NotRequired[PracticeDrill]
+
+class PracticeFeedback(TypedDict):
+    tip: str
+    citations: list[DrillCitation]
+
+TutorReviewExercise2: TypeAlias = None
+
+class TutorReview(TypedDict):
+    feedback: PracticeFeedback
+    exercise: AdviceProposal | TutorReviewExercise2
 
 class AdviceVerdict(TypedDict):
     approved: bool
@@ -307,6 +323,8 @@ class Advice(TypedDict):
     evidence: list[AdviceEvidence]
     message: str
     nextPattern: PracticePattern
+    drill: NotRequired[PracticeDrill]
+    source: NotRequired[Literal['score_fallback', 'score_focused']]
 
 class PracticeAdviceRequest(TypedDict):
     version: Literal[2]
@@ -317,7 +335,8 @@ class PracticeAdviceSuccess(TypedDict):
     ok: Literal[True]
     requestId: AttemptId
     attemptId: AttemptId
-    advice: Advice
+    advice: NotRequired[Advice]
+    feedback: NotRequired[PracticeFeedback]
 
 PracticeAdviceResponse: TypeAlias = PracticeAdviceSuccess | ApiFailure
 
@@ -338,6 +357,35 @@ class PracticeAttemptsSuccess(TypedDict):
     attempts: list[PracticeAttempt]
 
 PracticeAttemptsResponse: TypeAlias = PracticeAttemptsSuccess | ApiFailure
+
+EventTiming: TypeAlias = Literal['early', 'on_time', 'late', 'missed']
+
+class DrillCitation(TypedDict):
+    eventIndex: int
+    timing: EventTiming
+
+PracticeDrillInstrumentId2: TypeAlias = None
+
+class PracticeDrill(TypedDict):
+    startBeat: int
+    beatCount: Literal[1, 2, 4, 8, 16]
+    instrumentId: InstrumentId | PracticeDrillInstrumentId2
+    citations: list[DrillCitation]
+
+AttemptTimingEventOffsetMs1: TypeAlias = float
+
+AttemptTimingEventOffsetMs2: TypeAlias = None
+
+class AttemptTimingEvent(TypedDict):
+    beat: float
+    instrumentId: InstrumentId
+    offsetMs: AttemptTimingEventOffsetMs1 | AttemptTimingEventOffsetMs2
+    timing: EventTiming
+
+class AttemptTiming(TypedDict):
+    attemptId: AttemptId
+    onTimeWindowMs: Literal[30]
+    events: list[AttemptTimingEvent]
 
 class PlannerResult(TypedDict):
     candidate: object

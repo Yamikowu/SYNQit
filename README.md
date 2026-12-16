@@ -4,6 +4,18 @@ SYNQit is a finger-drumming practice prototype with conversational exercise gene
 
 現有介面支援對話生成四小節節奏、修改、規則檢查與播放。本輪實作二已加入評分、查證建議與歷程 API、SQLite，以及真實 MCP 子程序；Practice 的 Pad 跟打、MIDI 匯入與結果介面依實作一交付。既有 Play 可接收 MIDI／鍵盤演奏，與 Practice 的跟練評分是不同功能。
 
+## Audience and measures / 使用者與成效指標
+
+SYNQit is for beginner and intermediate pad drummers who need a manageable groove, feedback on individual hits, and a specific exercise to try next. A keyboard works for the software demo. Practice uses the configured bindings or the default F (kick), J (snare), and K (hi-hat) keys.
+
+| Measure / 指標 | How to measure / 量測方式 |
+| --- | --- |
+| Time to first practice / 到首次跟打的時間 | Measure from opening Practice to the first recorded beat. Report median and number of completed sessions. |
+| Hit rate / 命中率 | Matched hits divided by target events. Compare successive takes of the same pattern and tempo. |
+| Unsupported outputs caught / 攔截缺少證據的輸出 | Cases blocked or corrected divided by known-invalid cases in the replay suite. Report live observations and controlled cases separately. |
+
+Current measurements and evidence are in the [final verification record](docs/school/verification/FINAL.md).
+
 ## Start here / 開發入口
 
 1. 依下方設定，用人工範例確認自己的電腦能啟動。
@@ -12,15 +24,15 @@ SYNQit is a finger-drumming practice prototype with conversational exercise gene
 
 ## Repository map / 目錄用途
 
-| 位置 | 用途 |
-| --- | --- |
-| `src/` | React / TypeScript 前端；`practice/` 為練習頁，`layout/`、`phase2/` 為既有編輯與演奏功能 |
-| `server/` | Python 後端；`api/` 為 HTTP 入口，`planner/` 為 LLM 生成，`verifier/` 為規則檢查，`scoring/` 為確定性評分，`mcp/` 為唯讀工具／資源／角色 prompts |
-| `contracts/` | 共用 Schema、型別、API 規格與範例 |
-| `evaluation/` | 驗證腳本、測試資料與歷史執行證據 |
-| `docs/` | 開發、團隊、學校交付與歷史文件 |
-| `postman/` | 既有外部服務模擬資料 |
-| `tmp/`、`output/` | 本機暫存與匯出，不預設提交 Git |
+| 位置                  | 用途                                                                                                                                                       |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/`              | React / TypeScript 前端；`practice/` 為練習頁，`layout/`、`phase2/` 為既有編輯與演奏功能                                                             |
+| `server/`           | Python 後端；`api/` 為 HTTP 入口，`planner/` 為 LLM 生成，`verifier/` 為規則檢查，`scoring/` 為確定性評分，`mcp/` 為唯讀工具／資源／角色 prompts |
+| `contracts/`        | 共用 Schema、型別、API 規格與範例                                                                                                                          |
+| `evaluation/`       | 驗證腳本、測試資料與歷史執行證據                                                                                                                           |
+| `docs/`             | 開發、團隊、學校交付與歷史文件                                                                                                                             |
+| `postman/`          | 既有外部服務模擬資料                                                                                                                                       |
+| `tmp/`、`output/` | 本機暫存與匯出，不預設提交 Git                                                                                                                             |
 
 ## Setup & execution / 環境與啟動
 
@@ -49,7 +61,7 @@ $env:VITE_PRACTICE_MODE = "fixture"
 npm run dev
 ```
 
-開啟終端顯示的網址，進入 Practice，載入人工範例、啟用聲音並播放。此模式不需後端或金鑰，畫面明示為人工範例。停止服務後再切換模式；PowerShell 使用真實 API 前執行 `Remove-Item Env:VITE_PRACTICE_MODE`。
+開啟終端顯示的網址，進入 Practice，依序按「載入人工範例」、「啟用聲音」、「聽示範」。按「開始跟打」後使用畫面列出的鍵位。已有綁定頁鍵位時會直接沿用。人工範例模式可離線使用。停止服務後再切換模式。PowerShell 使用真實 API 前執行 `Remove-Item Env:VITE_PRACTICE_MODE`。
 
 ### Python dependencies
 
@@ -134,11 +146,12 @@ python -m evaluation.verify_practice
 
 ## Architecture & final delivery / 架構與期末交付
 
-生成流程為 UI → Python API → LLM 生成 → 確定性規則檢查 → 可播放的節奏。評分流程為 HTTP → 確定性評分 → SQLite；建議流程為 HTTP Host → 真實 stdio MCP 證據 → Tutor → 獨立 MCP 證據 → Verifier → Host 規則核對 → SQLite。兩個模型角色採固定編排；`server/verifier/` 仍是生成規則工具，與建議的模型 Verifier 分開。
+生成流程為 UI → Python API → LLM 生成 → 確定性規則檢查 → 可播放的節奏。若唯一問題是缺少練習重點拍點，Host 補拍後重驗並保留前後紀錄。評分經 FastAPI 寫入 SQLite。建議由 Tutor 與 Verifier 分別透過 stdio MCP 取得證據，Host 核對並保存已核准建議。評分備援在介面獨立標示。
 
 期末需交付可執行程式、與海報一致的高解析架構圖、英文或雙語 README、至少三個 System 1 → System 2 驗證案例，以及可公開存取的 GitHub。要求與功能順序見 [團隊文件](docs/team/README.md)。
 
 - [現有程式架構](docs/development/architecture.md)
+- [期末架構圖與海報](docs/school/README.md)
 - [MCP 設計背景](docs/school/mcp/BLUEPRINT.md)
 - [歷史驗證紀錄](docs/school/verification/VERIFICATION_LOG.md)
 - [2026-11-01 驗收快照](docs/development/STATUS.md)
@@ -146,14 +159,14 @@ python -m evaluation.verify_practice
 
 ## Team contributions / 組員貢獻
 
-姓名與學號待團隊補齊。
+| 姓名 / Name | 學號 / Student ID |
+| --- | --- |
+| 陳如恩 | 412401082 |
+| 黃旭 | 412401094 |
+| 楊沛蓁 | 412401123 |
+| 鄔雨彤 | 412401135 |
 
-| 姓名 / Name | 學號 / Student ID | 責任 / Responsibilities |
-| --- | --- | --- |
-| 待填 | 待填 | 規劃：需求、共用介面、驗收標準與文件 |
-| 待填 | 待填 | 實作一：介面、演奏與前後端對接 |
-| 待填 | 待填 | 實作二：後端、AI / MCP 與前後端對接 |
-| 待填 | 待填 | 驗證：案例、完整流程測試與證據 |
+Team work covers requirements and shared contracts, practice UI and playback, scoring and MCP orchestration, and end-to-end verification. See the [team responsibilities](docs/team/README.md) for the deliverables of each role. 個人與角色的對應待團隊確認。
 
 ## Local files & credentials / 本機檔案與金鑰
 
