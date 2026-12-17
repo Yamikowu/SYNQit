@@ -1,8 +1,9 @@
 import type {
-  Advice, AdviceEvidence, PracticeAdviceResponse, PracticeAttempt, PracticeAttemptsResponse, ScoreRequest, ScoreResponse, ScoreResult,
+  Advice, PracticeAdviceResponse, PracticeAttempt, PracticeAttemptsResponse, ScoreRequest, ScoreResponse, ScoreResult,
 } from '../../contracts';
+import { scoreFocus } from './score-focus';
 import { patternDurationMs } from './pattern';
-import { newAttemptId, scoreEvidence, validateAdviceResponse, validateAttemptsResponse, validateScoreRequest, validateScoreResponse } from './follow-contract';
+import { newAttemptId, validateAdviceResponse, validateAttemptsResponse, validateScoreRequest, validateScoreResponse } from './follow-contract';
 
 /**
  * Artificial stand-in for the scoring / advice / history routes so the UI can be exercised without a backend.
@@ -40,19 +41,9 @@ export function scoreLocally(request: ScoreRequest): ScoreResult {
 }
 
 export function fixtureAdvice(request: ScoreRequest, result: ScoreResult): Advice {
-  const facts = scoreEvidence(result);
-  const bpm = request.pattern.bpm;
-  const pressure: AdviceEvidence[] = (['lateCount', 'missCount'] as const)
-    .filter((metric) => (facts[metric] ?? 0) > 0).map((metric) => ({ metric, value: facts[metric]! }));
-  const slow = pressure.length > 0 && bpm > 40;
-  const targetBpm = slow ? Math.max(40, bpm - 10) : bpm;
-  const evidence: AdviceEvidence[] = slow ? pressure
-    : [{ metric: 'hitCount', value: result.hitCount }, ...(result.meanAbsoluteOffsetMs === null ? [] : [{ metric: 'meanAbsoluteOffsetMs' as const, value: result.meanAbsoluteOffsetMs }])];
-  const quoted = evidence.map((item) => `${({ lateCount: '晚拍', missCount: '漏打', hitCount: '命中', meanAbsoluteOffsetMs: '平均偏差' } as Record<string, string>)[item.metric]} ${Math.round(item.value)}${item.metric === 'meanAbsoluteOffsetMs' ? ' ms' : ' 次'}`).join('、');
-  return {
-    action: slow ? 'slow_down' : 'repeat', targetBpm, evidence,
-    message: `${quoted}；下一次以 ${targetBpm} BPM ${slow ? '放慢' : '維持原速'}練習。（人工範例規則，非 AI 建議）`,
-    nextPattern: { ...structuredClone(request.pattern), bpm: targetBpm },
+  return scoreFocus(request.pattern, result) ?? {
+    action: 'repeat', targetBpm: request.pattern.bpm, evidence: [{ metric: 'hitCount', value: result.hitCount }],
+    message: '以原速再練一次。', nextPattern: request.pattern,
   };
 }
 
@@ -70,7 +61,8 @@ export function createFixtureFollowApi() {
       if (previous) {
         const saved = stored.get(previous)!;
         if (JSON.stringify(saved.request) !== JSON.stringify(request)) return failure('INVALID_REQUEST', '同一嘗試 ID 的內容不同。');
-        return { version: 2, ok: true, requestId: previous, result: saved.attempt.result };
+        const focusedAdvice = scoreFocus(request.pattern, saved.attempt.result);
+        return { version: 2, ok: true, requestId: previous, result: saved.attempt.result, focusedAdvice };
       }
       const id = newAttemptId();
       const result = scoreLocally(request);
@@ -78,14 +70,15 @@ export function createFixtureFollowApi() {
       stored.set(id, { request: structuredClone(request), clientId: attemptId,
         attempt: { attemptId: id, createdAt: now, bpm: request.pattern.bpm, durationMs: patternDurationMs(request.pattern), result, advice: null } });
       byClient.set(attemptId, id);
-      return validateScoreResponse({ version: 2, ok: true, requestId: id, result }, request);
+      const focusedAdvice = scoreFocus(request.pattern, result);
+      return validateScoreResponse({ version: 2, ok: true, requestId: id, result, focusedAdvice }, request);
     },
     async advise(request: { version: 2; attemptId: string }, signal?: AbortSignal): Promise<PracticeAdviceResponse> {
       signal?.throwIfAborted();
       const saved = stored.get(request.attemptId);
       if (!saved) return failure('INVALID_REQUEST', '找不到這次嘗試。');
       saved.attempt.advice ??= fixtureAdvice(saved.request, saved.attempt.result);
-      return validateAdviceResponse({ version: 2, ok: true, requestId: newAttemptId(), attemptId: request.attemptId, advice: saved.attempt.advice }, request);
+      return validateAdviceResponse({ version: 2, ok: true, requestId: newAttemptId(), attemptId: request.attemptId, coachingStatus: { feedback: 'unavailable', exercise: 'score' }, advice: saved.attempt.advice }, request);
     },
     async listAttempts(signal?: AbortSignal): Promise<PracticeAttemptsResponse> {
       signal?.throwIfAborted();

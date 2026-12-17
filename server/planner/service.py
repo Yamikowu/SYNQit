@@ -16,18 +16,22 @@ from server.records import record_directory, sanitize, write_record
 from pathlib import Path
 from typing import Callable, Literal, NotRequired, TypedDict
 
+from server.planner.grooves import reference
 from contracts.models import GenerationMetadata, PlannerResult, PracticeRequest
 
 PlannerErrorCode = Literal["LLM_UNAVAILABLE", "LLM_TIMEOUT", "LLM_OUTPUT_INVALID"]
 ProviderName = Literal["gemini", "openai", "openrouter"]
 
-DEFAULT_PROMPT_VERSION = "planner-v2.1-strict"
+DEFAULT_PROMPT_VERSION = "planner-v2.2-grooves"
 BASELINE_PROMPT_VERSION = "planner-v2.0-baseline"
 # 模型名稱可用環境變數 SYNQIT_LLM_MODEL 覆蓋，不需改程式碼
 DEFAULT_GEMINI_MODEL = "gemini-3.6-flash"
 DEFAULT_OPENAI_MODEL = "gpt-4o-mini"
 DEFAULT_OPENROUTER_MODEL = "xingchen-agi/xing4.0-29b-a4b:free"
-OPENROUTER_PAID_MODEL = "google/gemini-2.5-flash-lite"
+OPENROUTER_PRICE_LIMITS = {
+    "google/gemini-2.5-flash-lite": (0.10, 0.40),
+    "openai/gpt-5.4-mini": (0.75, 4.50),
+}
 DEFAULT_TIMEOUT_SECONDS = 30.0
 DEFAULT_OPENROUTER_TIMEOUT_SECONDS = 90.0
 
@@ -197,6 +201,8 @@ def build_prompts(request: PracticeRequest, prompt_version: str = DEFAULT_PROMPT
         f"- focus: {focus}\n"
         f"- allowedInstruments: {json.dumps(allowed)}\n"
     )
+    if prompt_version == DEFAULT_PROMPT_VERSION:
+        system_prompt += "\n" + reference(style, difficulty)
     if difficulty == "advanced":
         system_prompt += "\n" + ADVANCED_RHYTHM_RULE
     return system_prompt, user_prompt
@@ -385,7 +391,7 @@ def _call_chat_sync(
     }
     version = generation["promptVersion"]
     router = generation["provider"] == "openrouter"
-    paid_router = router and generation["model"] == OPENROUTER_PAID_MODEL
+    paid_router = router and generation["model"] in OPENROUTER_PRICE_LIMITS
     chat_practice = router and version.startswith("chat-practice-v")
     advice_schema = None
     if paid_router and version.startswith("practice-tutor-v"):
@@ -393,6 +399,8 @@ def _call_chat_sync(
         advice_schema = ("practice_tutor", definition)
     if paid_router and version.startswith("practice-verifier-v"):
         advice_schema = ("practice_verifier", "AdviceVerdict")
+    if paid_router and version.startswith("planner-") and version != BASELINE_PROMPT_VERSION:
+        advice_schema = ("drum_pattern", "PlannerCandidate")
     if chat_practice or advice_schema:
         contract = json.loads((Path(__file__).resolve().parents[2] / 'contracts/schema.json').read_text(encoding='utf-8'))
         definitions = contract['$defs']
@@ -400,8 +408,13 @@ def _call_chat_sync(
             if isinstance(value, dict):
                 if '$ref' in value:
                     return inline(definitions[str(value['$ref']).split('/')[-1]])
-                if 'const' in value and isinstance(value['const'], list):
-                    return {'type':'array','items':{'type':'integer'}}
+                if 'const' in value:
+                    constant = value['const']
+                    if isinstance(constant, list):
+                        return {'type': 'array', 'items': {'type': 'integer'}}
+                    # Strict OpenAI schemas require an explicit type even for a fixed value.
+                    scalar_types = {int: 'integer', str: 'string', bool: 'boolean'}
+                    return {'type': scalar_types[type(constant)], 'enum': [constant]}
                 # Provider grammar enforces structure; full numeric/length constraints remain in B/D.
                 ignored = {'minimum','maximum','exclusiveMinimum','exclusiveMaximum','multipleOf','minItems','maxItems','uniqueItems','minLength','maxLength','pattern'}
                 return {("anyOf" if advice_schema and key == "oneOf" else key): inline(child)
@@ -413,6 +426,8 @@ def _call_chat_sync(
             name, definition = advice_schema
             model_schema = inline(definitions[definition])
             assert isinstance(model_schema, dict)
+            if definition == "AdviceVerdict" and version == "practice-verifier-v2.6":
+                model_schema["required"].append("feedbackApproved")
             if definition == "AdviceProposal":
                 model_schema["required"].append("drill")
             elif definition == "TutorReview":
@@ -426,12 +441,15 @@ def _call_chat_sync(
         payload["response_format"] = {"type": "json_schema", "json_schema": {"name": name, "strict": True, "schema": model_schema}}
     if paid_router and len((system_prompt + user_prompt).encode("utf-8")) > 20000:
         raise PlannerError("LLM_UNAVAILABLE", "付費模型請求超過本次設定的輸入上限。", generation=generation)
-    if generation["provider"] == "openrouter":
+    if router:
+        input_price, output_price = OPENROUTER_PRICE_LIMITS.get(generation["model"], (0, 0))
+        if generation["model"] == "openai/gpt-5.4-mini":
+            payload.pop("temperature", None)
         payload.update({
             "stream": False,
             "max_tokens": 8192,
             "provider": {"require_parameters": True, "allow_fallbacks": False,
-                         "max_price": {"prompt": 0.10 if paid_router else 0, "completion": 0.40 if paid_router else 0, "request": 0}},
+                         "max_price": {"prompt": input_price, "completion": output_price, "request": 0}},
         })
     data = json.dumps(payload).encode("utf-8")
     req = urllib.request.Request(
@@ -549,7 +567,7 @@ def _call_openai_sync(
 def _call_openrouter_sync(
     system_prompt: str, user_prompt: str, generation: GenerationMetadata, timeout: float,
 ) -> str:
-    if not generation["model"].endswith(":free") and generation["model"] != OPENROUTER_PAID_MODEL:
+    if not generation["model"].endswith(":free") and generation["model"] not in OPENROUTER_PRICE_LIMITS:
         raise PlannerError("LLM_UNAVAILABLE", "OpenRouter 僅允許免費模型或已核准的低價文字模型。", generation=generation)
     return _call_chat_sync(system_prompt, user_prompt, generation, timeout, key_env="OPENROUTER_API_KEY",
                            base_url="https://openrouter.ai/api/v1", label="OpenRouter")
@@ -658,6 +676,8 @@ async def generate_practice_with_options(
 ) -> PlannerResult:
     """Testable implementation of generate_practice supporting custom transport and raw record saving."""
     generation = resolve_generation_metadata(provider, model, prompt_version)
+    if prompt_version is None and generation["promptVersion"] == "planner-v2.1-strict":
+        generation["promptVersion"] = DEFAULT_PROMPT_VERSION
     timeout_sec = _resolve_timeout(timeout, provider=generation["provider"])
     save_dir = record_directory.get() or raw_save_dir or os.environ.get("SYNQIT_RAW_RECORD_DIR", "").strip() or None
 

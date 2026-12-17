@@ -120,6 +120,11 @@ export function useFollow({ api, active, getPlayer, onHit, now = () => performan
       if (exercise) {
         try {
           checkAdvice(exercise, target.request.pattern, target.success.result);
+          if (value.feedback?.rulesVersion && (!exercise.drill ||
+            JSON.stringify(exercise.drill.citations.map(c => [c.eventIndex, c.timing])) !==
+            JSON.stringify(value.feedback.citations.map(c => [c.eventIndex, c.timing])))) {
+            throw new PracticeClientError('contract', '下一輪譜和教練回饋引用了不同拍點。');
+          }
         } catch (error) {
           if (!value.feedback) throw error;
           exercise = undefined;
@@ -149,7 +154,7 @@ export function useFollow({ api, active, getPlayer, onHit, now = () => performan
       const result: ScoredTake = { takeId: current.id, request: current.request, success: value, source: current.source, inputName: current.inputName, clock: current.clock };
       scoredRef.current = result;
       setScored(result); setPhase('scored');
-      setNotice(current.skipAdvice ? '評分完成。' : '評分完成，正在取得下一步建議。');
+      setNotice('評分完成。');
       if (!current.skipAdvice) void requestAdvice();
       void loadHistory();
     } catch (error) {

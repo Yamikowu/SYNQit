@@ -9,14 +9,15 @@ import sys
 import time
 from dataclasses import dataclass
 from pathlib import Path
-from typing import cast
+from typing import Literal, cast
 
 from jsonschema.exceptions import ValidationError
 from mcp import Client, StdioServerParameters
 from mcp.types import TextContent
 
-from contracts.models import Advice, AdviceProposal, AdviceVerdict, AttemptEvidence, AttemptTiming, CoachingMethod, GenerationMetadata, InstrumentId, PracticeDrill, PracticeFeedback, TutorFeedback, ValidationIssue, ValidationResult
+from contracts.models import Advice, AdviceProposal, AdviceVerdict, AttemptEvidence, AttemptTiming, CoachingMethod, GenerationMetadata, InstrumentId, EventTiming, PracticeDrill, PracticeFeedback, ValidationIssue, ValidationResult
 from contracts.validation import validate_contract
+from server.coaching import measured_groups, options, practice_scope
 from server.mcp.prompts import TUTOR_VERSION, VERIFIER_VERSION
 from server.planner.service import PlannerError, TransportFunc, call_model, parse_candidate_response, resolve_generation_metadata
 from server.practice_store import PracticeStore, StoredAttempt
@@ -51,6 +52,8 @@ def present_feedback(feedback: PracticeFeedback | None) -> PracticeFeedback | No
     if feedback is None:
         return None
     # Stored feedback predates the separation of observations and coaching.
+    if feedback.get("rulesVersion"):
+        return feedback
     method = feedback.get("method")
     if method is None:
         fallback: CoachingMethod = (
@@ -59,24 +62,6 @@ def present_feedback(feedback: PracticeFeedback | None) -> PracticeFeedback | No
         )
         return {"tip": COACHING_TIPS[fallback], "citations": feedback["citations"]}
     return {"tip": COACHING_TIPS[method], "method": method, "citations": feedback["citations"]}
-
-
-def measured_feedback(value: object, timing: AttemptTiming) -> PracticeFeedback | None:
-    try:
-        validate_contract("TutorFeedback", value)
-    except ValidationError:
-        return None
-    feedback = cast(TutorFeedback, value)
-    citations = feedback["citations"]
-    indices = {citation["eventIndex"] for citation in citations}
-    events = timing["events"]
-    if (len(indices) != len(citations) or any(
-        citation["eventIndex"] >= len(events) or events[citation["eventIndex"]]["timing"] != citation["timing"]
-        for citation in citations
-    )):
-        return None
-    method = feedback["method"]
-    return {"tip": COACHING_TIPS[method], "method": method, "citations": citations}
 
 
 def compare_performance(attempt: StoredAttempt) -> dict[str, object]:
@@ -208,9 +193,9 @@ def check_proposal(value: object, evidence: AttemptEvidence, timing: AttemptTimi
             errors.append(issue("/action", "40 BPM 的練習不可再降速。"))
         if proposal["targetBpm"] != max(40, bpm - 10):
             errors.append(issue("/targetBpm", "降速須符合原 BPM 減十及最低 40 BPM。"))
-        if not any(item["metric"] in ("lateCount", "missCount") and item["value"] > 0
+        if not any(item["metric"] in ("earlyCount", "lateCount", "missCount") and item["value"] > 0
                    for item in proposal["evidence"]):
-            errors.append(issue("/evidence", "降速須引用正值的晚拍或漏打次數。"))
+            errors.append(issue("/evidence", "降速須引用正值的早拍、晚拍或漏打次數。"))
     drill = proposal.get("drill")
     if drill is None and timing is not None:
         errors.append(issue("/drill", "建議須選擇練習範圍，並引用 MCP 的逐拍結果。"))
@@ -264,9 +249,59 @@ def render_advice(proposal: AdviceProposal, attempt: StoredAttempt) -> Advice:
     return advice
 
 
+def model_option(choice: PracticeFeedback, timing: AttemptTiming) -> dict[str, object]:
+    start, length, drum = practice_scope(choice, timing)
+    return {**choice, "drill": {"startBeat": start, "beatCount": length, "instrumentId": drum, "citations": choice["citations"]}}
+
+
+def coaching_exercise(attempt: StoredAttempt, feedback: PracticeFeedback) -> Advice | None:
+    if not attempt.result["performedCount"]:
+        return None
+    start, length, drum = practice_scope(feedback, attempt.timing())
+    advice = render_advice({
+        "action": "repeat", "targetBpm": attempt.request["pattern"]["bpm"],
+        "evidence": [{"metric": "hitCount", "value": attempt.result["hitCount"]}],
+        "drill": {"startBeat": start, "beatCount": length, "instrumentId": drum, "citations": feedback["citations"]},
+    }, attempt)
+    advice["source"] = "score_focused"
+    return advice
+
+
+def score_focus(attempt: StoredAttempt) -> Advice | None:
+    """Pick one repeated issue and put its representative beat first in the citations."""
+    if not attempt.result["performedCount"]:
+        return None
+    events = attempt.timing()["events"]
+    offsets = {hit["patternEventIndex"]: abs(hit["offsetMs"]) for hit in attempt.result["matches"]}
+    groups: dict[tuple[int, InstrumentId, str], list[int]] = {}
+    for index, event in enumerate(events):
+        if event["timing"] != "on_time":
+            key = (int(event["beat"] // 4) * 4, event["instrumentId"], event["timing"])
+            groups.setdefault(key, []).append(index)
+    if not groups:
+        return None
+
+    def rank(indices: list[int]) -> tuple[int, bool, float, int]:
+        return (len(indices), events[indices[0]]["timing"] == "missed",
+                max(offsets.get(index, 0) for index in indices), -indices[0])
+
+    (start, drum, timing), indices = max(groups.items(), key=lambda item: rank(item[1]))
+    indices.sort(key=lambda index: -offsets.get(index, 0))
+    metric: Literal["missCount", "earlyCount", "lateCount"] = "missCount" if timing == "missed" else "earlyCount" if timing == "early" else "lateCount"
+    advice = render_advice({
+        "action": "repeat", "targetBpm": attempt.request["pattern"]["bpm"],
+        "evidence": [{"metric": metric, "value": attempt.evidence()[metric]}],
+        "drill": {"startBeat": start, "beatCount": 4, "instrumentId": drum,
+                  "citations": [{"eventIndex": index, "timing": events[index]["timing"]} for index in indices[:4]]},
+    }, attempt)
+    advice["source"] = "score_focused"
+    return advice
+
+
 class AdviceService:
     def __init__(self, store: PracticeStore, records_dir: Path, *, transport: TransportFunc | None = None,
                  deadline: float = 180, mcp_timeout: float = 10, model_timeout: float = 90) -> None:
+        self.tutor_version = TUTOR_VERSION
         self.store = store
         self.records_dir = records_dir
         self.transport = transport
@@ -342,7 +377,7 @@ class AdviceService:
                         pass
             task.add_done_callback(late)
             raise
-        parser = parse_tutor_proposal if version == TUTOR_VERSION else parse_candidate_response
+        parser = parse_tutor_proposal if version.startswith("practice-tutor-") else parse_candidate_response
         parsed = parser(raw, generation)
         write_record(directory, name + "-parsed", parsed)
         return parsed
@@ -385,22 +420,24 @@ class AdviceService:
         verifier_diagnostics: list[str] = []
         previous: object = None
         fallback_evidence: AttemptEvidence | None = None
-        fallback_focus: AdviceProposal | None = None
         comparison = compare_performance(attempt)
         for round_number in (1, 2):
             prefix = f"round-{round_number}"
             tutor_evidence, tutor_timing = await self._attempt_data(client, attempt, directory, prefix + "-tutor-tool")
             payload: dict[str, object] = {"attemptId": attempt.attempt_id, "evidence": tutor_evidence,
                                          "timing": model_timing(tutor_timing), "comparison": comparison}
+            choices = options(attempt, tutor_timing)
+            payload["coachingOptions"] = [model_option(choice, tutor_timing) for choice in choices]
+            payload["measuredGroups"] = measured_groups(attempt, tutor_timing)
             focus = focused_repeat(tutor_evidence, tutor_timing)
-            if focus and (diagnostics or clear_missed_section(focus, tutor_timing)):
+            if self.tutor_version != TUTOR_VERSION and focus and (diagnostics or clear_missed_section(focus, tutor_timing)):
                 payload["measuredFocusedOption"] = focus
             if diagnostics:
                 payload.update(previousProposal=previous, repairDiagnostics=diagnostics,
                                verifierDiagnostics=verifier_diagnostics)
             proposal: object = None
             try:
-                proposal = await self._model(prompts[0], payload, TUTOR_VERSION, directory, prefix + "-tutor", expires)
+                proposal = await self._model(prompts[0], payload, self.tutor_version, directory, prefix + "-tutor", expires)
             except PlannerError as exc:
                 if exc.code != "LLM_OUTPUT_INVALID":
                     raise
@@ -409,20 +446,43 @@ class AdviceService:
                 previous = None
                 write_record(directory, prefix + "-host-validation", {"passed": False, "errors": diagnostics})
                 continue
-            if isinstance(proposal, dict) and ("feedback" in proposal or "exercise" in proposal):
-                checked = measured_feedback(proposal.get("feedback"), tutor_timing)
-                if checked is not None and outcome.feedback is None:
-                    outcome.feedback = checked
-                    write_record(directory, prefix + "-feedback", checked)
+            review = isinstance(proposal, dict) and set(proposal) == {"feedback", "exercise"}
+            selected: PracticeFeedback | None = None
+            offered = None
+            if isinstance(proposal, dict) and review:
+                offered = proposal.get("feedback")
                 proposal = proposal.get("exercise")
-                if proposal is None and outcome.feedback is not None:
-                    return None
-            # Requery independently even when the proposal cites fabricated values.
             verifier_evidence, verifier_timing = await self._attempt_data(client, attempt, directory, prefix + "-verifier-tool")
-            validation = check_proposal(proposal, verifier_evidence, verifier_timing)
+            verified_choices = options(attempt, verifier_timing)
+            for choice in verified_choices:
+                if offered == {"method": choice["method"], "citations": choice["citations"]}:
+                    selected = choice
+                    break
+            validation: ValidationResult = ({"passed": True, "errors": []} if review and proposal is None else
+                                            check_proposal(proposal, verifier_evidence, verifier_timing))
+            if self.tutor_version == TUTOR_VERSION and not review:
+                validation["errors"].append(issue("/feedback", "本版 Tutor 須回傳 feedback 與 exercise。"))
+            if review and selected is None:
+                validation["errors"].append(issue("/feedback", "請從 coachingOptions 選擇有證據支持的方法並照錄引用。"))
+            if selected and proposal is not None and validation["passed"]:
+                drill = cast(AdviceProposal, proposal).get("drill")
+                if (not drill or (drill["startBeat"], drill["beatCount"], drill["instrumentId"]) != practice_scope(selected, verifier_timing)
+                        or drill["citations"] != selected["citations"] or not attempt.result["performedCount"]):
+                    validation["errors"].append(issue("/drill", "練習範圍、鼓件與引用須符合選取的教學選項。"))
+            if isinstance(proposal, dict) and proposal.get("action") == "slow_down":
+                region = cast(AdviceProposal, proposal).get("drill") if validation["passed"] else None
+                events = [e for e in verifier_timing["events"] if region and drill_contains(region, e["beat"], e["instrumentId"])]
+                bars = [[e["timing"] for e in events if int(e["beat"] // 4) == bar] for bar in range(4)]
+                directions: tuple[EventTiming, ...] = ("early", "late", "missed")
+                sustained = any(sum(column.count(kind) >= max(2, len(column) / 3) for column in bars) >= 2
+                                for kind in directions)
+                if not sustained or not any(e["timing"] != "missed" for e in events):
+                    validation["errors"].append(issue("/targetBpm", "降速需要多小節的持續偏差或漏打。"))
+            if validation["errors"]:
+                validation = {"passed": False, "errors": validation["errors"]}
             focus = focused_repeat(verifier_evidence, verifier_timing)
             focused_issue = None
-            if validation["passed"] and focus and clear_missed_section(focus, verifier_timing):
+            if not review and validation["passed"] and focus and clear_missed_section(focus, verifier_timing):
                 expected = focus["drill"]
                 actual = cast(AdviceProposal, proposal).get("drill")
                 if (actual is None or actual["startBeat"] != expected["startBeat"] or
@@ -436,22 +496,30 @@ class AdviceService:
             except ValueError:
                 pass
             approved = False
+            feedback_approved = False
             verifier_diagnostics = []
             try:
                 verdict = await self._model(prompts[1], {"attemptId": attempt.attempt_id, "proposal": proposal_for_review,
                                                        "evidence": verifier_evidence, "timing": model_timing(verifier_timing),
+                                                       "feedback": selected, "coachingOptions": [model_option(c, verifier_timing) for c in verified_choices],
+                                                       "measuredGroups": measured_groups(attempt, verifier_timing),
                                                        "citationLookup": citation_lookup(proposal_for_review, verifier_timing),
-                                                       "measuredFocusedOption": focus, "hostChecks": validation},
+                                                       **({"measuredFocusedOption": focus} if self.tutor_version != TUTOR_VERSION else {}), "hostChecks": validation},
                                             VERIFIER_VERSION,
                                             directory, prefix + "-verifier", expires)
                 validate_contract("AdviceVerdict", verdict)
                 approved = cast(AdviceVerdict, verdict)["approved"]
+                feedback_approved = cast(AdviceVerdict, verdict).get("feedbackApproved", False)
+                if review and selected and feedback_approved:
+                    outcome.feedback = selected
+                    write_record(directory, prefix + "-feedback", selected)
+                if review and not feedback_approved:
+                    approved = False
                 verifier_diagnostics = list(dict.fromkeys(
                     message[:300] for message in cast(AdviceVerdict, verdict)["diagnostics"]
                 ))[:5]
                 if (not approved or focused_issue) and validation["passed"]:
                     fallback_evidence = verifier_evidence
-                    fallback_focus = focus if focus and check_proposal(focus, verifier_evidence, verifier_timing)["passed"] else None
             except ValidationError:
                 pass
             except PlannerError as exc:
@@ -465,19 +533,19 @@ class AdviceService:
             write_record(directory, prefix + "-host-validation", {"passed": not diagnostics, "errors": diagnostics})
             write_record(directory, prefix + "-decision", {
                 "hostChecks": validation, "verifierApproved": approved, "verifierDiagnostics": verifier_diagnostics,
-                "scopeIssue": focused_issue,
+                "scopeIssue": focused_issue, "feedbackApproved": selected is not None and feedback_approved,
             })
             if not diagnostics:
-                return render_advice(cast(AdviceProposal, proposal), attempt)
-            if outcome.feedback is not None:
-                return None
+                if not review:
+                    outcome.feedback = None
+                return render_advice(cast(AdviceProposal, proposal), attempt) if proposal is not None else None
             previous = proposal_for_review
-        if fallback_focus is not None:
-            fallback = render_advice(fallback_focus, attempt)
-            fallback["source"] = "score_focused"
-            validate_contract("Advice", fallback)
-            return fallback
+        if outcome.feedback is not None:
+            return None
         if fallback_evidence is not None:
+            scored_drill = score_focus(attempt)
+            if scored_drill is not None:
+                return scored_drill
             bpm = fallback_evidence["bpm"]
             fallback = render_advice({
                 "action": "repeat", "targetBpm": bpm,

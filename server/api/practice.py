@@ -12,7 +12,8 @@ from jsonschema.exceptions import ValidationError
 
 from contracts.models import PracticeAdviceRequest, PracticeAdviceSuccess, PracticeAttemptsSuccess
 from contracts.validation import validate_contract
-from server.advice import AdviceError, AdviceService
+from server.coaching import options
+from server.advice import AdviceError, AdviceService, coaching_exercise, score_focus
 from server.practice_store import AttemptNotFound, IdempotencyConflict, PracticeStore, valid_id
 from server.scoring.service import score_performance, validate_score_request
 
@@ -34,6 +35,14 @@ def register_practice(app: FastAPI, store: PracticeStore, advice_service: Advice
             result = await asyncio.to_thread(score_performance, request["pattern"], request["performance"], request["options"])
             saved = await asyncio.to_thread(store.save_score, request, result, client_id)
             body = saved.success()
+            body["coaching"] = options(saved, saved.timing())[0]
+            exercise = coaching_exercise(saved, body["coaching"])
+            if exercise is not None:
+                body["coachingExercise"] = exercise
+            body["coachingStatus"] = {"feedback": "score", "exercise": "score" if exercise else "unavailable"}
+            focus = score_focus(saved)
+            if focus is not None:
+                body["focusedAdvice"] = focus
             validate_contract("ScoreSuccess", body)
             return JSONResponse(body)
         except IdempotencyConflict:
@@ -55,10 +64,15 @@ def register_practice(app: FastAPI, store: PracticeStore, advice_service: Advice
             checked = await advice_service.get(attempt, request_id)
             body: PracticeAdviceSuccess = {"version": 2, "ok": True, "requestId": request_id,
                                           "attemptId": attempt.attempt_id}
-            if checked.advice is not None:
-                body["advice"] = checked.advice
+            exercise = checked.advice if checked.feedback and checked.feedback.get("rulesVersion") else checked.advice or score_focus(attempt)
+            if exercise is not None:
+                body["advice"] = exercise
             if checked.feedback is not None:
                 body["feedback"] = checked.feedback
+            body["coachingStatus"] = {
+                "feedback": "verified" if checked.feedback and checked.feedback.get("rulesVersion") else "legacy" if checked.feedback else "unavailable",
+                "exercise": "score" if exercise and exercise.get("source") else "verified" if exercise else "unavailable",
+            }
             validate_contract("PracticeAdviceSuccess", body)
             return JSONResponse(body)
         except AttemptNotFound:

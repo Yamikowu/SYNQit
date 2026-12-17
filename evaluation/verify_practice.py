@@ -50,6 +50,8 @@ async def verify(destination: Path) -> dict[str, object]:
                 "generation": {"provider": "controlled", "model": "public-fixture", "promptVersion": "focus-replay"}}
 
     app = create_app(records_dir=destination, advice_transport=transport, planner=focus_planner)
+    # This replay feeds archived exercise-only proposals.
+    app.state.advice_service.tutor_version = "practice-tutor-v2.3"
     historical: list[dict[str, object]] = []
     advice_cases: list[dict[str, object]] = []
     async with app.router.lifespan_context(app):

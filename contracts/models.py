@@ -155,10 +155,14 @@ class ScoreResult(TypedDict):
     extraPerformanceEventIndices: list[int]
 
 class ScoreSuccess(TypedDict):
+    coachingStatus: NotRequired[CoachingStatus]
+    coaching: NotRequired[PracticeFeedback]
+    coachingExercise: NotRequired[Advice]
     version: Literal[2]
     ok: Literal[True]
     requestId: str
     result: ScoreResult
+    focusedAdvice: NotRequired[Advice]
 
 ScoreResponse: TypeAlias = ScoreSuccess | ApiFailure
 
@@ -247,6 +251,7 @@ class ChatPracticeRequest(TypedDict):
     verify: bool
     history: NotRequired[list[ChatContextTurn]]
     currentPractice: NotRequired[ChatCurrentPractice]
+    previousPattern: NotRequired[PracticePattern]
     referencePattern: NotRequired[PracticePattern]
     referenceDifficulty: NotRequired[Difficulty]
     practiceTargetIndices: NotRequired[list[int]]
@@ -298,7 +303,13 @@ class TutorFeedback(TypedDict):
     method: CoachingMethod
     citations: list[DrillCitation]
 
+class CoachingStatus(TypedDict):
+    feedback: Literal['score', 'verified', 'legacy', 'unavailable']
+    exercise: Literal['score', 'verified', 'unavailable']
+
 class PracticeFeedback(TypedDict):
+    observation: NotRequired[str]
+    rulesVersion: NotRequired[Literal['coach-v1']]
     tip: str
     method: NotRequired[CoachingMethod]
     citations: list[DrillCitation]
@@ -310,6 +321,7 @@ class TutorReview(TypedDict):
     exercise: AdviceProposal | TutorReviewExercise2
 
 class AdviceVerdict(TypedDict):
+    feedbackApproved: NotRequired[bool]
     approved: bool
     diagnostics: list[str]
 
@@ -341,6 +353,7 @@ class PracticeAdviceRequest(TypedDict):
     attemptId: AttemptId
 
 class PracticeAdviceSuccess(TypedDict):
+    coachingStatus: NotRequired[CoachingStatus]
     version: Literal[2]
     ok: Literal[True]
     requestId: AttemptId
@@ -353,6 +366,8 @@ PracticeAdviceResponse: TypeAlias = PracticeAdviceSuccess | ApiFailure
 PracticeAttemptAdvice2: TypeAlias = None
 
 class PracticeAttempt(TypedDict):
+    coachingStatus: NotRequired[CoachingStatus]
+    feedback: NotRequired[PracticeFeedback]
     attemptId: AttemptId
     createdAt: str
     bpm: int

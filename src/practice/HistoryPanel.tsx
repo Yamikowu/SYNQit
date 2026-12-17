@@ -30,7 +30,9 @@ export default function HistoryPanel({ attempts, status, error, onReload, fixtur
           <strong>{percent(attempt.result.accuracy)}</strong>
           <span>命中 {attempt.result.hitCount}/{attempt.result.expectedCount} · 漏打 {attempt.result.missCount} · 多打 {attempt.result.extraCount}</span>
         </div>
-        <div className="practice-history-advice">{attempt.advice ? <>已查證建議：{adviceTitle(attempt.advice)}</> : '尚無已查證建議'}</div>
+        {attempt.coachingStatus?.feedback === 'legacy' && <p>舊版文字回饋，已核對拍點引用。</p>}
+        {attempt.feedback?.rulesVersion && <p>已查證回饋 · {attempt.feedback.observation} {attempt.feedback.tip}</p>}
+        <div className="practice-history-advice">{attempt.advice ? <>{fixture ? '人工範例' : '已查證建議'}：{adviceTitle(attempt.advice)}</> : '尚無已查證建議'}</div>
       </li>)}
     </ol>}
   </section>;

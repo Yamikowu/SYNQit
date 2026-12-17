@@ -15,8 +15,9 @@ import httpx
 from mcp import StdioServerParameters
 from mcp.types import CallToolResult
 
-from contracts.models import GenerationMetadata, ScoreRequest
+from contracts.models import GenerationMetadata, PatternEvent, ScoreRequest
 from contracts.validation import validate_contract
+from server.mcp.prompts import TUTOR_VERSION
 from server.advice import AdviceService, check_proposal
 from server.api.app import create_app
 from server.planner.service import PlannerError
@@ -53,6 +54,8 @@ class PracticeApiTests(unittest.IsolatedAsyncioTestCase):
         self.app = create_app(records_dir=self.directory, advice_transport=self.transport)
         self.store = cast(PracticeStore, self.app.state.practice_store)
         self.service = cast(AdviceService, self.app.state.advice_service)
+        # Most scenarios replay the archived exercise-only wire format.
+        self.service.tutor_version = "practice-tutor-v2.3"
         self.lifespan = self.app.router.lifespan_context(self.app)
         await self.lifespan.__aenter__()
         self.client = httpx.AsyncClient(transport=httpx.ASGITransport(app=self.app), base_url="http://test")
@@ -106,6 +109,24 @@ class PracticeApiTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(saved.request, self.request)
         self.assertIsNone(saved.advice)
         self.assertEqual(saved.projection()["durationMs"], 12000)
+
+    async def test_scored_focus_uses_the_same_beat_for_feedback_and_the_playable_loop(self) -> None:
+        events: list[PatternEvent] = [
+            {"beat": 0, "instrumentId": "kick", "velocity": 80}, {"beat": 1, "instrumentId": "snare", "velocity": 81},
+            {"beat": 1.5, "instrumentId": "hihat", "velocity": 82}, {"beat": 2, "instrumentId": "kick", "velocity": 83},
+        ]
+        pattern = {**self.request["pattern"], "events": events}
+        performance = [{"instrumentId": event["instrumentId"], "timeMs": event["beat"] * 750 + offset}
+                       for event, offset in zip(events, [52, 76.4, 68.3, 87.8])]
+        body = (await self.score({**self.request, "pattern": pattern, "performance": performance})).json()
+        focus = body["focusedAdvice"]
+        self.assertEqual(focus["drill"], {"startBeat": 0, "beatCount": 4, "instrumentId": "kick",
+                                          "citations": [{"eventIndex": 3, "timing": "late"}, {"eventIndex": 0, "timing": "late"}]})
+        self.assertEqual(focus["nextPattern"], {**pattern, "events": [
+            {**event, "beat": event["beat"] + base} for base in (0, 4, 8, 12) for event in [events[0], events[3]]]})
+        self.store.save_review(body["requestId"], {"tip": "再練一次。", "citations": [{"eventIndex": 1, "timing": "late"}]}, None)
+        self.assertEqual((await self.advice(body["requestId"])).json()["advice"], focus)
+        self.assertEqual(self.calls, [])
 
     async def test_invalid_score_inputs_and_raw_json(self) -> None:
         changes: list[dict[str, object]] = [{"performance": [{"instrumentId": "kick", "timeMs": value}]} for value in (-1, True, float("inf"), float("nan"))]
@@ -215,7 +236,9 @@ class PracticeApiTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(reopened.get(attempt_id).advice, body["advice"])
 
     async def test_slow_down_copies_only_bpm(self) -> None:
-        self.outputs = [{**repeat(70, "lateCount", 47), "action": "slow_down"}, APPROVED]
+        for hit in self.request["performance"]:
+            hit["timeMs"] += 35
+        self.outputs = [{**repeat(70, "lateCount", 47, timing="late"), "action": "slow_down"}, APPROVED]
         attempt_id = (await self.score()).json()["requestId"]
         body = (await self.advice(attempt_id)).json()
         self.assertEqual(body["advice"]["nextPattern"], {**self.request["pattern"], "bpm": 70})
@@ -246,26 +269,45 @@ class PracticeApiTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.calls[2][1]["verifierDiagnostics"], ["請重新核對引用。"])
 
     async def test_tutor_feedback_survives_missing_or_rejected_exercise(self) -> None:
-        feedback = {"method": "isolate_then_add",
-                    "citations": [{"eventIndex": 0, "timing": "on_time"}]}
-        rendered = {**feedback, "tip": "先單獨打標出的鼓件，跟著節拍器把這幾個拍點打穩，再加回其他鼓件。"}
+        self.service.tutor_version = TUTOR_VERSION
         for exercise in (None, repeat()):
             with self.subTest(exercise=bool(exercise)):
-                self.outputs = [{"feedback": feedback, "exercise": exercise}]
-                if exercise:
-                    self.outputs.append({"approved": False, "diagnostics": ["請縮小練習範圍。"]})
-                attempt_id = (await self.score()).json()["requestId"]
-                call_index = len(self.calls)
-                response = await self.advice(attempt_id)
-                self.assertEqual(response.status_code, 200)
-                self.assertEqual(response.json()["feedback"], rendered)
-                self.assertNotIn("advice", response.json())
-                comparison = cast(dict[str, object], self.calls[call_index][1]["comparison"])
-                actual = cast(list[float | None], comparison["actualMsByTarget"])
-                self.assertEqual(actual[0], self.request["performance"][0]["timeMs"])
-                self.assertIsNone(actual[-1])
-                self.assertEqual((await self.advice(attempt_id)).json()["feedback"], rendered)
-                self.assertEqual(self.store.get(attempt_id).feedback, rendered)
+                score = (await self.score()).json()
+                attempt_id = score["requestId"]
+                expected = score["coaching"]
+                feedback = {k: expected[k] for k in ("method", "citations")}
+                tutor = {"feedback": feedback, "exercise": exercise}
+                verdict = {"feedbackApproved": True, "approved": exercise is None, "diagnostics": []}
+                self.outputs = [tutor, verdict] * (2 if exercise else 1)
+                response = (await self.advice(attempt_id)).json()
+                self.assertEqual(response["feedback"], expected)
+                self.assertNotIn("advice", response)
+                self.assertEqual((await self.advice(attempt_id)).json()["feedback"], expected)
+                self.assertEqual(self.store.get(attempt_id).feedback, expected)
+
+    async def test_rejects_wrong_method_even_with_true_citations_and_both_approvals(self) -> None:
+        self.service.tutor_version = TUTOR_VERSION
+        score = (await self.score()).json()
+        expected = score["coaching"]
+        wrong = {"method": "count_subdivisions", "citations": expected["citations"]}
+        correct = {"method": expected["method"], "citations": expected["citations"]}
+        yes = {"feedbackApproved": True, "approved": True, "diagnostics": []}
+        self.outputs = [{"feedback": wrong, "exercise": None}, yes, {"feedback": correct, "exercise": None}, yes]
+        review = (await self.advice(score["requestId"])).json()
+        self.assertEqual(len(self.calls), 4)
+        self.assertIn("repairDiagnostics", self.calls[2][1])
+        self.assertEqual(review["feedback"], expected)
+        self.assertEqual(review["coachingStatus"], {"feedback": "verified", "exercise": "unavailable"})
+        self.assertNotIn("advice", review)
+        history = (await self.client.get("/api/practice-attempts")).json()["attempts"][0]
+        self.assertEqual(history["coachingStatus"], review["coachingStatus"])
+
+    async def test_small_positive_offsets_do_not_allow_whole_chart_slowdown(self) -> None:
+        score = (await self.score()).json()
+        self.outputs = [{**repeat(70, "lateCount", 47), "action": "slow_down"}, APPROVED, repeat(), APPROVED]
+        review = (await self.advice(score["requestId"])).json()
+        self.assertEqual(len(self.calls), 4)
+        self.assertEqual(review["advice"]["targetBpm"], 80)
 
     async def test_saved_legacy_feedback_does_not_display_its_unverified_measurements(self) -> None:
         attempt_id = (await self.score()).json()["requestId"]
@@ -279,7 +321,7 @@ class PracticeApiTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(feedback["citations"], [{"eventIndex": 0, "timing": "on_time"}])
         self.assertEqual(self.calls, [])
 
-    async def test_valid_proposals_rejected_by_verifier_offer_retryable_original_groove(self) -> None:
+    async def test_valid_proposals_rejected_by_verifier_offer_retryable_scored_focus(self) -> None:
         attempt_id = (await self.score()).json()["requestId"]
         focused = {**repeat(), "drill": {"startBeat": 0, "beatCount": 2, "instrumentId": "kick",
                                          "citations": [{"eventIndex": 0, "timing": "on_time"}]}}
@@ -289,9 +331,8 @@ class PracticeApiTests(unittest.IsolatedAsyncioTestCase):
         response = await self.advice(attempt_id)
         self.assertEqual(response.status_code, 200)
         body = response.json()
-        self.assertEqual(body["advice"]["source"], "score_fallback")
-        self.assertEqual(body["advice"]["nextPattern"], self.request["pattern"])
-        self.assertNotIn("drill", body["advice"])
+        self.assertEqual(body["advice"]["source"], "score_focused")
+        self.assertEqual(body["advice"]["drill"]["citations"], [{"eventIndex": self.store.get(attempt_id).result["missedPatternEventIndices"][0], "timing": "missed"}])
         folder = self.directory / attempt_id / "advice" / body["requestId"]
         self.assertTrue((folder / "fallback-advice.json").exists())
         self.assertFalse((folder / "verified-advice.json").exists())
@@ -316,9 +357,9 @@ class PracticeApiTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(result["source"], "score_focused")
         self.assertEqual(result["drill"]["instrumentId"], "hihat")
         self.assertEqual(result["drill"]["startBeat"], 0)
-        self.assertEqual([item["eventIndex"] for item in result["drill"]["citations"]], misses)
+        self.assertEqual([item["eventIndex"] for item in result["drill"]["citations"]], misses[:4])
         proposed = cast(dict[str, object], self.calls[2][1]["measuredFocusedOption"])
-        self.assertEqual(proposed["drill"], result["drill"])
+        self.assertEqual(proposed["drill"], {**result["drill"], "citations": [{"eventIndex": index, "timing": "missed"} for index in misses[:8]]})
         self.assertIsNone(self.store.get(attempt_id).advice)
 
     async def test_bad_model_formats_get_one_repair_then_contract_422(self) -> None:
@@ -345,10 +386,10 @@ class PracticeApiTests(unittest.IsolatedAsyncioTestCase):
     async def test_null_mean_cannot_be_cited_but_misses_can(self) -> None:
         attempt_id = (await self.score({**self.request, "performance": []})).json()["requestId"]
         self.outputs = [repeat(metric="meanAbsoluteOffsetMs", value=0), APPROVED,
-                        {**repeat(70, "missCount", 48, "missed"), "action": "slow_down"}, APPROVED]
+                        repeat(80, "missCount", 48, "missed"), APPROVED]
         response = await self.advice(attempt_id)
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.json()["advice"]["targetBpm"], 70)
+        self.assertEqual(response.json()["advice"]["targetBpm"], 80)
         self.assertEqual(len(self.calls), 4)
 
     async def test_focused_drill_rejects_wrong_beat_then_loops_original_notes(self) -> None:

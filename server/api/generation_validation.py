@@ -5,7 +5,7 @@ from typing import cast
 from contracts.models import PlannerCandidate, PracticePattern, PracticeRequest, ValidatePractice, ValidationResult
 from contracts.validation import validate_contract
 from server.records import write_record
-from server.verifier.service import GRID_STEPS, INSTRUMENT_ORDER, MAX_SIMULTANEOUS, STEPS_PER_BEAT, STEPS_PER_BAR, add_advanced_variation, fill_required_hits
+from server.verifier.service import GRID_STEPS, INSTRUMENT_ORDER, MAX_SIMULTANEOUS, STEPS_PER_BEAT, STEPS_PER_BAR, add_groove_variation, fill_required_hits
 
 
 def build_targeted_practice(
@@ -50,7 +50,7 @@ def verify_generation(
     original = verifier(request, candidate)
     validate_contract("ValidationResult", original)
     codes = {error["code"] for error in original["errors"]}
-    if request["difficulty"] == "advanced" and "EVENTS_NOT_SORTED" in codes and codes <= {
+    if "EVENTS_NOT_SORTED" in codes and codes <= {
         "EVENTS_NOT_SORTED", "FOCUS_REQUIREMENT_MISSING", "ADVANCED_VARIATION_MISSING",
     }:
         validate_contract("PlannerCandidate", candidate)
@@ -72,7 +72,7 @@ def verify_generation(
     validation: ValidationResult = original
     for code, repair, record_name in (
         ("FOCUS_REQUIREMENT_MISSING", fill_required_hits, "focus-repair"),
-        ("ADVANCED_VARIATION_MISSING", add_advanced_variation, "advanced-variation-repair"),
+        ("ADVANCED_VARIATION_MISSING", add_groove_variation, "advanced-variation-repair"),
     ):
         if not any(issue["code"] == code for issue in validation["errors"]):
             continue

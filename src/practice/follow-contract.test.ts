@@ -9,6 +9,7 @@ import { createHttpApi } from './api';
 import { PracticeClientError } from './errors';
 import { checkAdvice, checkScoreResult, newAttemptId, scoreEvidence, validateAdviceResponse, validateAttemptsResponse, validateScoreRequest } from './follow-contract';
 import { createFixtureFollowApi, fixtureAdvice, scoreLocally } from './fixture-follow';
+import { beatCue, offbeatCoaching, scoreFocus } from './score-focus';
 import { bindPad, capture, missingInstruments, resolvePad } from './pads';
 
 const request = () => validateScoreRequest(structuredClone(scoreRequest)) as ScoreRequest;
@@ -18,6 +19,44 @@ describe('score contract checks', () => {
   it('local fixture scoring reproduces the shared contract example', () => {
     expect(scoreLocally(request())).toEqual(scoreSuccess.result);
     expect(checkScoreResult(scoreSuccess.result as never, request())).toBeTruthy();
+  });
+
+  it('distinguishes repeated early, late and drifting offbeats including strokes outside the hit window', () => {
+    const take = request();
+    take.pattern.events = Array.from({ length: 16 }, (_, i) => ({ beat: i + 0.5, instrumentId: 'hihat', velocity: 80 }));
+    const coach = (offsets: number[]) => {
+      take.performance = offsets.map((offset, i) => ({ instrumentId: 'hihat', timeMs: (i + 0.5) * 750 + offset }));
+      const drill = scoreFocus(take.pattern, scoreLocally(take))?.drill;
+      return drill && offbeatCoaching(take, drill);
+    };
+    expect(coach(Array(16).fill(-130))?.instruction).toContain('間隔拉長');
+    expect(coach(Array(16).fill(130))?.instruction).toContain('提早');
+    expect(coach(Array.from({ length: 16 }, (_, i) => -40 - i * 10))?.observation).toContain('越到後面越早');
+    expect(coach(Array(14).fill(-130))?.instruction).toContain('間隔拉長');
+    expect(coach(Array(10).fill(-130))).toBeUndefined();
+    expect(coach(Array(16).fill(375))).toBeUndefined();
+    expect(coach(Array.from({ length: 16 }, (_, i) => i % 2 ? -130 : 130))).toBeUndefined();
+    expect(beatCue(0.5, '踩鈸', 'early')).not.toBe(beatCue(0.5, '踩鈸', 'late'));
+  });
+
+  it('focuses a missed half beat before an equally frequent early hit and preserves its rests', () => {
+    const take = request();
+    take.pattern.events = [
+      { beat: 4, instrumentId: 'kick', velocity: 80 },
+      { beat: 5.5, instrumentId: 'snare', velocity: 77 },
+      { beat: 6, instrumentId: 'hihat', velocity: 88 },
+    ];
+    take.performance = [{ instrumentId: 'kick', timeMs: 4 * 750 - 75 }, { instrumentId: 'hihat', timeMs: 6 * 750 + 30 }];
+    const focus = scoreFocus(take.pattern, scoreLocally(take))!;
+    expect(focus.drill).toEqual({ startBeat: 4, beatCount: 4, instrumentId: 'snare', citations: [{ eventIndex: 1, timing: 'missed' }] });
+    expect(focus.nextPattern.events).toEqual([1.5, 5.5, 9.5, 13.5].map(beat => ({ beat, instrumentId: 'snare', velocity: 77 })));
+    expect(beatCue(5.5, '小鼓', 'missed')).toContain('在這一聲和下一聲的正中間打小鼓');
+    take.performance.push({ instrumentId: 'snare', timeMs: 5.5 * 750 });
+    expect(scoreFocus(take.pattern, scoreLocally(take))?.drill?.citations[0]).toEqual({ eventIndex: 0, timing: 'early' });
+    take.performance[0].timeMs = 4 * 750 - 30;
+    expect(scoreFocus(take.pattern, scoreLocally(take))).toBeUndefined();
+    take.performance = [];
+    expect(scoreFocus(take.pattern, scoreLocally(take))).toBeUndefined();
   });
 
   it('rejects results that do not describe the request that was sent', () => {
@@ -40,7 +79,7 @@ describe('advice checks', () => {
     const value = validateAdviceResponse(structuredClone(adviceSuccess), { version: 2, attemptId: adviceSuccess.attemptId });
     if (!value.ok || !value.advice) throw new Error('expected an exercise');
     expect(checkAdvice(value.advice, request().pattern, scoreSuccess.result as never).targetBpm).toBe(70);
-    expect(fixtureAdvice(request(), scoreSuccess.result as never)).toMatchObject({ action: 'slow_down', targetBpm: 70 });
+    expect(fixtureAdvice(request(), scoreSuccess.result as never)).toMatchObject({ action: 'repeat', targetBpm: 80 });
     const forged = { ...value.advice, evidence: [{ metric: 'lateCount' as const, value: 3 }] };
     expect(() => checkAdvice(forged, request().pattern, scoreSuccess.result as never)).toThrow(/引用值不符/);
     const wrongBpm = { ...value.advice, targetBpm: 60, nextPattern: { ...value.advice.nextPattern, bpm: 60 } };
@@ -105,7 +144,7 @@ describe('fixture follow API', () => {
     const advice = await api.advise({ version: 2, attemptId: first.requestId });
     expect(advice.ok).toBe(true);
     const list = await api.listAttempts();
-    expect(list.ok && list.attempts[0].advice?.targetBpm).toBe(70);
+    expect(list.ok && list.attempts[0].advice?.targetBpm).toBe(80);
   });
 });
 

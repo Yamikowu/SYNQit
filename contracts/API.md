@@ -119,6 +119,8 @@ POST `/api/chat-practice` 接受 ChatPracticeRequest（version:2、clientRequest
 
 ### 對話上下文（2026-11-01，向後相容）
 
+新對話可用選填的 `previousPattern` 傳入畫面目前的譜，只供 Host 比對新譜的鼓件和拍位，不加入模型上下文。
+
 ChatPracticeRequest 可加 history（0–6組ChatContextTurn）和currentPractice（ChatCurrentPractice）。前者保留先前使用者／模型文字及來源requestId；後者指目前要修改的譜面／條件及其歷史verification標記。這些欄位是模型參考，不是認證或新候選已通過D的證明；每次仍依verify執行。未提供欄位的舊呼叫保留單次行為。後端保存實際上下文，若system＋user prompt超過20000 UTF-8 bytes則400且不呼叫模型。回應格式不變。保存／裁切策略與原文責任見 [對話與上下文](../docs/development/conversation.md)。
 
 <a id="期末跟打與建議-api待實作"></a>
@@ -139,6 +141,8 @@ ChatPracticeRequest 可加 history（0–6組ChatContextTurn）和currentPractic
 
 前端每次新跟打產生小寫 32 位 hex UUID，放入 `X-SYNQit-Attempt-Id`。重送沿用該 header 和請求。後端以 header 為唯一鍵，按解析後 JSON 值比較內容，物件鍵順序無關，陣列順序保留。相同內容回同一筆保存的 `ScoreSuccess`，不同內容或 header 格式錯誤回 400。未帶 header 的有效請求各自建立新紀錄。後端生成的 `requestId` 同樣採 32 位小寫 hex UUID，為其餘端點使用的 `attemptId`。
 
+評分成功時可附上 `focusedAdvice: Advice`。有實際輸入且存在漏打、打早或打晚時，Host 按小節、鼓件與問題類型分組，依發生次數、漏打優先、最大絕對偏差、最早出現的組別選出一組。引用的第一筆是代表拍點，其餘最多三筆。練習以原速重複該小節同鼓件的完整拍位四次。結果卡與自訂練習都使用這個焦點，使用者可在模型審查完成前套用。
+
 ### 下一步建議與歷程欄位
 
 | 型別 | JSON 欄位 |
@@ -150,15 +154,15 @@ ChatPracticeRequest 可加 history（0–6組ChatContextTurn）和currentPractic
 
 帶 `?` 的欄位為選填。建議成功回應須含 `advice`、`feedback` 或兩者。ID 為 32 位小寫 hex。建議及歷程回應的 `requestId` 用於追查該次 HTTP 請求，`attemptId` 指原評分紀錄。`createdAt` 為 UTC ISO 8601 字串，`durationMs` 為原譜 16 拍的毫秒數。`attempts` 最多 20 筆，依建立時間降冪，同時間以 `attemptId` 降冪，沒有資料時回空陣列。
 
-`action` 為 `repeat` 或 `slow_down`。`repeat` 使用原 BPM。`slow_down` 使用 `max(40, 原 BPM - 10)`，且原 BPM 必須大於 40。降速需至少引用一項正值的 `lateCount` 或 `missCount`。`evidence` 是非空 `{metric, value}` 陣列，同一 metric 只出現一次。metric 可取 `hitCount`、`missCount`、`extraCount`、`lateCount`、`earlyCount`、`meanAbsoluteOffsetMs`。value 為有限數值，且等於同一次嘗試的工具回應。沒有命中時，略去值為 `null` 的平均偏差。早／晚各按負／正偏差的命中數計算。
+`action` 為 `repeat` 或 `slow_down`。`repeat` 使用原 BPM。`slow_down` 使用 `max(40, 原 BPM - 10)`，且原 BPM 必須大於 40。降速需至少引用一項正值的 `earlyCount`、`lateCount` 或 `missCount`，並符合教學規則的多小節判準。`evidence` 是非空 `{metric, value}` 陣列，同一 metric 只出現一次。metric 可取 `hitCount`、`missCount`、`extraCount`、`lateCount`、`earlyCount`、`meanAbsoluteOffsetMs`。value 為有限數值，且等於同一次嘗試的工具回應。沒有命中時，略去值為 `null` 的平均偏差。早／晚各按負／正偏差的命中數計算。
 
 新產生的建議包含 `drill={startBeat, beatCount, instrumentId, citations}`。起點是原譜從 0 起算的整數拍，長度可為 1、2、4、8 或 16 拍，終點不得超過第 16 拍。`instrumentId` 為單一鼓件或 `null`（全鼓組）。`citations` 包含 1 到 8 筆不重複的 `{eventIndex, timing}`，事件須在選定範圍內，且引用的狀態須與 MCP 實測相同。命中依偏差分成 `early`、`on_time`（±30 ms，含邊界）或 `late`，漏打為 `missed`。這個時間分類與總表按正負號計數的定義各自保留。
 
 Verifier 依獨立取得的 MCP 證據查核提案，Host 也核對引用、練習範圍與速度。通過後由 Host 將選定的原譜拍點移到起始位置，再循環填滿四小節、設定 BPM 並生成說明。已獲核准的建議會保存，歷史建議可缺少 `drill`。若有一個鼓件在單一小節至少漏三擊、該鼓件整小節皆漏打，且漏擊比其他鼓件小節多，Host 先要求聚焦該小節與鼓件。模型未核准時，符合條件的評分備援以 `source: "score_focused"` 回傳局部原速練習，原速原譜備援維持 `source: "score_fallback"`。備援以原評分 ID 重試 AI 建議，評分仍可從歷程查詢。
 
-Tutor 對照原譜目標、配對後的實際時間與額外敲擊，生成引述原譜事件的 `feedback`。成功回應可以只含經逐拍核對的文字建議，也可另含 `advice` 練習譜。練習譜查證未通過時仍可讀取文字建議。介面只對會改變速度或鼓點的譜面提供套用，並可返回原譜與成績。
+評分回應的 `coaching` 是程式選出的觀察、練法與引用。`coachingExercise` 是同一段可直接播放的原譜。教練完成後，回應中的 `feedback` 帶有 `rulesVersion=coach-v1`、`observation`、`method`、`tip` 和原譜事件引用。`coachingStatus.feedback` 分辨 score、verified、legacy、unavailable，`coachingStatus.exercise` 分辨 score、verified、unavailable。新欄位皆選填。文字獲准而練習譜未獲准時只回文字，歷程保存其查核狀態。
 
-Tutor 選擇練習方法和證據索引，介面依評分的譜面、配對與偏差顯示實際小節、拍點及早晚漏打。依建議生成時，`referenceDifficulty` 保留來源 AI 譜的難度，`practiceTargetIndices` 指向 `referencePattern.events`。通過驗證的候選譜須保留每個被引用的鼓點，且同一小節、同一鼓件的拍點配置須有變化。只有速度、力度或其他小節的變化不算完成這個目標。合法候選若保留了目標鼓點，Host 可在尚未變化的目標小節替該鼓件加入鄰近拍點，再完整驗譜。
+Tutor 從同次演奏的教學選項選擇重點，Verifier 獨立取證後分別判定文字與練習譜。Host 核對原譜引用、練習範圍、速度及選用的方法。評分後可直接套用原速循環。依建議自訂時，`referenceDifficulty` 保留來源難度，`practiceTargetIndices` 指向 `referencePattern.events`。明確要求原速循環、降速練原句或單練某鼓件時，Host 直接取用原譜的相應片段並驗證來源譜基本規則。要求改編時才檢查目標鼓件同小節的配置變化。
 
 明確的單鼓件要求與引用目標衝突時，`POST /api/chat-practice` 直接回文字說明，使用 `verification: "none"` 及 `generation.provider: "synqit"`。這種回應沒有候選譜，也沒有模型呼叫。使用者可改從跟打結果進入分級練習，各級沿用 `POST /api/score`。
 

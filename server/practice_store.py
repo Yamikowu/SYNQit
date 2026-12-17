@@ -53,12 +53,20 @@ class StoredAttempt:
         return evidence
 
     def projection(self) -> PracticeAttempt:
-        return {
+        result: PracticeAttempt = {
             "attemptId": self.attempt_id, "createdAt": self.created_at,
             "bpm": self.request["pattern"]["bpm"],
             "durationMs": 16 * 60000 / self.request["pattern"]["bpm"],
             "result": self.result, "advice": self.advice,
         }
+        if self.feedback and self.feedback.get("rulesVersion"):
+            result["feedback"] = self.feedback
+        if self.feedback or self.advice:
+            result["coachingStatus"] = {
+                "feedback": "verified" if self.feedback and self.feedback.get("rulesVersion") else "legacy" if self.feedback else "unavailable",
+                "exercise": "verified" if self.advice else "unavailable",
+            }
+        return result
 
     def timing(self) -> AttemptTiming:
         offsets = {match["patternEventIndex"]: match["offsetMs"] for match in self.result["matches"]}

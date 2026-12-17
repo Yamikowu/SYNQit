@@ -737,6 +737,9 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
+        "coachingStatus": { "$ref": "#/$defs/CoachingStatus" },
+        "coaching": { "$ref": "#/$defs/PracticeFeedback" },
+        "coachingExercise": { "$ref": "#/$defs/Advice" },
         "version": {
           "const": 2
         },
@@ -750,7 +753,8 @@
         },
         "result": {
           "$ref": "#/$defs/ScoreResult"
-        }
+        },
+        "focusedAdvice": { "$ref": "#/$defs/Advice" }
       },
       "required": [
         "version",
@@ -1158,6 +1162,7 @@
         "currentPractice": {
           "$ref": "#/$defs/ChatCurrentPractice"
         },
+        "previousPattern": { "$ref": "#/$defs/PracticePattern" },
         "referencePattern": {
           "$ref": "#/$defs/PracticePattern"
         },
@@ -1394,10 +1399,20 @@
       },
       "required": ["method", "citations"]
     },
+    "CoachingStatus": {
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "feedback": { "enum": ["score", "verified", "legacy", "unavailable"] },
+        "exercise": { "enum": ["score", "verified", "unavailable"] }
+      },
+      "required": ["feedback", "exercise"]
+    },
     "PracticeFeedback": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
+        "observation": { "type": "string", "maxLength": 600 },
+        "rulesVersion": { "const": "coach-v1" },
         "tip": { "type": "string", "minLength": 1, "maxLength": 600 },
         "method": { "$ref": "#/$defs/CoachingMethod" },
         "citations": {
@@ -1427,6 +1442,7 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
+        "feedbackApproved": { "type": "boolean" },
         "approved": {
           "type": "boolean"
         },
@@ -1568,6 +1584,7 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
+        "coachingStatus": { "$ref": "#/$defs/CoachingStatus" },
         "version": {
           "const": 2
         },
@@ -1609,6 +1626,8 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
+        "coachingStatus": { "$ref": "#/$defs/CoachingStatus" },
+        "feedback": { "$ref": "#/$defs/PracticeFeedback" },
         "attemptId": {
           "$ref": "#/$defs/AttemptId"
         },

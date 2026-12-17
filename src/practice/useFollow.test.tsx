@@ -69,8 +69,8 @@ describe('useFollow', () => {
     expect(sent.performance).toEqual(scoreRequest.performance);
     expect(hook.result.current.scored?.success.result.hitCount).toBe(47);
     await waitFor(() => expect(hook.result.current.adviceStatus).toBe('ready'));
-    expect(hook.result.current.advice?.advice).toMatchObject({ action: 'slow_down', targetBpm: 70 });
-    await waitFor(() => expect(hook.result.current.attempts?.[0]?.advice?.targetBpm).toBe(70));
+    expect(hook.result.current.advice?.advice).toMatchObject({ action: 'repeat', targetBpm: 80 });
+    await waitFor(() => expect(hook.result.current.attempts?.[0]?.advice?.targetBpm).toBe(80));
   });
 
   it('blocks a start without bindings, cancels on blur and discards the take', async () => {

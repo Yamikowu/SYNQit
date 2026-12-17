@@ -35,11 +35,15 @@ it('restores messages, draft and last score on remount without any model call or
 });
 it('new conversation clears persisted history, aborts pending replies and sends no old context',async()=>{
  const {api,chat}=setup();const hook=await boot(api);await send(hook,'第一段');
+ const previousPattern = hook.result.current.result!.pattern;
  let resolve!:(value:ChatPracticeResponse)=>void;chat.mockImplementationOnce(()=>new Promise(done=>{resolve=done;}));
  act(()=>hook.result.current.changeText('舊對話的下一段'));let pending!:Promise<void>;act(()=>{pending=hook.result.current.sendChat();});const old=chat.mock.calls[1][0];
  act(()=>hook.result.current.newConversation());await act(async()=>{resolve(reply(old,2));await pending;});
  expect(hook.result.current.chatTurns).toHaveLength(0);expect(readConversation().conversation.turns).toHaveLength(0);expect(hook.result.current.result).toBeNull();
- await send(hook,'新的需求');expect(chat.mock.calls[2][0].history).toEqual([]);expect(chat.mock.calls[2][0].currentPractice).toBeUndefined();
+ act(()=>hook.result.current.changeText('新的需求'));
+ await act(async()=>{await hook.result.current.sendChat(undefined, previousPattern);});
+ expect(chat.mock.calls[2][0].previousPattern).toEqual(previousPattern);
+ expect(chat.mock.calls[2][0].history).toEqual([]);expect(chat.mock.calls[2][0].currentPractice).toBeUndefined();
 });
 it('D switch preserves history and context but never promotes skipped evidence to playable',async()=>{
  const {api,chat}=setup();const hook=await boot(api);act(()=>hook.result.current.changeVerification(false));await send(hook,'做個 Rock');

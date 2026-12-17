@@ -36,7 +36,7 @@ it('sends the request directly and restores the verified groove without asking A
  expect(screen.getByRole('button',{name:'更換節奏'})).toBeTruthy();
  expect(chat).toHaveBeenCalledOnce();
 });
-it('starts a new conversation from the input area with the current playable groove still available', async () => {
+it('clears the playable groove and starts the next conversation without a reference', async () => {
  const {api,chat}=setup();
  render(<Practice active settings={{api,mode:'http'}} createPlayer={player}/>);
  openAiSource();
@@ -51,12 +51,15 @@ it('starts a new conversation from the input area with the current playable groo
  fireEvent.click(within(form).getByRole('button',{name:'新對話'}));
  expect(input.value).toBe('');
  expect(document.activeElement).toBe(input);
- expect(screen.getByRole('heading',{name:'跟著打'})).toBeTruthy();
+ expect(screen.queryByRole('heading',{name:'跟著打'})).toBeNull();
  fireEvent.change(input,{target:{value:'新的 Funk 練習'}});
  fireEvent.click(submit);
  await waitFor(()=>expect(chat).toHaveBeenCalledTimes(2));
  expect(chat.mock.calls[1][0].history).toEqual([]);
  expect(chat.mock.calls[1][0].currentPractice).toBeUndefined();
+ expect(chat.mock.calls[1][0].previousPattern).toBeUndefined();
+ expect(chat.mock.calls[1][0].referencePattern).toBeUndefined();
+ await screen.findByRole('heading',{name:'跟著打'});
 });
 it('D off keeps invalid candidates for observation without enabling playback',async()=>{
  const {api,chat}=setup();chat.mockImplementation(async r=>({...response(r),candidateJson:'{"invalid":true}',verification:'skipped',validation:undefined}));

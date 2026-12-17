@@ -33,6 +33,29 @@ class ChatTests(unittest.IsolatedAsyncioTestCase):
             response=await client.post('/api/chat-practice',content=content) if content is not None else await client.post('/api/chat-practice',json=self.request)
         validate_contract('ChatPracticeSuccess' if response.json()['ok'] else 'ApiFailure',response.json())
         return response
+    async def test_exact_edits_and_source_loop(self) -> None:
+        prior = {**self.request["defaults"], "focus": "kick_coordination"}
+        chart = self.candidate["pattern"]
+        self.request.update(verify=True, currentPractice={"requestId":"a"*32, "request":prior,
+                            "candidateJson":json.dumps(self.candidate), "verification":"passed"})
+        self.request["inputText"] = "降到70 BPM，其他保持一樣"
+        tempo = (await self.send()).json()
+        self.assertEqual(json.loads(tempo["candidateJson"])["pattern"], {**chart, "bpm":70})
+        self.request["inputText"] = "小鼓少一點"
+        reduced = json.loads((await self.send()).json()["candidateJson"])["pattern"]["events"]
+        other = [e for e in chart["events"] if e["instrumentId"] != "snare"]
+        self.assertEqual(other, [e for e in reduced if e["instrumentId"] != "snare"])
+        self.assertGreater(len(reduced), len(other))
+        self.assertLess(len(reduced), len(chart["events"]))
+        self.request.pop("currentPractice")
+        self.request.update(referencePattern=chart, practiceTargetIndices=[0], inputText="單練大鼓")
+        sampled = (await self.send()).json()
+        loop = json.loads(sampled["candidateJson"])["pattern"]
+        self.assertEqual({e["instrumentId"] for e in loop["events"]}, {"kick"})
+        self.assertEqual(loop["events"], [dict(e, beat=e["beat"]+bar*4) for bar in range(4)
+                         for e in chart["events"] if e["beat"] < 4 and e["instrumentId"] == "kick"])
+        self.assertEqual(self.calls, 0)
+
     async def test_disabled_d_one_call_and_unchanged_invalid_candidate_preview(self) -> None:
         self.output={'reply':'先看看這個結果','request':self.request['defaults'],'candidate':{'bad':'unmodified'}}
         response=await self.send();data=response.json()
@@ -173,7 +196,7 @@ class ChatTests(unittest.IsolatedAsyncioTestCase):
         self.assertFalse(outcome["modelCalled"])
 
     async def test_advice_generation_keeps_difficulty_and_checks_the_cited_drum_in_its_bar(self) -> None:
-        self.request.update(verify=True, inputText='照建議練大鼓', referenceDifficulty='advanced',
+        self.request.update(verify=True, inputText='改編大鼓練習', referenceDifficulty='advanced',
                             practiceTargetIndices=[0])
         self.candidate['pattern']['events'].append({'beat': 15.75, 'instrumentId': 'kick', 'velocity': 80})
         self.request['referencePattern'] = json.loads(json.dumps(self.candidate['pattern']))
@@ -203,23 +226,59 @@ class ChatTests(unittest.IsolatedAsyncioTestCase):
         self.request['practiceTargetIndices'] = [191]
         self.assertEqual((await self.send()).status_code, 400)
 
-    async def test_unchanged_revision_keeps_the_original_and_changed_revision_can_pass(self) -> None:
+    async def test_fill_followup_edits_selected_bar_on_current_chart_grid(self) -> None:
+        self.request.update(verify=True, inputText="過門之類的", history=[
+            {"requestId": "a"*32, "inputText": "在第二節加變化", "reply": "已修改。"}])
+        for difficulty in ("beginner", "advanced"):
+            settings = {**self.request["defaults"], "style": "funk", "targetBpm": 90, "difficulty": difficulty}
+            source = {**self.candidate["pattern"], "bpm": 90}
+            self.request["currentPractice"] = {"verification": "passed", "requestId": "b"*32, "request": settings,
+                                               "candidateJson": json.dumps({**self.candidate, "pattern": source})}
+            body = (await self.send()).json()
+            self.assertEqual(body["verification"], "passed")
+            self.assertEqual(body["request"], settings)
+            pattern = json.loads(body["candidateJson"])["pattern"]
+            self.assertEqual(pattern["bpm"], 90)
+            added = [e for e in pattern["events"] if e not in source["events"]]
+            self.assertEqual(len(added), 2)
+            self.assertTrue(all(6 <= e["beat"] < 8 for e in added))
+            self.assertTrue(all(e in pattern["events"] for e in source["events"]))
+            if difficulty == "beginner":
+                self.assertTrue(all(e["beat"] % 0.5 == 0 for e in added))
+        self.assertEqual(self.calls, 0)
+
+    async def test_another_version_actually_changes_a_duplicate_and_changed_revision_can_pass(self) -> None:
         self.request['verify'] = True
         self.request['inputText'] = '換個版本'
         self.request['defaults']['difficulty'] = 'standard'
         self.candidate['pattern']['events'].append({'beat': 15.75, 'instrumentId': 'hihat', 'velocity': 80})
         self.request['currentPractice'] = {'requestId': 'a' * 32, 'verification': 'passed',
                                            'candidateJson': json.dumps(self.candidate)}
-        unchanged = (await self.send()).json()
-        self.assertEqual(unchanged['verification'], 'none')
-        self.assertNotIn('candidateJson', unchanged)
-        self.assertIn('完全相同', unchanged['reply'])
-        outcome = self.directory / unchanged['requestId'] / 'outcome.json'
-        self.assertTrue(json.loads(outcome.read_text())['unchangedPattern'])
+        revised = (await self.send()).json()
+        self.assertEqual(revised['verification'], 'passed')
+        self.assertGreater(len(json.loads(revised['candidateJson'])['pattern']['events']), len(self.candidate['pattern']['events']))
         self.candidate['pattern']['events'].append({'beat': 15.5, 'instrumentId': 'kick', 'velocity': 80})
         self.candidate['pattern']['events'].sort(key=lambda event: (
             event['beat'], ('kick', 'snare', 'hihat').index(event['instrumentId'])))
         self.assertEqual((await self.send()).json()['verification'], 'passed')
+
+    async def test_fresh_composition_compares_with_displayed_chart_even_after_repair(self) -> None:
+        self.request['verify'] = True
+        self.request['inputText'] = '給我的有挑戰性的funk beat bpm90'
+        self.request['defaults'].update(style='funk', difficulty='advanced', targetBpm=90)
+        self.candidate['pattern']['bpm'] = 90
+        self.request['history'] = []
+        first = (await self.send()).json()
+        self.assertEqual(first['verification'], 'passed')
+        prior = json.loads(first['candidateJson'])['pattern']
+        self.request['previousPattern'] = {**prior, 'bpm': 80}
+        second = (await self.send()).json()
+        self.assertEqual(second['verification'], 'passed')
+        new = json.loads(second['candidateJson'])['pattern']
+        self.assertEqual(new['bpm'], 90)
+        previous_hits = {(event['beat'], event['instrumentId']) for event in prior['events']}
+        new_hits = {(event['beat'], event['instrumentId']) for event in new['events']}
+        self.assertTrue(new_hits - previous_hits)
 
     async def test_challenging_groove_requires_audible_variation_even_if_the_model_uses_standard(self) -> None:
         self.request['verify'] = True

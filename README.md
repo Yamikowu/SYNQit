@@ -83,7 +83,7 @@ python -m pip install -r server/requirements-dev.txt
 
 ### Run with the real model
 
-首次使用時複製 `.env.example` 為 `.env`；已有設定時保留原檔。在本機填入後端金鑰。範例供應商為 OpenRouter，模型為 `google/gemini-2.5-flash-lite`，真實呼叫會使用帳號額度。
+首次使用時複製 `.env.example` 為 `.env`；已有設定時保留原檔。在本機填入後端金鑰。範例供應商為 OpenRouter，模型為 `openai/gpt-5.4-mini`，真實呼叫會使用帳號額度。
 
 終端一，啟用 `.venv` 後：
 

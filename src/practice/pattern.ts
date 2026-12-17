@@ -37,8 +37,12 @@ export function sameEvents(a: PracticePattern, b: PracticePattern): boolean {
   });
 }
 
+export const subdivisions = ['', 'e', '&', 'a'] as const;
+
 export function describeBeat(beat: number): string {
   const bar = Math.floor(beat / 4) + 1;
   const inBar = beat - (bar - 1) * 4 + 1;
+  const subdivision = subdivisions[(beat % 1) * 4];
+  if (subdivision) return `第 ${bar} 小節第 ${Math.floor(inBar)} 拍後的「${subdivision}」`;
   return `第 ${bar} 小節第 ${Number.isInteger(inBar) ? inBar : inBar.toFixed(2).replace(/0$/, '')} 拍`;
 }

@@ -25,7 +25,7 @@ python -m server.mcp --database /absolute/path/to/evaluation/records/practice.sq
 
 此程序等待 Client 經 stdin/stdout 傳協定訊息，沒有網頁或額外 HTTP port。正常 UI 使用者只需啟動 Host 與 Vite，無須另跑這條指令。
 
-Host 固定編排兩個獨立模型角色。Tutor 依逐拍偏差和分布選擇速度、片段和鼓件。兩個角色各用一次 `get_attempt_evidence_and_timing` 取得相同嘗試的證據。Verifier 在提案後獨立重查，判斷練法和引用是否有依據。Host 核對逐拍引用的索引、狀態、範圍及速度，通過後將原譜片段循環成四小節。最多修正一次。符合條件時，Host 可提供明確標示的依評分練習選項。已由程式核對的文字回饋可獨立回傳，建議譜另需通過審查。
+Host 固定編排兩個獨立模型角色。Tutor 依逐拍偏差和分布選擇速度、片段和鼓件。兩個角色各用一次 `get_attempt_evidence_and_timing` 取得相同嘗試的證據。Verifier 在提案後獨立重查，判斷練法和引用是否有依據。Host 核對逐拍引用的索引、狀態、範圍及速度，通過後將原譜片段循環成四小節。最多修正一次。符合條件時，Host 可提供明確標示的依評分練習選項。文字回饋與練習譜分別取得 Verifier 判定，Host 依教學選項核對方法、範圍及引用，獲准文字可單獨回傳。
 
 每次建議的證據目錄含 `mcp-session.json` 的 `startupMs`、各 prompt／工具／模型原文紀錄的 `elapsedMs`，以及 `outcome.json` 或 `failure.json` 的整次處理時間。可複製的免模型效能量測見 [評估](../../evaluation/README.md#mcp-查詢效能)。
 

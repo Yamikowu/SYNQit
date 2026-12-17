@@ -241,26 +241,40 @@ def _check_advanced_variation(steps: list[int], instruments: Sequence[str]) -> l
                    "進階譜需要至少兩個落在非整拍的大鼓或小鼓拍點，或有小節在拍點或鼓件配置上出現變化。")]
 
 
-def add_advanced_variation(request: PracticeRequest, candidate: PlannerCandidate) -> PlannerCandidate | None:
-    """Add two displaced hits in alternating bars, preserving all original events."""
+# (bar, sixteenth step, preferred drum) for a short syncopation or turnaround.
+_VARIATIONS: dict[str, list[tuple[int, int, InstrumentId]]] = {
+    "rock": [(1, 7, "kick"), (3, 15, "kick")],
+    "funk": [(0, 3, "kick"), (1, 9, "hihat"), (2, 11, "kick"), (3, 13, "snare")],
+    "hiphop": [(1, 10, "kick"), (3, 14, "snare")],
+}
+
+
+def add_groove_variation(request: PracticeRequest, candidate: PlannerCandidate) -> PlannerCandidate | None:
+    """Add syncopations on the requested grid while preserving every source hit."""
     pattern = candidate["pattern"]
     events = pattern["events"].copy()
-    if len(events) > 190:
+    placements = _VARIATIONS[request["style"]]
+    if len(events) + len(placements) > 192:
         return None
-    occupied = {(event["beat"], event["instrumentId"]) for event in events}
-    for bar, preferred in ((1, 1.75), (3, 3.75)):
-        offsets = [preferred, *((step / STEPS_PER_BEAT) for step in range(1, STEPS_PER_BAR)
-                                  if step % STEPS_PER_BEAT and step / STEPS_PER_BEAT != preferred)]
-        placement = next(((4 * bar + offset, drum)
-                          for drum in ("kick", "snare", "hihat") if drum in request["allowedInstruments"]
-                          for offset in offsets if (4 * bar + offset, drum) not in occupied), None)
+    occupied = _instruments_by_step([_to_step(e["beat"]) for e in events], [e["instrumentId"] for e in events])
+    grid = GRID_STEPS[request["difficulty"]]
+    placements_text = []
+    labels = {"kick": "大鼓", "snare": "小鼓", "hihat": "踩鈸"}
+    for bar, preferred, preferred_drum in placements:
+        drums = sorted(request["allowedInstruments"], key=lambda drum: drum != preferred_drum)
+        steps = sorted((step for step in range(grid, STEPS_PER_BAR, grid) if step % STEPS_PER_BEAT),
+                       key=lambda step: abs(step - preferred))
+        placement = next(((bar * STEPS_PER_BAR + step, drum) for drum in drums for step in steps
+                          if drum not in occupied.get(bar * STEPS_PER_BAR + step, set())
+                          and len(occupied.get(bar * STEPS_PER_BAR + step, set())) < MAX_SIMULTANEOUS[request["difficulty"]]), None)
         if placement is None:
             return None
-        beat, instrument = placement
-        events.append({"beat": beat, "instrumentId": instrument, "velocity": 80})
+        position, instrument = placement
+        events.append({"beat": position / STEPS_PER_BEAT, "instrumentId": instrument, "velocity": 80})
+        placements_text.append(f"第 {bar + 1} 小節的{labels[instrument]}")
     events.sort(key=lambda event: (event["beat"], INSTRUMENT_ORDER[event["instrumentId"]]))
     return {**candidate, "pattern": {**pattern, "events": events},
-            "explanation": f'維持 {pattern["bpm"]} BPM 和原有拍點，在第 2、4 小節加入非整拍鼓點。'}
+            "explanation": f'{pattern["bpm"]} BPM，非整拍變化包含{"、".join(placements_text)}。'}
 
 
 def _to_step(beat: float) -> int:

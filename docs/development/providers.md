@@ -4,12 +4,12 @@
 
 ## 目前使用方式
 
-`.env.example` 使用 OpenRouter 的按量付費 `google/gemini-2.5-flash-lite`，歷史真實驗收使用過這個組合。選用 OpenRouter 且未指定 `SYNQIT_LLM_MODEL` 時，程式預設為 `xingchen-agi/xing4.0-29b-a4b:free`，可用性依供應商路由。
+`.env.example` 使用 OpenRouter 的按量付費 `openai/gpt-5.4-mini`。選用 OpenRouter 且未指定 `SYNQIT_LLM_MODEL` 時，程式預設為 `xingchen-agi/xing4.0-29b-a4b:free`，可用性依供應商路由。
 
 ```dotenv
 OPENROUTER_API_KEY=只在本機填寫
 SYNQIT_LLM_PROVIDER=openrouter
-SYNQIT_LLM_MODEL=google/gemini-2.5-flash-lite
+SYNQIT_LLM_MODEL=openai/gpt-5.4-mini
 SYNQIT_LLM_TIMEOUT=90
 SYNQIT_GENERATION_TIMEOUT=130
 ```
@@ -18,9 +18,9 @@ SYNQIT_GENERATION_TIMEOUT=130
 
 ## Transport與費用
 
-OpenRouter 使用 `https://openrouter.ai/api/v1/chat/completions`。對話生成及付費路由的 Tutor／Verifier 使用簡化 JSON Schema 約束結構，Host 再依共用契約檢查。固定條件生成用 JSON object。對話生成每次送出一次模型呼叫，跟打建議則為兩個角色分別呼叫模型。
+OpenRouter 使用 `https://openrouter.ai/api/v1/chat/completions`。對話生成及付費路由的 Tutor／Verifier 使用簡化 JSON Schema 約束結構，Host 再依共用契約檢查。目前付費固定條件生成也以 PlannerCandidate 結構化輸出約束。對話生成每次送出一次模型呼叫，跟打建議則為兩個角色分別呼叫模型。
 
-只允許:free或已核准的google/gemini-2.5-flash-lite，不自動轉付費模型。付費路由限制輸入單價US$0.10／輸出US$0.40每百萬tokens、固定請求費0、輸出最多8192 tokens、system＋user最多20000 UTF-8 bytes；無自動HTTP重試、無跨模型fallback。這不是帳號累計花費上限，後續操作仍計費，可另在OpenRouter設定key額度。
+允許 :free、google/gemini-2.5-flash-lite 與 openai/gpt-5.4-mini。每百萬 tokens 的輸入／輸出單價上限分別為 Gemini US$0.10／0.40、GPT US$0.75／4.50、固定請求費0、輸出最多8192 tokens、system＋user最多20000 UTF-8 bytes；無自動HTTP重試、無跨模型fallback。這不是帳號累計花費上限，後續操作仍計費，可另在OpenRouter設定key額度。
 
 免費端點保留既有限5xx重試；曾真實遇到上游429與帳號資料政策限制。儲值不代表免費端點不再限流，Embedding模型也不能當對話模型使用；未放寬帳號隱私設定。
 

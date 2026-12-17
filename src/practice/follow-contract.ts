@@ -73,6 +73,14 @@ export function validateScoreResponse(value: unknown, request: ScoreRequest): Sc
   if (!value.ok) { validateFailure(value); return value; }
   if (!isAttemptId(value.requestId)) invalid('評分回應的 requestId 不是 32 位小寫 hex。');
   checkScoreResult(value.result, request);
+  if (value.coaching) checkFeedback(value.coaching, request.pattern, value.result);
+  if (value.coachingExercise) checkAdvice(value.coachingExercise, request.pattern, value.result);
+  if (value.focusedAdvice) {
+    checkAdvice(value.focusedAdvice, request.pattern, value.result);
+    const drill = value.focusedAdvice.drill;
+    if (value.focusedAdvice.source !== 'score_focused' || !drill?.instrumentId || drill.beatCount !== 4 || drill.startBeat % 4 !== 0
+      || drill.citations.some(item => item.timing === 'on_time' || item.timing !== drill.citations[0].timing)) invalid('評分練習範圍無效。');
+  }
   return value;
 }
 
@@ -134,7 +142,7 @@ export function checkAdvice(advice: Advice, pattern: PracticePattern, result: Sc
   if (advice.action === 'repeat' && advice.targetBpm !== pattern.bpm) fail('維持練習卻改變了 BPM。');
   if (advice.action === 'slow_down') {
     if (pattern.bpm <= 40 || advice.targetBpm !== Math.max(40, pattern.bpm - 10)) fail('降速幅度不符規則。');
-    if (!advice.evidence.some((item) => (item.metric === 'lateCount' || item.metric === 'missCount') && item.value > 0)) fail('降速缺少晚拍或漏打證據。');
+    if (!advice.evidence.some((item) => (['earlyCount', 'lateCount', 'missCount'].includes(item.metric)) && item.value > 0)) fail('降速缺少早拍、晚拍或漏打證據。');
   }
   if (advice.source === 'score_fallback' && (advice.action !== 'repeat' || advice.drill)) fail('原速重練須使用完整原譜。');
   if (advice.source === 'score_focused' && (advice.action !== 'repeat' || !advice.drill)) fail('評分局部練習須維持原速並指定練習範圍。');

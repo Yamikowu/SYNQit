@@ -57,6 +57,17 @@ class OpenRouterTests(unittest.TestCase):
         self.assertIn('OPENROUTER_API_KEY',error.exception.message)
         urlopen.assert_not_called()
 
+    def test_gpt_mini_uses_its_price_limits_and_structured_tutor_contract(self) -> None:
+        generation: GenerationMetadata = {**GENERATION, "model": "openai/gpt-5.4-mini", "promptVersion": "practice-tutor-v3.2"}
+        with patch.dict(os.environ, {"OPENROUTER_API_KEY": "test"}), patch(
+            "urllib.request.urlopen", return_value=BytesIO(b'{"choices":[{"message":{"content":"{}"}}]}')
+        ) as urlopen:
+            _default_transport("system", "user", generation, 30)
+        payload = json.loads(urlopen.call_args.args[0].data)
+        self.assertEqual(payload["provider"]["max_price"], {"prompt": 0.75, "completion": 4.5, "request": 0})
+        self.assertEqual(payload["response_format"]["json_schema"]["name"], "practice_tutor")
+        self.assertFalse(payload["provider"]["allow_fallbacks"])
+
     def test_paid_model_override_is_rejected_before_network(self) -> None:
         with patch('urllib.request.urlopen') as urlopen:
             with self.assertRaises(PlannerError):
@@ -179,6 +190,22 @@ class OpenRouterTests(unittest.TestCase):
             self.assertNotIn("$ref", json.dumps(schema))
             expected = {"action", "targetBpm", "drill", "evidence"} if role == "practice_tutor" else {"approved", "diagnostics"}
             self.assertEqual(set(schema["required"]), expected)
+
+    def test_fixed_fields_have_types_in_both_gpt_generation_schemas(self) -> None:
+        for version in ("chat-practice-v1.6", "planner-v2.2-grooves"):
+            generation: GenerationMetadata = {**GENERATION, "model": "openai/gpt-5.4-mini", "promptVersion": version}
+            with self.subTest(version=version), patch.dict(os.environ, {"OPENROUTER_API_KEY": "test"}), patch(
+                "urllib.request.urlopen", return_value=BytesIO(b'{"choices":[{"message":{"content":"{}"}}]}')
+            ) as urlopen:
+                _default_transport("system", "user", generation, 30)
+                schema = json.loads(urlopen.call_args.args[0].data)["response_format"]["json_schema"]["schema"]
+                if version.startswith("chat-"):
+                    request = schema["properties"]["request"]["anyOf"][0]
+                    self.assertEqual(request["properties"]["version"], {"type": "integer", "enum": [2]})
+                    schema = schema["properties"]["candidate"]["anyOf"][0]
+                pattern = schema["properties"]["pattern"]["properties"]
+                self.assertEqual(pattern["version"], {"type": "integer", "enum": [1]})
+                self.assertEqual(pattern["bars"], {"type": "integer", "enum": [4]})
 
     def test_chat_uses_structured_reply_and_nullable_score_without_changing_old_generation(self) -> None:
         envelope={'choices':[{'message':{'content':'{"reply":"需要更多資訊","request":null,"candidate":null}'}}]}

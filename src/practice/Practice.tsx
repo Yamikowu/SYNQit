@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { Advice, Difficulty, GenerationSuccess, InstrumentId, PracticeFeedback, PracticePattern } from '../../contracts';
+import type { Advice, Difficulty, GenerationSuccess, InstrumentId, PracticePattern } from '../../contracts';
 import type { MidiBinding, MidiOutSetup } from '../phase2/core';
 import type { PracticeKeys } from '../phase2/practice-keyboard';
 import type { WorkspaceOutput } from '../output/useWorkspaceOutput';
@@ -16,6 +16,7 @@ import PadSetup from './PadSetup';
 import PatternGrid from './PatternGrid';
 import PracticeForm from './PracticeForm';
 import RequestInput from './RequestInput';
+import { drillLabel } from './score-focus';
 import { sameEvents, validatePattern } from './pattern';
 import { buildPracticeStages, measurePracticeStage, type PracticeStage } from './progression';
 import { drumTarget, originalMidiHits, practiceMidiHits } from './rhythm-output';
@@ -114,7 +115,9 @@ function PracticeWorkspace({ active, api, mode, createPlayer, keyboardBindings, 
   const canPlay = active && previewReady && !follow.running;
   const previewPlaying = (midiMode ? output.previewing : flow.playing) ? audition : null;
   const scoring = follow.phase === 'scoring';
-  const marks = useMemo(() => follow.scored ? resultMarks(follow.scored.success.result) : undefined, [follow.scored]);
+  const visibleFeedback = follow.advice?.feedback?.rulesVersion ? follow.advice.feedback : follow.scored?.success.coaching;
+  const marks = useMemo(() => follow.scored ? resultMarks(follow.scored.success.result, visibleFeedback?.citations) : undefined,
+    [follow.scored, visibleFeedback]);
   const progression = current?.progression;
   const scoredPattern = follow.scored?.request.pattern;
   const stageResult = progression && pattern && follow.scored && scoredPattern?.bpm === pattern.bpm && sameEvents(scoredPattern, pattern)
@@ -243,17 +246,17 @@ function PracticeWorkspace({ active, api, mode, createPlayer, keyboardBindings, 
     return current.origin ?? { rhythm: current, review: { scored, advice, adviceStatus, adviceError } };
   }
 
-  function openAdviceEditor(feedback: PracticeFeedback) {
+  function openAdviceEditor(text: string, targetIndices: number[]) {
     const origin = practiceOrigin();
     if (!origin || !current || !follow.scored) return;
     stopAudition();
     flow.changeMode('text');
-    flow.changeText(`請根據這則建議編一段練習。\n${feedback.tip}`);
+    flow.changeText(`請根據這則建議編一段練習。\n${text}`);
     const difficulty = current.generation?.request.difficulty ?? current.difficulty;
     setAdviceEditor({ reference: {
       referencePattern: follow.scored.request.pattern,
       ...(difficulty ? { referenceDifficulty: difficulty } : {}),
-      practiceTargetIndices: feedback.citations.map(citation => citation.eventIndex),
+      ...(targetIndices.length ? { practiceTargetIndices: targetIndices } : {}),
     }, origin });
     focusSource.current = true;
     setChoice('ai');
@@ -263,7 +266,7 @@ function PracticeWorkspace({ active, api, mode, createPlayer, keyboardBindings, 
   function sendText() {
     stopAudition();
     focusScore.current = true;
-    void flow.sendChat(adviceEditor?.reference);
+    void flow.sendChat(adviceEditor?.reference, pattern ?? undefined);
   }
 
   function useAdvice(advice: Advice) {
@@ -276,7 +279,7 @@ function PracticeWorkspace({ active, api, mode, createPlayer, keyboardBindings, 
       focusScore.current = true;
       setAdviceEditor(null);
       acceptRhythm({
-        pattern: next, label: '依上次建議', preset: current.preset, example: current.example,
+        pattern: next, label: advice.drill?.instrumentId ? drillLabel(advice.drill.startBeat, advice.drill.instrumentId) : '依上次建議', preset: current.preset, example: current.example,
         difficulty: current.generation?.request.difficulty ?? current.difficulty,
         origin,
       });
@@ -433,6 +436,10 @@ function PracticeWorkspace({ active, api, mode, createPlayer, keyboardBindings, 
             {textMode && <RequestInput flow={flow} options={options} locked={follow.running} onEdit={stopAudition}
               onSend={sendText} referenceBpm={adviceEditor?.reference.referencePattern.bpm} onNewConversation={() => {
                 stopAudition();
+                clearResult();
+                setRhythm(null);
+                setRhythmError(false);
+                lastGeneration.current = null;
                 setAdviceEditor(null);
                 flow.newConversation();
               }} />}
@@ -558,6 +565,10 @@ function PracticeWorkspace({ active, api, mode, createPlayer, keyboardBindings, 
             onRetryAdvice={() => void follow.requestAdvice()} onUseAdvice={useAdvice} fixture={fixture}
             onGenerateFromAdvice={api.chat && !generating ? openAdviceEditor : undefined}
             progressionDrums={current && !progression ? requiredInstruments((current.origin?.rhythm ?? current).pattern) : undefined}
+            onStages={stages => {
+              const origin = practiceOrigin();
+              if (origin && !follow.running && !scoring) applyPracticeStage(origin, stages, 0);
+            }}
             onStartProgression={generating ? undefined : startProgression}
             stage={progression ? {
               result: stageResult, hasNext: progression.index + 1 < progression.stages.length, onAdvance: advanceProgression,

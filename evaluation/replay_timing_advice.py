@@ -32,9 +32,13 @@ SCHEMA = json.loads((ROOT / "contracts/schema.json").read_text(encoding="utf-8")
 def model_format(version: str) -> dict[str, object]:
     if "verifier" in version:
         verdict = SCHEMA["AdviceVerdict"]
-        return {**verdict, "properties": {**verdict["properties"],
+        return {**verdict, "required": [*verdict["required"], "feedbackApproved"] if version == "practice-verifier-v2.6" else verdict["required"], "properties": {**verdict["properties"],
                 "diagnostics": {"type": "array", "maxItems": 2,
                                 "items": {"type": "string", "minLength": 1, "maxLength": 220}}}}
+    if version.startswith("practice-tutor-v3."):
+        return {**SCHEMA["TutorReview"], "$defs": {name: SCHEMA[name] for name in (
+            "TutorFeedback", "CoachingMethod", "AdviceProposal", "EvidenceMetric", "AdviceEvidence",
+            "PracticeDrill", "InstrumentId", "DrillCitation", "EventTiming")}}
     proposal = dict(SCHEMA["AdviceProposal"])
     properties = dict(proposal["properties"])
     proposal["properties"] = properties
@@ -148,6 +152,9 @@ async def replay(source_directory: Path, output: Path, *, controlled: bool = Fal
         return local_model(system, user, generation, timeout)
 
     app = create_app(records_dir=output, advice_transport=transport, advice_timeout=300)
+    # This replay feeds archived exercise-only proposals.
+    if controlled:
+        app.state.advice_service.tutor_version = "practice-tutor-v2.3"
     store = cast(PracticeStore, app.state.practice_store)
     async with app.router.lifespan_context(app):
         async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client:

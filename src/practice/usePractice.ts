@@ -256,7 +256,7 @@ export function usePractice(api: PracticeApi, active: boolean, createPlayer: Pla
     setNotice(`正在查看第 ${index+1} 段回覆的律動；下一次修改以這段譜面為參考。`);
   }
 
-  async function sendChat(reference?: ChatReference) {
+  async function sendChat(reference?: ChatReference, previousPattern?: PracticePattern) {
     if (!activeRef.current || generating.current || !options || optionsStatus !== 'ready') return;
     if (chatTurns.length >= MAX_TURNS) {setGenerationError(new Error('此對話已達 50 組，請開始新對話。'));return;}
     let request;
@@ -266,7 +266,8 @@ export function usePractice(api: PracticeApi, active: boolean, createPlayer: Pla
       request=validateChatRequest({version:2,clientRequestId,inputText:inputText.trim(),
         defaults:{...draft,difficulty:reference?.referenceDifficulty ?? draft.difficulty,
           targetBpm:reference?.referencePattern?.bpm ?? Number(draft.targetBpm),clientRequestId},
-        verify:!!reference || verificationEnabled, ...(reference ?? context)});
+        verify:!!reference || verificationEnabled, ...(reference ?? context),
+        ...(!reference && !context.currentPractice && previousPattern ? { previousPattern } : {})});
       if (!api.chat) throw new Error('目前服務不支援直接對話生成，請更新後端。');
     } catch(error) {setGenerationError(new Error(messageOf(error)));setGenerationStatus('error');return;}
     cancel();stop();const serial=++epoch.current;const controller=new AbortController();requestController.current=controller;generating.current=true;

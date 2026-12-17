@@ -162,10 +162,14 @@ export type ScoreResult = {
 };
 
 export type ScoreSuccess = {
+  coachingStatus?: CoachingStatus;
+  coaching?: PracticeFeedback;
+  coachingExercise?: Advice;
   version: 2;
   ok: true;
   requestId: string;
   result: ScoreResult;
+  focusedAdvice?: Advice;
 };
 
 export type ScoreResponse = (ScoreSuccess) | (ApiFailure);
@@ -257,6 +261,7 @@ export type ChatPracticeRequest = {
   verify: boolean;
   history?: Array<ChatContextTurn>;
   currentPractice?: ChatCurrentPractice;
+  previousPattern?: PracticePattern;
   referencePattern?: PracticePattern;
   referenceDifficulty?: Difficulty;
   practiceTargetIndices?: Array<number>;
@@ -315,7 +320,14 @@ export type TutorFeedback = {
   citations: Array<DrillCitation>;
 };
 
+export type CoachingStatus = {
+  feedback: "score" | "verified" | "legacy" | "unavailable";
+  exercise: "score" | "verified" | "unavailable";
+};
+
 export type PracticeFeedback = {
+  observation?: string;
+  rulesVersion?: "coach-v1";
   tip: string;
   method?: CoachingMethod;
   citations: Array<DrillCitation>;
@@ -327,6 +339,7 @@ export type TutorReview = {
 };
 
 export type AdviceVerdict = {
+  feedbackApproved?: boolean;
   approved: boolean;
   diagnostics: Array<string>;
 };
@@ -358,6 +371,7 @@ export type PracticeAdviceRequest = {
 };
 
 export type PracticeAdviceSuccess = {
+  coachingStatus?: CoachingStatus;
   version: 2;
   ok: true;
   requestId: AttemptId;
@@ -369,6 +383,8 @@ export type PracticeAdviceSuccess = {
 export type PracticeAdviceResponse = (PracticeAdviceSuccess) | (ApiFailure);
 
 export type PracticeAttempt = {
+  coachingStatus?: CoachingStatus;
+  feedback?: PracticeFeedback;
   attemptId: AttemptId;
   createdAt: string;
   bpm: number;

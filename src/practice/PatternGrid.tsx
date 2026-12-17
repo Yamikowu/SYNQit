@@ -3,8 +3,8 @@ import type { PracticePattern } from '../../contracts';
 import { eventPosition } from './timeline';
 import { INSTRUMENTS, INSTRUMENT_LABELS } from './validation';
 
-const subdivisions = ['', 'e', '&', 'a'];
-export type EventMark = { kind: 'ontime' | 'early' | 'late' | 'miss'; label: string };
+import { describeBeat, subdivisions } from './pattern';
+export type EventMark = { kind: 'ontime' | 'early' | 'late' | 'miss'; label: string; cited?: boolean };
 
 export default function PatternGrid({ pattern, cursorStep = null, marks }: {
   pattern: PracticePattern;
@@ -35,12 +35,14 @@ export default function PatternGrid({ pattern, cursorStep = null, marks }: {
               const found = positions.get(`${bar}:${instrument}:${step}`);
               const event = found?.event;
               const mark = found ? marks?.get(found.index) : undefined;
-              const label = `${INSTRUMENT_LABELS[instrument]}，第 ${bar + 1} 小節第 ${step / 4 + 1} 拍${event ? `，力度 ${event.velocity}` : '，休止'}${mark ? `，${mark.label}` : ''}`;
+              const label = `${INSTRUMENT_LABELS[instrument]}，${describeBeat(bar * 4 + step / 4)}${event ? `，力度 ${event.velocity}` : '，休止'}${mark ? `，${mark.label}` : ''}`;
               const classes = [step % 4 === 0 ? 'practice-beat-start' : '', event ? 'practice-event' : '', mark ? `practice-mark-${mark.kind}` : '',
-                cursorStep === bar * 16 + step ? 'practice-cursor' : ''].filter(Boolean).join(' ');
+                mark?.cited ? 'practice-cited' : '', cursorStep === bar * 16 + step ? 'practice-cursor' : ''].filter(Boolean).join(' ');
               return <td key={step} className={classes} aria-label={label} title={label}>
                 {event ? <span className="practice-hit" style={{ '--hit-level': event.velocity / 127 } as CSSProperties} aria-hidden="true" />
                   : <span className="practice-rest" aria-hidden="true">·</span>}
+                {mark && mark.kind !== 'ontime' && <span className="practice-cell-timing" aria-hidden="true">
+                  {{ early: '早', late: '晚', miss: '漏' }[mark.kind]}</span>}
               </td>;
             })}
           </tr>)}</tbody>
