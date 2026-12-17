@@ -1,10 +1,10 @@
 # OpenRouter 設定與實測
 
-2026-11-01。[目前狀態](STATUS.md) · [B啟動](../../README.md) · [歷史免費選型／缺憑證紀錄](../evidence/README.md)
+[目前狀態](STATUS.md) · [啟動](../../README.md) · [模型選型與效能評估](../../evaluation/README.md)
 
 ## 目前使用方式
 
-本機與.env.example選openrouter／google/gemini-2.5-flash-lite，已取得真實對話、D／UI與多輪結果；此模型按量付費，不是免費端點。Python的DEFAULT_OPENROUTER_MODEL仍是xingchen-agi/xing4.0-29b-a4b:free，只有未指定SYNQIT_LLM_MODEL時才使用，不能把範例設定與程式fallback預設混稱。
+`.env.example` 使用 OpenRouter 的按量付費 `google/gemini-2.5-flash-lite`，歷史真實驗收使用過這個組合。選用 OpenRouter 且未指定 `SYNQIT_LLM_MODEL` 時，程式預設為 `xingchen-agi/xing4.0-29b-a4b:free`，可用性依供應商路由。
 
 ```dotenv
 OPENROUTER_API_KEY=只在本機填寫
@@ -18,7 +18,7 @@ SYNQIT_GENERATION_TIMEOUT=130
 
 ## Transport與費用
 
-固定https://openrouter.ai/api/v1/chat/completions。現行chat-practice-v1.1使用供應商可接受的簡化JSON Schema約束回覆結構，完整Contract與D仍在本機驗；固定條件生成用JSON object。每次送出仍是一個模型呼叫，近期上下文放同次請求，不是先解讀再生成。
+OpenRouter 使用 `https://openrouter.ai/api/v1/chat/completions`。對話生成及付費路由的 Tutor／Verifier 使用簡化 JSON Schema 約束結構，Host 再依共用契約檢查。固定條件生成用 JSON object。對話生成每次送出一次模型呼叫，跟打建議則為兩個角色分別呼叫模型。
 
 只允許:free或已核准的google/gemini-2.5-flash-lite，不自動轉付費模型。付費路由限制輸入單價US$0.10／輸出US$0.40每百萬tokens、固定請求費0、輸出最多8192 tokens、system＋user最多20000 UTF-8 bytes；無自動HTTP重試、無跨模型fallback。這不是帳號累計花費上限，後續操作仍計費，可另在OpenRouter設定key額度。
 

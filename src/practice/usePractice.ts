@@ -288,7 +288,7 @@ export function usePractice(api: PracticeApi, active: boolean, createPlayer: Pla
       setChatResult(value);setChatDefaults(request.defaults);setChatTurns(turns=>[...turns,{response:value,defaults:request.defaults}]);
       if (value.verification !== 'rejected') setInputText('');
       setGenerationStatus('ready');setTextChanged(false);
-      setNotice(value.verification==='passed'?'律動已通過 D，可啟用聲音播放。':value.verification==='skipped'?'D 未執行，僅預覽、不播放。':value.verification==='rejected'?'D 未通過；保留模型回覆與譜面預覽，不播放。':'模型已回覆；這次沒有生成鼓譜。');
+      setNotice(value.verification==='passed'?'律動已通過 D，可啟用聲音播放。':value.verification==='skipped'?'D 未執行，僅預覽、不播放。':value.verification==='rejected'?'D 未通過；保留模型回覆與譜面預覽，不播放。':'已收到回覆；這次沒有生成鼓譜。');
     } catch(error) {
       if(serial!==epoch.current || controller.signal.aborted || !activeRef.current || currentApi.current!==api)return;
       setGenerationError(error instanceof Error?error:new Error(messageOf(error)));setGenerationStatus('error');setNotice('回覆失敗，可手動重試。');

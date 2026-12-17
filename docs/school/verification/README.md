@@ -1,6 +1,6 @@
 # 驗證紀錄與案例指南
 
-[期末交付要求](../../team/README.md) · [原始紀錄政策](../../../evaluation/records/README.md) · [MCP 設計](../mcp/BLUEPRINT.md)
+[期末交付要求](../../team/README.md) · [原始紀錄政策](../../../evaluation/records/README.md) · [現行 MCP 架構](../../development/architecture.md#practice-執行路徑)
 
 ## 本次要交什麼
 

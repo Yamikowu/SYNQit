@@ -16,7 +16,8 @@ import PadSetup from './PadSetup';
 import PatternGrid from './PatternGrid';
 import PracticeForm from './PracticeForm';
 import RequestInput from './RequestInput';
-import { validatePattern } from './pattern';
+import { sameEvents, validatePattern } from './pattern';
+import { buildPracticeStages, measurePracticeStage, type PracticeStage } from './progression';
 import { drumTarget, originalMidiHits, practiceMidiHits } from './rhythm-output';
 import { KEYBOARD_PADS, keysForDrum, requiredInstruments } from './pads';
 import { createSettings, type PracticeMode, type PracticeSettings } from './settings';
@@ -31,6 +32,7 @@ type Rhythm = {
   pattern: PracticePattern; label: string; generation?: GenerationSuccess; preset?: DrumPreset; example?: boolean;
   origin?: PracticeOrigin;
   difficulty?: Difficulty;
+  progression?: { stages: PracticeStage[]; index: number };
 };
 type PracticeOrigin = { rhythm: Rhythm; review: FollowReview };
 type Audition = 'practice' | 'original' | 'generated' | 'score';
@@ -103,7 +105,7 @@ function PracticeWorkspace({ active, api, mode, createPlayer, keyboardBindings, 
   const audioReady = flow.audioEnabled && (midiMode || flow.samplesStatus === 'ready');
   const inputName = source === 'keyboard' ? (sampleKeys ? '預設鍵位' : '綁定頁鍵位') : pads.selected?.name ?? '';
   const startInput = { pattern, source, inputId: pads.inputId, inputName,
-    inputConnected: pads.inputConnected, bindings: pads.bindings, keys, audioReady };
+    inputConnected: pads.inputConnected, bindings: pads.bindings, keys, audioReady, skipAdvice: !!current?.progression };
   const blocker = midiMode && !midiReady ? '請先在頁首選擇 MIDI Output。' : followBlocker(startInput);
   const showPads = !!pattern && !follow.running && padSetupOpen;
   const keyboardHint = source === 'keyboard' && pattern && !blocker ? requiredInstruments(pattern)
@@ -113,6 +115,10 @@ function PracticeWorkspace({ active, api, mode, createPlayer, keyboardBindings, 
   const previewPlaying = (midiMode ? output.previewing : flow.playing) ? audition : null;
   const scoring = follow.phase === 'scoring';
   const marks = useMemo(() => follow.scored ? resultMarks(follow.scored.success.result) : undefined, [follow.scored]);
+  const progression = current?.progression;
+  const scoredPattern = follow.scored?.request.pattern;
+  const stageResult = progression && pattern && follow.scored && scoredPattern?.bpm === pattern.bpm && sameEvents(scoredPattern, pattern)
+    ? measurePracticeStage(follow.scored.success.result) : null;
 
   const stopAudition = useCallback(() => {
     auditionRevision.current += 1;
@@ -277,6 +283,30 @@ function PracticeWorkspace({ active, api, mode, createPlayer, keyboardBindings, 
     } catch { setRhythmError(true); }
   }
 
+  function applyPracticeStage(origin: PracticeOrigin, stages: PracticeStage[], index: number) {
+    const stage = stages[index];
+    if (!stage) return;
+    stopAudition();
+    flow.stop();
+    setAdviceEditor(null);
+    focusScore.current = true;
+    acceptRhythm({
+      ...stage, preset: origin.rhythm.preset, example: origin.rhythm.example,
+      origin, progression: { stages, index },
+    });
+  }
+
+  function startProgression(instrument: InstrumentId) {
+    const origin = practiceOrigin();
+    if (!origin || follow.running || scoring) return;
+    applyPracticeStage(origin, buildPracticeStages(origin.rhythm.pattern, instrument), 0);
+  }
+
+  function advanceProgression() {
+    if (!current?.origin || !progression || !stageResult?.passed || follow.running || generating || scoring) return;
+    applyPracticeStage(current.origin, progression.stages, progression.index + 1);
+  }
+
   function returnToOriginal() {
     if (!current?.origin || follow.running) return;
     stopAudition();
@@ -431,9 +461,11 @@ function PracticeWorkspace({ active, api, mode, createPlayer, keyboardBindings, 
             </div>}
             {flow.chatResult && !editorResult && <div className="practice-ai-preview" role="status">
               <p>{flow.chatResult.reply}</p>
-              {flow.chatResult.verification === 'none' ? <p>這次只收到文字回覆。可補充需求或直接指定練習條件。</p>
-                : flow.chatResult.verification === 'skipped' ? <p>本次跳過 D 規則檢查，鼓譜僅供預覽。開啟檢查後再送出，即可取得可跟打的節奏。</p>
-                  : <p>這份鼓譜未通過規則檢查，目前僅供預覽。</p>}
+              {flow.chatResult.verification === 'none' && flow.chatResult.generation.provider !== 'synqit' &&
+                <p>這次只收到文字回覆。可補充需求或直接指定練習條件。</p>}
+              {flow.chatResult.verification === 'skipped' &&
+                <p>本次跳過 D 規則檢查，鼓譜僅供預覽。開啟檢查後再送出，即可取得可跟打的節奏。</p>}
+              {flow.chatResult.verification === 'rejected' && <p>這份鼓譜未通過規則檢查，目前僅供預覽。</p>}
               {chatRuleErrors.length > 0 && <>
                 <ul aria-label="鼓譜未通過的規則">{chatRuleErrors.map(error => <li key={`${error.code}:${error.path}`}>{error.message}</li>)}</ul>
                 {textMode && !adviceEditor && <button type="button" className="practice-secondary" disabled={generating || follow.running}
@@ -453,6 +485,7 @@ function PracticeWorkspace({ active, api, mode, createPlayer, keyboardBindings, 
             <div className="practice-score-heading">
               <h2 id="practice-score-title" ref={scoreHeading} tabIndex={-1}>跟著打</h2>
               <p>{current.label} <span aria-hidden="true">·</span> 四小節
+                {progression && <> <span aria-hidden="true">·</span> 分級練習第 {progression.index + 1}／{progression.stages.length} 級</>}
                 {current.generation?.request.difficulty === 'advanced' && <> <span aria-hidden="true">·</span> 進階</>}
               </p>
             </div>
@@ -524,6 +557,11 @@ function PracticeWorkspace({ active, api, mode, createPlayer, keyboardBindings, 
           <FollowResult scored={follow.scored} adviceStatus={follow.adviceStatus} advice={follow.advice} adviceError={follow.adviceError}
             onRetryAdvice={() => void follow.requestAdvice()} onUseAdvice={useAdvice} fixture={fixture}
             onGenerateFromAdvice={api.chat && !generating ? openAdviceEditor : undefined}
+            progressionDrums={current && !progression ? requiredInstruments((current.origin?.rhythm ?? current).pattern) : undefined}
+            onStartProgression={generating ? undefined : startProgression}
+            stage={progression ? {
+              result: stageResult, hasNext: progression.index + 1 < progression.stages.length, onAdvance: advanceProgression,
+            } : undefined}
             onRepeat={() => {
               if (!current) return;
               stopAudition();

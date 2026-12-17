@@ -13,7 +13,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from jsonschema.exceptions import ValidationError
 
-from contracts.models import ChatPracticeRequest, Difficulty, PlannerCandidate, PracticePattern, PracticeRequest, ValidatePractice
+from contracts.models import ChatPracticeRequest, Difficulty, InstrumentId, PlannerCandidate, PracticePattern, PracticeRequest, ValidatePractice
 from contracts.validation import validate_contract
 from server.api.generation_validation import build_targeted_practice, verify_generation
 from server.api.interpretation import compatible
@@ -49,6 +49,35 @@ ADVANCED_REQUEST = re.compile(
     r"|(?:再|在)(?:難|複雜)(?:一點|一點點)",
     re.IGNORECASE,
 )
+SINGLE_DRUM_REQUEST = re.compile(
+    r"(?:請|幫我)?(?:先)?(?:單獨(?:打|練)|只(?:打|練|用)|改成只(?:打|練|用)?|改(?:成)?練)"
+    r"(小鼓|snare|大鼓|kick|踩鈸|踩镲|hi-?hat)(?:的?鼓件)?",
+    re.IGNORECASE,
+)
+DRUM_NAMES: dict[str, InstrumentId] = {
+    "小鼓": "snare", "snare": "snare", "大鼓": "kick", "kick": "kick",
+    "踩鈸": "hihat", "踩镲": "hihat", "hi-hat": "hihat", "hihat": "hihat",
+}
+DRUM_LABELS = {"snare": "小鼓", "kick": "大鼓", "hihat": "踩鈸"}
+
+
+def conflicting_drum_request(text: str, reference: PracticePattern, targets: list[int]) -> str | None:
+    requested: set[InstrumentId] = set()
+    for clause in re.split(r"[\n，。！？、；,.!?;]+", text):
+        match = SINGLE_DRUM_REQUEST.fullmatch(re.sub(r"\s+", "", clause))
+        if match:
+            requested.add(DRUM_NAMES[match[1].lower()])
+    if len(requested) > 1:
+        return "這次指定了不只一種單練鼓件。請到跟打結果的「分級練習」選一種鼓件。"
+    if not requested:
+        return None
+    drum = next(iter(requested))
+    if any(reference["events"][index]["instrumentId"] != drum for index in targets):
+        label = DRUM_LABELS[drum]
+        if not any(event["instrumentId"] == drum for event in reference["events"]):
+            return f"這次指定單練{label}，但這份評分參考譜沒有{label}拍點。請從跟打結果選擇原譜有的鼓件，或換一份含{label}的譜。"
+        return f"這次指定單練{label}，跟原建議引用的鼓件不同。已保留目前的譜和成績，請到跟打結果的「分級練習」選擇{label}。"
+    return None
 
 
 def source_pattern(request: ChatPracticeRequest) -> object:
@@ -123,12 +152,14 @@ def register_chat(app: FastAPI, destination: Path, deadline: float, verifier: Va
             reference = request.get("referencePattern")
             targets = request.get("practiceTargetIndices", [])
             inherited = request.get("referenceDifficulty")
+            clarification = None
             if (targets or inherited) and (reference is None or not request["verify"]):
                 raise ValueError("Practice targets and inherited difficulty need a verified reference")
             model_prompt = PROMPT
             if targets and reference is not None:
                 if any(index >= len(reference["events"]) for index in targets):
                     raise ValueError("Unknown practice target")
+                clarification = conflicting_drum_request(request["inputText"], reference, targets)
                 inherited = inherited or reference_difficulty(reference)
                 context_payload["practiceTargets"] = [
                     {"beat": reference["events"][index]["beat"],
@@ -159,6 +190,18 @@ def register_chat(app: FastAPI, destination: Path, deadline: float, verifier: Va
             write_record(directory, 'request', {'requestId': request_id, 'request': request['defaults'], 'inputText':request['inputText'],
                          'verificationMode':'enforced' if request['verify'] else 'skipped', 'stage':'chat','requestRole':'defaults'})
             write_record(directory, 'chat-input', request)
+            if clarification:
+                body: dict[str, object] = {
+                    'version': 2, 'ok': True, 'requestId': request_id, 'clientRequestId': client_id,
+                    'inputText': request['inputText'], 'reply': clarification, 'verification': 'none',
+                    'generation': {'provider': 'synqit', 'model': 'host-rules', 'promptVersion': 'practice-target-conflict-v1'},
+                }
+                validate_contract('ChatPracticeSuccess', body)
+                write_record(directory, 'chat-response', body)
+                write_record(directory, 'outcome', {'requestId': request_id, 'status': 200, 'verification': 'none',
+                             'reason': 'practice_target_conflict', 'modelCalled': False,
+                             'elapsedMs': (time.monotonic() - started) * 1000})
+                return JSONResponse(body)
             async def fetch_text() -> str:
                 text = await call_model(model_prompt, user_prompt, generation, transport=transport)
                 write_record(directory, 'raw-chat', {'modelText':text, 'rawResponse':text, 'generation':generation, 'errorCode':None})
@@ -183,7 +226,7 @@ def register_chat(app: FastAPI, destination: Path, deadline: float, verifier: Va
             parsed = parse_candidate_response(raw, generation)
             if not isinstance(parsed, dict) or set(parsed) - {'reply','request','candidate'} or not isinstance(parsed.get('reply'),str) or not parsed['reply'].strip():
                 raise PlannerError('LLM_OUTPUT_INVALID','模型對話格式無效。',generation=generation)
-            body: dict[str, object] = {'version':2,'ok':True,'requestId':request_id,'clientRequestId':client_id,
+            body = {'version':2,'ok':True,'requestId':request_id,'clientRequestId':client_id,
                                      'inputText':request['inputText'],'reply':parsed['reply'],'generation':generation,'verification':'none'}
             unchanged = False
             if (parsed.get('candidate') is not None) != (parsed.get('request') is not None):

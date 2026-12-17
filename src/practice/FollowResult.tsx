@@ -1,4 +1,4 @@
-import type { Advice, EventTiming, EvidenceMetric, PracticeAdviceSuccess, PracticeFeedback, ScoreRequest, ScoreResult } from '../../contracts';
+import type { Advice, EventTiming, EvidenceMetric, InstrumentId, PracticeAdviceSuccess, PracticeFeedback, ScoreRequest, ScoreResult } from '../../contracts';
 import ErrorPanel from './ErrorPanel';
 import { eventTiming, ON_TIME_WINDOW_MS } from './follow-contract';
 import { describeBeat, sameEvents } from './pattern';
@@ -112,10 +112,14 @@ function AdviceView({ status, advice, error, onRetry, onUse, fixture, pattern, o
   </section>;
 }
 
-export default function FollowResult({ scored, adviceStatus, advice, adviceError, onRetryAdvice, onUseAdvice, onGenerateFromAdvice, onRepeat, fixture }: {
+export default function FollowResult({ scored, adviceStatus, advice, adviceError, onRetryAdvice, onUseAdvice, onGenerateFromAdvice,
+  onRepeat, fixture, progressionDrums, onStartProgression, stage }: {
   scored: ScoredTake; adviceStatus: 'idle' | 'loading' | 'ready' | 'error'; advice: PracticeAdviceSuccess | null; adviceError: Error | null;
   onRetryAdvice: () => void; onUseAdvice: (advice: Advice) => void; onRepeat?: () => void; fixture: boolean;
   onGenerateFromAdvice?: (feedback: PracticeFeedback) => void;
+  progressionDrums?: InstrumentId[];
+  onStartProgression?: (instrument: InstrumentId) => void;
+  stage?: { result: { onTime: number; passed: boolean } | null; hasNext: boolean; onAdvance: () => void };
 }) {
   const { request, success, source, inputName, clock } = scored;
   const feedback = advice?.feedback;
@@ -139,12 +143,34 @@ export default function FollowResult({ scored, adviceStatus, advice, adviceError
       <span className="practice-mark-ontime">準時</span><span className="practice-mark-early">早</span>
       <span className="practice-mark-late">晚</span><span className="practice-mark-miss">漏打</span>
     </div>
-    <AdviceView status={adviceStatus} advice={advice} error={adviceError} onRetry={onRetryAdvice} onUse={onUseAdvice} fixture={fixture}
-      pattern={request.pattern} offsets={byPattern} />
-    {onGenerateFromAdvice && feedback && <button type="button" className="practice-secondary"
+    {stage ? <section className="practice-advice" aria-label="分級練習">
+      <h3>分級練習</h3>
+      <p>達標需要至少 80% 的譜面拍點在 ±{ON_TIME_WINDOW_MS} ms 內，且沒有多打。</p>
+      {stage.result && <p role="status">這次準時 {stage.result.onTime}／{result.expectedCount} 擊，多打 {result.extraCount} 擊。
+        {stage.result.passed ? (stage.hasNext ? '已達標，可以進到下一級。' : '已達標，完成分級練習。') : '還未達標，請再練這一級。'}</p>}
+      {stage.result?.passed && stage.hasNext && <button type="button" className="practice-primary" onClick={stage.onAdvance}>下一級</button>}
+    </section> : <AdviceView status={adviceStatus} advice={advice} error={adviceError} onRetry={onRetryAdvice} onUse={onUseAdvice} fixture={fixture}
+      pattern={request.pattern} offsets={byPattern} />}
+    {!stage && onGenerateFromAdvice && feedback && <button type="button" className="practice-secondary"
       onClick={() => onGenerateFromAdvice(feedback)}>根據這則建議產生練習</button>}
+    {!stage && !!progressionDrums?.length && onStartProgression &&
+      <form key={scored.takeId} className="practice-advice" aria-label="分級練習" onSubmit={event => {
+        event.preventDefault();
+        const selected = new FormData(event.currentTarget).get('instrument');
+        const drum = progressionDrums.find(instrument => instrument === selected);
+        if (drum) onStartProgression(drum);
+      }}>
+        <h3>分級練習</h3>
+        <div className="practice-action-row">
+          <label>單練鼓件 <select name="instrument" defaultValue="" required>
+            <option value="" disabled>選擇鼓件</option>
+            {progressionDrums.map(drum => <option key={drum} value={drum}>{INSTRUMENT_LABELS[drum]}</option>)}
+          </select></label>
+          <button type="submit" className="practice-secondary">開始分級練習</button>
+        </div>
+      </form>}
     {onRepeat &&
-      <button type="button" className="practice-secondary" onClick={onRepeat}>用原譜再練</button>}
+      <button type="button" className="practice-secondary" onClick={onRepeat}>{stage ? '再練這一級' : '用原譜再練'}</button>}
     <details className="practice-details">
       <summary>逐拍明細（原譜 {result.expectedCount} 擊、實際 {result.performedCount} 擊）</summary>
       <p>容許誤差 ±{request.options.hitWindowMs} ms。平均絕對偏差 {result.meanAbsoluteOffsetMs === null ? '無命中資料' : ms(result.meanAbsoluteOffsetMs)}。</p>

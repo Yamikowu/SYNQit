@@ -121,7 +121,7 @@ export default function ModelResponses({ flow, api, active, fixture, locked, onS
       {flow.chatTurns.length > 0 && <div className="practice-chat-history" aria-label="對話紀錄">
         {flow.chatTurns.map((turn, index) => <section key={`${turn.response.requestId}-${index}`} aria-label={`第 ${index + 1} 組對話`}>
           <div className="practice-chat-user"><strong>你</strong><p>{turn.response.inputText}</p></div>
-          <div className="practice-chat-assistant"><strong>AI</strong><p>{turn.response.reply}</p>
+          <div className="practice-chat-assistant"><strong>{turn.response.generation.provider === 'synqit' ? '系統' : 'AI'}</strong><p>{turn.response.reply}</p>
             {turn.response.candidateJson !== undefined && <>
               <small>{turn.response.verification === 'passed' ? '已通過規則檢查' : '僅供預覽'}</small>
               <button type="button" className="practice-secondary" onClick={() => onSelectTurn(index)} disabled={locked}>

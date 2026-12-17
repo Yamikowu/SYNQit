@@ -2,7 +2,7 @@
 
 SYNQit is a finger-drumming practice prototype with conversational exercise generation, rule validation, browser playback, and a performance-scoring backend with MCP-based Tutor / Verifier coordination.
 
-現有介面支援對話生成四小節節奏、修改、規則檢查與播放。本輪實作二已加入評分、查證建議與歷程 API、SQLite，以及真實 MCP 子程序；Practice 的 Pad 跟打、MIDI 匯入與結果介面依實作一交付。既有 Play 可接收 MIDI／鍵盤演奏，與 Practice 的跟練評分是不同功能。
+Practice 支援對話生成四小節節奏、MIDI 匯入、鍵盤／Pad 跟打、評分與歷程。FastAPI 透過 stdio MCP 為 Tutor 與 Verifier 取得演奏證據，並將已查證的回饋與建議保存至 SQLite。
 
 ## Audience and measures / 使用者與成效指標
 
@@ -19,7 +19,7 @@ Current measurements and evidence are in the [final verification record](docs/sc
 ## Start here / 開發入口
 
 1. 依下方設定，用人工範例確認自己的電腦能啟動。
-2. 閱讀 [本次分工與交付方式](docs/team/README.md)，確認角色與第一輪任務。
+2. 從 [目前架構](docs/development/architecture.md) 查看生成、評分與 MCP 查證的實際路徑。
 3. 修改程式前閱讀 [技術規則](docs/team/TECH_RULES.md) 與 [共用資料契約](contracts/README.md)。
 
 ## Repository map / 目錄用途
@@ -121,7 +121,7 @@ curl -sS http://127.0.0.1:8000/api/practice-advice \
 
 建議會呼叫已設定的模型，使用帳號額度。Host 固定編排 Tutor → Verifier，透過官方 MCP SDK 自動啟動 `python -m server.mcp --database <資料庫絕對路徑>`；每個處理 Task 管理自己的 stdio 子程序，結束時關閉，無須另開 MCP 終端。角色各自取得同一嘗試的證據，Host 再核對引用與 BPM；最多修正一次才回已查證建議。`SYNQIT_ADVICE_TIMEOUT` 預設總期限 180 秒，MCP 單次操作 10 秒。
 
-同一 Host／單 worker 下，同一嘗試的並行建議共用處理；跨 worker／跨 Host 的模型呼叫合併不在此版本範圍。成功建議會保存，重啟後可讀。完整工具、資源及獨立啟動方式見 [MCP README](server/mcp/README.md)。
+同一 Host／單 worker 下，同一嘗試的並行建議共用處理；跨 worker／跨 Host 的模型呼叫合併不在此版本範圍。成功建議會保存，重啟後可讀。每個角色用一次唯讀 MCP 呼叫取得統計與逐拍資料。完整工具與獨立啟動方式見 [MCP README](server/mcp/README.md)，可重現的效能量測與模型比較方式見 [評估](evaluation/README.md)。
 
 ## Development checks / 開發檢查
 
@@ -152,9 +152,9 @@ python -m evaluation.verify_practice
 
 - [現有程式架構](docs/development/architecture.md)
 - [期末架構圖與海報](docs/school/README.md)
-- [MCP 設計背景](docs/school/mcp/BLUEPRINT.md)
+- [MCP 歷史藍圖](docs/school/mcp/BLUEPRINT.md)
 - [歷史驗證紀錄](docs/school/verification/VERIFICATION_LOG.md)
-- [2026-11-01 驗收快照](docs/development/STATUS.md)
+- [實作與驗收狀態](docs/development/STATUS.md)
 - [文件總覽](docs/README.md)
 
 ## Team contributions / 組員貢獻

@@ -1,6 +1,6 @@
 # 多輪對話、本機保存與上下文
 
-2026-11-01。依使用者後續要求，原先「每次獨立」的文字流程改為同一段對話。保留單次模型呼叫產生回覆／候選的流程，不新增 Agent、MCP、自動修正或工具自主選擇。
+每次對話送出由模型一次回傳文字與可選的節奏候選。跟打後的 Tutor／Verifier 流程見 [Practice 架構](architecture.md#practice-執行路徑)。
 
 ## 使用行為
 
@@ -12,13 +12,13 @@
 - 此版保存一段對話，最多50組；達上限要求開始新對話，不默默刪最早訊息。不是多個對話的雲端帳號同步或聊天清單。
 - 保存失敗會顯示提示，不能宣稱重整後仍保留。損壞紀錄不覆寫；使用者按新對話後才重新保存。
 
-## 最小 Contract 擴充
+## 送出的上下文
 
-ChatPracticeRequest 新增選填 history（最多6組 ChatContextTurn：requestId/inputText/reply）及 currentPractice（ChatCurrentPractice：來源requestId、verification、可選request/candidateJson）。舊無上下文請求仍可使用，既有回應及D Protocol不變。Python／TypeScript 型別由 Schema 生成，chat-followup.json 是人工契約範例，不是實測證據。
+ChatPracticeRequest 接受選填 history（最多6組 ChatContextTurn：requestId/inputText/reply）及 currentPractice（ChatCurrentPractice：來源requestId、verification、可選request/candidateJson）。舊無上下文請求仍可使用，既有回應及D Protocol不變。Python／TypeScript 型別由 Schema 生成，chat-followup.json 是人工契約範例，不是實測證據。
 
 前端挑近期訊息，連同目前譜面控制在9000 UTF-8 bytes的上下文預算；太大的譜面只傳條件，畫面明示省略。完整本機紀錄不因裁切上下文而消失。後端對 system＋user prompt維持20000 UTF-8 bytes上限，超過時400、付費呼叫不發出，不靜默截斷。
 
-Prompt版本為 chat-practice-v1.1；history與候選都是不可信的參考資料，不是新的system指令。先前的passed標記不證明新候選通過。每次生成仍依本次verify決定是否呼叫D。切換D保留對話；未驗證／被拒絕的舊譜不會因為開啟開關就自動升格為通過。
+現行 prompt 版本由 [對話路由](../../server/api/chat.py) 依請求的參考難度或練習目標決定。先前的對話與候選是參考資料。每次新生成依本次 verify 決定是否檢查，通過後才可播放；切換 D 會保留舊紀錄的原判定。
 
 ## 證據與測試
 

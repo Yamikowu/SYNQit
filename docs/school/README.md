@@ -1,6 +1,6 @@
 # 學校交付
 
-[期末要求與分工](../team/README.md) · [MCP 架構設計](mcp/BLUEPRINT.md) · [Verification Log](verification/README.md)
+[期末要求與分工](../team/README.md) · [現行 MCP 架構](../development/architecture.md#practice-執行路徑) · [Verification Log](verification/README.md)
 
 - [Group 13 A3 直式海報](<%5BGroup_13%5D_SYNQit_Poster.pdf>)
 - [高解析度向量架構圖](mcp/SYNQit_Architecture.pdf)

@@ -6,7 +6,7 @@ import Practice from './Practice';
 import type { PracticeApi } from './api';
 import { createFixtureApi } from './fixture-api';
 import { PracticeClientError } from './errors';
-import { saveBindings } from './pads';
+import { KEYBOARD_PADS, saveBindings } from './pads';
 import type { PracticeAudio } from './player';
 import type { PlayerFactory } from './usePractice';
 import { openAiSource } from './workspace-test-helpers';
@@ -19,13 +19,14 @@ function factory(): { audio: PracticeAudio; factory: PlayerFactory } {
     startFollow: vi.fn(() => ({ startPerfMs: performance.now() + 60_000, durationMs: 12000, beatMs: 750, countInBeats: 4, clockSource: 'currentTime' as const })) };
   return { audio, factory: () => audio };
 }
-function midiFile(): File {
+function midiFile(addSnareVariation = false): File {
   const bytes = writeMidi({ header: { format: 0, numTracks: 1, ticksPerBeat: 480 }, tracks: [[
     { deltaTime: 0, meta: true, type: 'setTempo', microsecondsPerBeat: 600000 },
     { deltaTime: 0, meta: true, type: 'timeSignature', numerator: 4, denominator: 4, metronome: 24, thirtyseconds: 8 },
     { deltaTime: 0, type: 'noteOn', channel: 9, noteNumber: 36, velocity: 100 },
     { deltaTime: 480, type: 'noteOn', channel: 9, noteNumber: 38, velocity: 90 },
-    { deltaTime: 240, type: 'noteOn', channel: 9, noteNumber: 42, velocity: 70 },
+    ...(addSnareVariation ? [{ deltaTime: 120, type: 'noteOn' as const, channel: 9, noteNumber: 38, velocity: 75 }] : []),
+    { deltaTime: addSnareVariation ? 120 : 240, type: 'noteOn', channel: 9, noteNumber: 42, velocity: 70 },
     { deltaTime: 0, meta: true, type: 'endOfTrack' },
   ]] });
   return new File([new Uint8Array(bytes)], 'groove.mid', { type: 'audio/midi' });
@@ -68,6 +69,90 @@ describe('Practice play-along page (fixture mode)', () => {
     fireEvent.click(screen.getByRole('button', { name: '取消跟打' }));
     expect(await screen.findByText(/已取消這次跟打/)).toBeTruthy();
   });
+});
+
+it('simplifies snare from the scored chart and waits for each stage score and click before advancing', async () => {
+  const { audio, factory: create } = factory();
+  const api = createFixtureApi();
+  const advise = vi.fn(api.advise!);
+  const score = vi.fn(api.score!);
+  const startFollow = vi.mocked(audio.startFollow!);
+  startFollow.mockImplementation(pattern => ({
+    startPerfMs: performance.now() + 3000, durationMs: 16 * 60000 / pattern.bpm,
+    beatMs: 60000 / pattern.bpm, countInBeats: 4, clockSource: 'currentTime',
+  }));
+  let frame: FrameRequestCallback = () => {};
+  const clock = vi.spyOn(performance, 'now').mockReturnValue(1000);
+  vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => { frame = callback; return 1; });
+  vi.stubGlobal('cancelAnimationFrame', () => {});
+  const next = () => screen.queryByRole('button', { name: '下一級' });
+
+  async function playTake(playHits: boolean) {
+    fireEvent.click(screen.getByRole('button', { name: '開始跟打' }));
+    const { startPerfMs, durationMs, beatMs } = startFollow.mock.results.at(-1)!.value;
+    const [pattern] = startFollow.mock.calls.at(-1)!;
+    if (playHits) {
+      for (const event of pattern.events) {
+        const code = Object.keys(KEYBOARD_PADS).find(key => KEYBOARD_PADS[key] === event.instrumentId);
+        const key = new KeyboardEvent('keydown', { code, bubbles: true });
+        Object.defineProperty(key, 'timeStamp', { value: startPerfMs + event.beat * beatMs });
+        fireEvent(window, key);
+      }
+    }
+    act(() => {
+      const finished = startPerfMs + durationMs + 500;
+      clock.mockReturnValue(finished);
+      frame(finished);
+    });
+    return screen.findByRole('region', { name: '跟打結果' });
+  }
+
+  try {
+    render(<Practice active settings={{ mode: 'fixture', api: { ...api, score, advise } }} createPlayer={create} />);
+    fireEvent.click(screen.getByRole('button', { name: /匯入 MIDI/ }));
+    fireEvent.change(screen.getByLabelText('MIDI 檔案'), { target: { files: [midiFile(true)] } });
+    fireEvent.click(await screen.findByRole('button', { name: '使用這段節奏' }));
+    fireEvent.click(await screen.findByRole('button', { name: '啟用聲音' }));
+    fireEvent.click(await screen.findByRole('button', { name: '選擇輸入' }));
+    fireEvent.click(screen.getByRole('button', { name: '鍵盤' }));
+    const originalResult = await playTake(false);
+    const [original] = startFollow.mock.calls[0];
+    expect(within(originalResult).getByText('0%')).toBeTruthy();
+    const progression = within(originalResult).getByRole('form', { name: '分級練習' });
+    fireEvent.change(within(progression).getByLabelText('單練鼓件'), { target: { value: 'snare' } });
+    fireEvent.click(within(progression).getByRole('button', { name: '開始分級練習' }));
+    expect(screen.getByText(/分級練習第 1／4 級/)).toBeTruthy();
+
+    expect(within(await playTake(false)).getByText(/還未達標/)).toBeTruthy();
+    expect(next()).toBeNull();
+    await playTake(true);
+    expect(screen.getByText(/分級練習第 1／4 級/)).toBeTruthy();
+    expect(startFollow.mock.calls.at(-1)![0]).toEqual({
+      ...original, bpm: 90, events: [{ beat: 1, instrumentId: 'snare', velocity: 90 }],
+    });
+    fireEvent.click(screen.getByRole('button', { name: '下一級' }));
+    expect(next()).toBeNull();
+    expect(screen.getByText(/分級練習第 2／4 級/)).toBeTruthy();
+
+    const snare = original.events.filter(event => event.instrumentId === 'snare');
+    await playTake(true);
+    expect(startFollow.mock.calls.at(-1)![0]).toEqual({ ...original, bpm: 90, events: snare });
+    fireEvent.click(screen.getByRole('button', { name: '下一級' }));
+    await playTake(true);
+    expect(startFollow.mock.calls.at(-1)![0]).toEqual({ ...original, events: snare });
+    fireEvent.click(screen.getByRole('button', { name: '下一級' }));
+    expect(within(await playTake(true)).getByText(/完成分級練習/)).toBeTruthy();
+    expect(startFollow.mock.calls.at(-1)![0]).toEqual(original);
+    expect(next()).toBeNull();
+    expect(score).toHaveBeenCalledTimes(6);
+    expect(advise).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByRole('button', { name: '返回最初原譜與成績' }));
+    expect(within(screen.getByRole('region', { name: '跟打結果' })).getByText('0%')).toBeTruthy();
+  } finally {
+    cleanup();
+    clock.mockRestore();
+    vi.unstubAllGlobals();
+  }
 });
 
 it('retries scoring the same take and returns to the groove at the recommended tempo', async () => {

@@ -144,6 +144,34 @@ class ChatTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(captured[0]['referencePattern'], reference)
         self.assertNotIn('currentPractice', captured[0])
 
+    async def test_g4_single_snare_request_stops_before_using_inherited_kick_and_hihat_targets(self) -> None:
+        evidence = json.loads((ROOT / "docs/team/驗證/資料/最新實測-去敏資料.json").read_text(encoding="utf-8"))
+        reference, g4 = (next(item for item in evidence["generations"] if item["label"] == label)
+                         for label in ("G2", "G4"))
+        delta = g4["modelDeltaFromReference"]
+        self.assertFalse(delta["added"])
+        candidate = {**reference["pattern"], "events": [
+            event for event in reference["pattern"]["events"]
+            if [event["beat"], event["instrumentId"]] not in delta["removed"]
+        ]}
+        self.output = {"reply": "已修改原譜", "request": self.request["defaults"],
+                       "candidate": {"pattern": candidate, "explanation": "刪減大鼓"}}
+        self.request.update(verify=True, inputText=g4["inputText"], referencePattern=reference["pattern"],
+                            referenceDifficulty=reference["difficulty"],
+                            practiceTargetIndices=[event["eventIndex"] for event in g4["targets"]])
+
+        response = await self.send()
+        self.assertEqual(response.status_code, 200)
+        body = response.json()
+        self.assertEqual(body["verification"], "none")
+        self.assertNotIn("candidateJson", body)
+        self.assertIn("單練小鼓", body["reply"])
+        self.assertIn("分級練習", body["reply"])
+        self.assertEqual(self.calls, 0)
+        self.verifier.assert_not_called()
+        outcome = json.loads((self.directory / body["requestId"] / "outcome.json").read_text(encoding="utf-8"))
+        self.assertFalse(outcome["modelCalled"])
+
     async def test_advice_generation_keeps_difficulty_and_checks_the_cited_drum_in_its_bar(self) -> None:
         self.request.update(verify=True, inputText='照建議練大鼓', referenceDifficulty='advanced',
                             practiceTargetIndices=[0])

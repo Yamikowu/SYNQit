@@ -18,7 +18,7 @@
 | POST /api/practice-advice | PracticeAdviceRequest | 200 PracticeAdviceSuccess | 400/422/503/504/500 ApiFailure |
 | GET /api/practice-attempts | 無輸入 | 200 PracticeAttemptsSuccess | 500 ApiFailure |
 
-評分、建議與歷程的期末介面見 [對接規格](#期末跟打與建議-api待實作)。下文固定條件request／envelope說明針對generate-practice；chat-practice的模型條件與D拒絕語意另見對應節。
+評分、建議與歷程的期末介面見 [對接規格](#期末跟打與建議-api)。下文固定條件request／envelope說明針對generate-practice；chat-practice的模型條件與D拒絕語意另見對應節。
 
 GET 選項包含三種 style、兩種 difficulty、三種 focus（含 requiredInstrument）、可用鼓聲、BPM 範圍與固定拍號/小節數。選項 ID 不重複且須完整涵蓋 Schema enums。中文 label/description 供 UI 顯示；Planner/Verifier 使用固定英文 ID。
 
@@ -125,7 +125,7 @@ ChatPracticeRequest 可加 history（0–6組ChatContextTurn）和currentPractic
 
 ## 期末跟打與建議 API
 
-此節供本輪前後端對接。Schema 已定義評分、建議及歷程型別；後端路由已實作。瀏覽器在本機解析 MIDI，使用者確認後以 `PracticePattern` 接入相同跟打流程。[MIDI 簡化與計時規則](RULES.md#期末-midi-簡化與跟打時間)
+本節描述現行評分、建議及歷程的 HTTP 契約。瀏覽器在本機解析 MIDI，使用者確認後以 `PracticePattern` 接入相同跟打流程。[MIDI 簡化與計時規則](RULES.md#期末-midi-簡化與跟打時間)
 
 | 方法與路徑 | 輸入 | 成功 |
 | --- | --- | --- |
@@ -144,11 +144,11 @@ ChatPracticeRequest 可加 history（0–6組ChatContextTurn）和currentPractic
 | 型別 | JSON 欄位 |
 | --- | --- |
 | `Advice` | `{action, targetBpm, evidence, message, nextPattern, drill?, source?}` |
-| `PracticeAdviceSuccess` | `{version: 2, ok: true, requestId, attemptId, advice: Advice}` |
+| `PracticeAdviceSuccess` | `{version: 2, ok: true, requestId, attemptId, advice?: Advice, feedback?: PracticeFeedback}` |
 | `PracticeAttempt` | `{attemptId, createdAt, bpm, durationMs, result: ScoreResult, advice: Advice \| null}` |
 | `PracticeAttemptsSuccess` | `{version: 2, ok: true, requestId, attempts: PracticeAttempt[]}` |
 
-帶 `?` 的欄位為選填。ID 為 32 位小寫 hex。建議及歷程回應的 `requestId` 用於追查該次 HTTP 請求，`attemptId` 指原評分紀錄。`createdAt` 為 UTC ISO 8601 字串，`durationMs` 為原譜 16 拍的毫秒數。`attempts` 最多 20 筆，依建立時間降冪，同時間以 `attemptId` 降冪，沒有資料時回空陣列。
+帶 `?` 的欄位為選填。建議成功回應須含 `advice`、`feedback` 或兩者。ID 為 32 位小寫 hex。建議及歷程回應的 `requestId` 用於追查該次 HTTP 請求，`attemptId` 指原評分紀錄。`createdAt` 為 UTC ISO 8601 字串，`durationMs` 為原譜 16 拍的毫秒數。`attempts` 最多 20 筆，依建立時間降冪，同時間以 `attemptId` 降冪，沒有資料時回空陣列。
 
 `action` 為 `repeat` 或 `slow_down`。`repeat` 使用原 BPM。`slow_down` 使用 `max(40, 原 BPM - 10)`，且原 BPM 必須大於 40。降速需至少引用一項正值的 `lateCount` 或 `missCount`。`evidence` 是非空 `{metric, value}` 陣列，同一 metric 只出現一次。metric 可取 `hitCount`、`missCount`、`extraCount`、`lateCount`、`earlyCount`、`meanAbsoluteOffsetMs`。value 為有限數值，且等於同一次嘗試的工具回應。沒有命中時，略去值為 `null` 的平均偏差。早／晚各按負／正偏差的命中數計算。
 
@@ -159,6 +159,8 @@ Verifier 依獨立取得的 MCP 證據查核提案，Host 也核對引用、練�
 Tutor 對照原譜目標、配對後的實際時間與額外敲擊，生成引述原譜事件的 `feedback`。成功回應可以只含經逐拍核對的文字建議，也可另含 `advice` 練習譜。練習譜查證未通過時仍可讀取文字建議。介面只對會改變速度或鼓點的譜面提供套用，並可返回原譜與成績。
 
 Tutor 選擇練習方法和證據索引，介面依評分的譜面、配對與偏差顯示實際小節、拍點及早晚漏打。依建議生成時，`referenceDifficulty` 保留來源 AI 譜的難度，`practiceTargetIndices` 指向 `referencePattern.events`。通過驗證的候選譜須保留每個被引用的鼓點，且同一小節、同一鼓件的拍點配置須有變化。只有速度、力度或其他小節的變化不算完成這個目標。合法候選若保留了目標鼓點，Host 可在尚未變化的目標小節替該鼓件加入鄰近拍點，再完整驗譜。
+
+明確的單鼓件要求與引用目標衝突時，`POST /api/chat-practice` 直接回文字說明，使用 `verification: "none"` 及 `generation.provider: "synqit"`。這種回應沒有候選譜，也沒有模型呼叫。使用者可改從跟打結果進入分級練習，各級沿用 `POST /api/score`。
 
 ### 新端點錯誤
 
@@ -173,6 +175,6 @@ Tutor 選擇練習方法和證據索引，介面依評分的譜面、配對與�
 
 ### 執行與保存
 
-SQLite 隨 FastAPI lifespan 建立，位於紀錄目錄內的 `practice.sqlite3`，預設為 `evaluation/records/practice.sqlite3`。同一 Host／單 worker 內，同次嘗試的建議請求共用 Task；每個 HTTP 回應仍有各自的 `requestId`。處理證據位於 `<紀錄目錄>/<attemptId>/advice/<首次請求 requestId>/`，保存兩階段工具查詢、模型原文、解析、診斷及修正前後結果。單一 HTTP 連線取消不取消共用處理；已完成建議重送及重啟後都回保存值。
+SQLite 隨 FastAPI lifespan 建立，位於紀錄目錄內的 `practice.sqlite3`，預設為 `evaluation/records/practice.sqlite3`。同一 Host／單 worker 內，同次嘗試的建議請求共用 Task；每個 HTTP 回應仍有各自的 `requestId`。處理證據位於 `<紀錄目錄>/<attemptId>/advice/<首次請求 requestId>/`，保存兩階段工具查詢、模型原文、解析、診斷及修正前後結果。各角色用一次 MCP 呼叫取得統計與逐拍證據，證據目錄同時記錄階段耗時。單一 HTTP 連線取消不取消共用處理；已保存的建議或回饋在重送及重啟後可用同一評分 ID 讀取。
 
 測試可向 `create_app` 注入 `advice_transport`，跨程序仍使用真正 MCP Client／Server。正式流程使用既有模型設定，不以替身補成功。

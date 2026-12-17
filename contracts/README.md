@@ -4,7 +4,7 @@ A維持TypeScript；B／C／D使用Python 3.12。這裡提供共享格式與人�
 
 ## 共同產品流程
 
-文字／近期對話／目前譜面→一次模型回覆與生成→依verify選擇D→對話與四小節譜顯示。D通過且前端驗過才可播放；跳過或拒絕只預覽。固定選項流程保留。評分、MCP 查證建議與 SQLite 歷程後端已新增；Practice 的 MIDI 匯入、Pad 跟打與結果介面依實作一交付。
+文字／近期對話／目前譜面→一次模型回覆與生成→依verify選擇D→對話與四小節譜顯示。D通過且前端驗過才可播放；跳過或拒絕只預覽。固定選項流程保留。Practice 的 MIDI 匯入與鍵盤／Pad 跟打共用評分介面。FastAPI 提供評分、MCP 查證建議及 SQLite 歷程。
 
 曲風為 rock / funk / hiphop，程度為 beginner / standard / advanced，重點為 steady_backbeat / offbeat_hihat / kick_coordination。v2 為直拍量化，尚無 swing/microtiming，不能宣稱還原所有曲風特徵。
 

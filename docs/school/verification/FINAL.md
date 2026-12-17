@@ -32,3 +32,7 @@ The replay creates a fresh evidence directory under `evaluation/records/`. The b
 - **Software checks.** The three MCP cases were replayed after the follow-up change. 140 frontend tests and 158 Python tests passed. Shared contracts, mypy and the production build passed. An earlier clean copy with freshly installed dependencies also built successfully and passed 28 generation and API tests. The physical Pad and external MIDI audio path require device testing. No learning gain or hardware latency was measured.
 
 Use Practice → **用 AI 建立節奏** to try the live generation path. For keyboard practice select **鍵盤** after enabling audio. If **綁定與聲音** has no keys configured, the default keys are F, J and K. The fixture launch in the [README](../../../README.md) provides an offline walkthrough.
+
+## MCP performance / MCP 效能
+
+The Host now retrieves summary counts and per-hit timing together. One full Tutor and Verifier round uses two evidence tool calls instead of four. Verifier still queries the saved take independently after the proposal. Run `python -m evaluation.benchmark_mcp` to compare both tool paths locally. [Measurement and model evaluation](../../../evaluation/README.md#mcp-查詢效能)

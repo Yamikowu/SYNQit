@@ -1,5 +1,6 @@
 # D 複習筆記：確定性檢查工具 validate_practice
 
+> 期中歷史筆記。現行程式與證據入口見 [驗證模組](../README.md)。
 > 給自己做期中報告和問答時複習用。最後更新：2026-10-29
 > 相關檔案：[service.py](../service.py)、[測試](../tests/test_service.py)、[規則 RULES.md](../../../contracts/RULES.md)、[進度報告](progress-report.md)
 

@@ -26,7 +26,7 @@
 | offbeat_hihat | hihat | 至少一個 Hi-Hat 在 base+0.5/1.5/2.5/3.5 任一位置 |
 | kick_coordination | kick | 小節第 1、3 拍有 Kick，即 base、base+2 |
 
-base=0/4/8/12。符合 focus 不代表只能出現必要拍點，仍可在允許難度/鼓聲內生成其他事件。沒有來源保留拍點規則。
+base=0/4/8/12。符合 focus 不代表只能出現必要拍點，仍可在允許難度/鼓聲內生成其他事件。此表適用於一般生成；由跟打回饋再編譜時，另有 [來源拍點保留與修改規則](API.md#下一步建議與歷程欄位)。
 
 B 在付費生成前檢查 focus/鼓聲相容，衝突回 INVALID_REQUEST；D 假設 request 已驗證，仍須驗生成譜滿足該 request。
 

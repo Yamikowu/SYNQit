@@ -16,7 +16,7 @@ export type TakeSource = 'midi' | 'keyboard';
 export type FollowPhase = 'idle' | 'countdown' | 'recording' | 'scoring' | 'scored' | 'scoreError';
 type Take = {
   id: string; pattern: PracticePattern; bindings: PadBinding[]; inputId: string; inputName: string; source: TakeSource;
-  keys: PracticeKeys;
+  keys: PracticeKeys; skipAdvice?: boolean;
   clock: FollowClock; performance: PerformanceEvent[]; request: ScoreRequest | null; closed: boolean;
 };
 export type ScoredTake = { takeId: string; request: ScoreRequest; success: ScoreSuccess; source: TakeSource; inputName: string; clock: FollowClock };
@@ -30,7 +30,7 @@ export type FollowReview = {
 type Options = { api: PracticeApi; active: boolean; getPlayer: () => PracticeAudio | null; now?: () => number;
   onHit?: (instrument: InstrumentId, velocity: number, input: string | PadNote) => boolean };
 export type StartInput = { pattern: PracticePattern | null; source: TakeSource; inputId: string; inputName: string; inputConnected: boolean;
-  bindings: PadBinding[]; keys: PracticeKeys; audioReady: boolean };
+  bindings: PadBinding[]; keys: PracticeKeys; audioReady: boolean; skipAdvice?: boolean };
 
 export function followBlocker({ pattern, source, inputId, inputConnected, bindings, keys, audioReady }: StartInput): string | null {
   if (!pattern) return '先載入、生成或匯入一段節奏。';
@@ -149,8 +149,8 @@ export function useFollow({ api, active, getPlayer, onHit, now = () => performan
       const result: ScoredTake = { takeId: current.id, request: current.request, success: value, source: current.source, inputName: current.inputName, clock: current.clock };
       scoredRef.current = result;
       setScored(result); setPhase('scored');
-      setNotice('評分完成，正在取得下一步建議。');
-      void requestAdvice();
+      setNotice(current.skipAdvice ? '評分完成。' : '評分完成，正在取得下一步建議。');
+      if (!current.skipAdvice) void requestAdvice();
       void loadHistory();
     } catch (error) {
       if (controller.signal.aborted || isAbort(error) || take.current !== current) return;
@@ -199,7 +199,8 @@ export function useFollow({ api, active, getPlayer, onHit, now = () => performan
     try { clock = player.startFollow(pattern, COUNT_IN_BEATS); }
     catch (error) { setNotice(messageOf(error)); return; }
     const current: Take = { id: newAttemptId(), pattern, bindings: input.bindings.filter((item) => item.inputId === input.inputId).map((item) => ({ ...item })),
-      inputId: input.inputId, inputName: input.inputName, source: input.source, keys: { ...input.keys }, clock, performance: [], request: null, closed: false };
+      inputId: input.inputId, inputName: input.inputName, source: input.source, keys: { ...input.keys },
+      skipAdvice: input.skipAdvice, clock, performance: [], request: null, closed: false };
     take.current = current;
     scoredRef.current = null;
     setScored(null); setScoreError(null); setAdvice(null); setAdviceStatus('idle'); setAdviceError(null);

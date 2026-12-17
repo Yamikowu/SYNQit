@@ -197,8 +197,16 @@ class PracticeApiTests(unittest.IsolatedAsyncioTestCase):
         self.assertNotEqual(cached["requestId"], body["requestId"])
         self.assertEqual(len(self.calls), 2)
         folder = self.directory / attempt_id / "advice" / body["requestId"]
-        self.assertTrue((folder / "round-1-tutor-raw.json").exists())
-        self.assertTrue((folder / "round-1-verifier-tool-result.json").exists())
+        self.assertEqual(sorted(path.name for path in folder.glob("round-*-tool-input.json")),
+                         ["round-1-tutor-tool-input.json", "round-1-verifier-tool-input.json"])
+        for role in ("tutor", "verifier"):
+            tool = json.loads((folder / f"round-1-{role}-tool-input.json").read_text())
+            self.assertEqual(tool, {"tool": "get_attempt_evidence_and_timing", "arguments": {"attemptId": attempt_id}})
+            result = json.loads((folder / f"round-1-{role}-tool-result.json").read_text())
+            self.assertGreaterEqual(result["elapsedMs"], 0)
+            model = json.loads((folder / f"round-1-{role}-raw.json").read_text())
+            self.assertGreaterEqual(model["elapsedMs"], 0)
+        self.assertGreaterEqual(json.loads((folder / "mcp-session.json").read_text())["startupMs"], 0)
         self.assertEqual(json.loads((folder / "request.json").read_text())["evidenceType"], "injected-model")
         history = (await self.client.get("/api/practice-attempts")).json()["attempts"]
         self.assertEqual(history[0]["advice"], body["advice"])
@@ -370,7 +378,8 @@ class PracticeApiTests(unittest.IsolatedAsyncioTestCase):
              "timing": "on_time", "insideDrill": False},
         ])
         for role in ("tutor", "verifier"):
-            self.assertTrue((folder / f"round-1-{role}-timing-result.json").exists())
+            tool_result = json.loads((folder / f"round-1-{role}-tool-result.json").read_text())
+            self.assertEqual(tool_result["structuredContent"]["timing"], self.store.get(attempt_id).timing())
         self.assertEqual(self.store.get(attempt_id).request, self.request)
 
     async def test_provider_failures_do_not_repair_and_keep_score(self) -> None:
@@ -386,10 +395,11 @@ class PracticeApiTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_mcp_errors_and_malformed_or_wrong_evidence_are_internal_errors(self) -> None:
         attempt_id = (await self.score()).json()["requestId"]
-        evidence = self.store.get(attempt_id).evidence()
+        attempt = self.store.get(attempt_id)
+        evidence, timing = attempt.evidence(), attempt.timing()
         for output in (CallToolResult(content=[], is_error=True), CallToolResult(content=[], structured_content={}),
-                       CallToolResult(content=[], structured_content={**evidence, "attemptId": "f" * 32}),
-                       CallToolResult(content=[], structured_content={**evidence, "lateCount": 4})):
+                       CallToolResult(content=[], structured_content={"evidence": {**evidence, "lateCount": 4}, "timing": timing}),
+                       CallToolResult(content=[], structured_content={"evidence": evidence, "timing": {**timing, "attemptId": "f" * 32}})):
             with patch("server.advice.Client.call_tool", new=AsyncMock(return_value=output)):
                 self.assertEqual((await self.advice(attempt_id)).status_code, 500)
         self.assertEqual(self.calls, [])

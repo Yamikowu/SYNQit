@@ -41,7 +41,10 @@ class McpTests(unittest.IsolatedAsyncioTestCase):
     async def test_inventory_and_prompts(self) -> None:
         async with self.session() as client:
             tools = (await client.list_tools()).tools
-            self.assertEqual({tool.name for tool in tools}, {"score_performance", "get_attempt_evidence", "get_attempt_timing", "validate_practice"})
+            self.assertEqual({tool.name for tool in tools}, {
+                "score_performance", "get_attempt_evidence", "get_attempt_timing",
+                "get_attempt_evidence_and_timing", "validate_practice",
+            })
             for tool in tools:
                 self.assertIsNotNone(tool.annotations)
                 if tool.annotations is not None:
@@ -71,6 +74,9 @@ class McpTests(unittest.IsolatedAsyncioTestCase):
             self.assertFalse(timing.is_error)
             self.assertEqual(timing.structured_content, self.attempt.timing())
             validate_contract("AttemptTiming", timing.structured_content)
+            combined = await client.call_tool("get_attempt_evidence_and_timing", {"attemptId": self.attempt.attempt_id})
+            self.assertFalse(combined.is_error)
+            self.assertEqual(combined.structured_content, {"evidence": evidence.structured_content, "timing": timing.structured_content})
             self.assertEqual(self.attempt.timing()["events"][0], {
                 "beat": 0, "instrumentId": "kick", "offsetMs": 20, "timing": "on_time"})
             self.assertEqual(self.attempt.timing()["events"][47]["timing"], "missed")
@@ -84,10 +90,11 @@ class McpTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_missing_ids_and_invalid_requests_are_errors(self) -> None:
         async with self.session() as client:
-            for arguments in ({}, {"attemptId": "../secret"}, {"attemptId": "f" * 32}):
-                result = await client.call_tool("get_attempt_evidence", arguments)
-                self.assertTrue(result.is_error)
-                self.assertIsNone(result.structured_content)
+            for tool in ("get_attempt_evidence", "get_attempt_evidence_and_timing"):
+                for arguments in ({}, {"attemptId": "../secret"}, {"attemptId": "f" * 32}):
+                    result = await client.call_tool(tool, arguments)
+                    self.assertTrue(result.is_error)
+                    self.assertIsNone(result.structured_content)
             result = await client.call_tool("score_performance", {"request": {**self.request, "options": {"hitWindowMs": 0}}})
             self.assertTrue(result.is_error)
             with self.assertRaises(MCPError):

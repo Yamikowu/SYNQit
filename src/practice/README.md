@@ -6,7 +6,9 @@
 
 Practice 將操作分成選節奏、跟打、看結果。可匯入 MIDI、用 AI 建立節奏，或在人工範例模式載入固定譜面。四小節鼓譜就緒後，先啟用聲音，再用鍵盤或 MIDI Pad 跟打。評分和下一輪建議出現在鼓譜下方，過去的紀錄可從頁首開啟。
 
-原有Layout／Bind／Play／Phase 0／Sample與存檔格式保留。已串接B API、真實模型與D；新增對話累積、近期上下文、本機保存／恢復、新對話及歷史律動。人工fixture仍只供獨立測試並明確標示；真實操作證據與聽感缺口見STATUS。
+AI 對話會保存近期上下文、選取譜面與歷史律動於瀏覽器。跟打評分、建議與歷程由 FastAPI 提供。軟體與實機驗收範圍見 [期末驗證](../../docs/school/verification/FINAL.md)。
+
+跟打評分後可在「分級練習」選原譜的單一鼓件。以小鼓為例，從慢速主要拍點開始，依序加回完整小鼓、恢復原速，再打完整原譜。系統會合併相同的級別。每級至少 80% 的譜面拍點要落在 ±30 ms 內，而且沒有多打，達標後才會顯示「下一級」。這些練習由程式使用原譜組成，評分沿用原本的歷程；可用「返回最初原譜與成績」結束分級練習。
 
 ## 啟動
 
@@ -34,7 +36,7 @@ Windows PowerShell 可先設定 `$env:VITE_PRACTICE_MODE="fixture"`，再執行 
 | `VITE_API_BASE_URL` | 可留空走同源；也可指定後端 origin 或前綴路徑，末尾不要加 `/api`。 |
 | `PRACTICE_API_PROXY_TARGET` | 本機 Vite 的 `/api` proxy 目標，依後端實際服務位址設定。使用 proxy 時將 API base 留空。 |
 
-選項：`GET /api/practice-options`。生成：`POST /api/generate-practice`。路徑、回應與錯誤依 [API](../../contracts/API.md)；更改環境變數後重啟 Vite，正式 build 的 VITE_ 設定在建置時決定。上述前端變數只放公開設定，模型金鑰不得放入。
+選項使用 `GET /api/practice-options`。對話使用 `POST /api/chat-practice`，固定條件使用 `POST /api/generate-practice`；跟打使用評分、建議及歷程端點。路徑、回應與錯誤依 [API](../../contracts/API.md)；更改環境變數後重啟 Vite，正式 build 的 VITE_ 設定在建置時決定。上述前端變數只放公開設定，模型金鑰不得放入。
 
 `api.ts` 提供 `PracticeApi` 與 `createHttpApi(baseUrl?, fetcher?)`：
 
@@ -52,6 +54,7 @@ Ajv 直接驗證共用 Schema 的對應定義；成功結果另與送出請求�
 - `Practice.tsx`／`PracticeForm.tsx`／`PatternGrid.tsx`：頁面、條件與三列鼓聲的十六分音符格線。
 - `usePractice.ts`：選項、生成、取消、非同步序號與音訊狀態。表單草稿與已接受結果分開保存。
 - `api.ts`／`fixture-api.ts`／`validation.ts`／`settings.ts`／`errors.ts`：資料邊界與模式設定。
+- `useFollow.ts`／`midi-import.ts`：跟打捕捉、評分、建議、歷程及匯入轉換。
 - `timeline.ts`／`player.ts`：beat 換算、共用音訊起點、力度、完整片段與音尾結束、聲源清理。
 
 Practice 第一次進入才掛載；App 的 `active` 在切頁時讓它停止並取消請求，保留完成結果。播放器預載三個內建音檔，hihat 明確映射 `builtin:hat`；不依賴硬體或先建立 Controller Profile。

@@ -306,15 +306,17 @@ class AdviceService:
         write_record(directory, name + "-input", {"generation": generation, "systemPrompt": prompt, "input": payload})
 
         async def fetch() -> str:
+            started = time.monotonic()
             try:
                 # Preserve the configured provider timeout while respecting the whole task deadline.
                 raw = await call_model(prompt, user, generation, transport=self.transport,
                                        timeout=min(self.model_timeout, max(0.001, expires - time.monotonic())))
             except PlannerError as exc:
                 write_record(directory, name + "-raw", {"generation": generation, "rawResponse": exc.raw_response,
-                                                        "errorCode": exc.code})
+                                                        "errorCode": exc.code, "elapsedMs": (time.monotonic() - started) * 1000})
                 raise
-            write_record(directory, name + "-raw", {"generation": generation, "modelText": raw})
+            write_record(directory, name + "-raw", {"generation": generation, "modelText": raw,
+                                                    "elapsedMs": (time.monotonic() - started) * 1000})
             return raw
 
         task = asyncio.create_task(fetch())
@@ -345,37 +347,37 @@ class AdviceService:
         write_record(directory, name + "-parsed", parsed)
         return parsed
 
-    async def _evidence(self, client: Client, attempt: StoredAttempt, directory: Path, name: str) -> AttemptEvidence:
+    async def _attempt_data(
+        self, client: Client, attempt: StoredAttempt, directory: Path, name: str,
+    ) -> tuple[AttemptEvidence, AttemptTiming]:
+        tool = "get_attempt_evidence_and_timing"
         arguments = {"attemptId": attempt.attempt_id}
-        write_record(directory, name + "-input", {"tool": "get_attempt_evidence", "arguments": arguments})
-        result = await client.call_tool("get_attempt_evidence", arguments)
-        write_record(directory, name + "-result", result.model_dump(mode="json", by_alias=True))
-        if result.is_error:
+        write_record(directory, name + "-input", {"tool": tool, "arguments": arguments})
+        started = time.monotonic()
+        result = await client.call_tool(tool, arguments)
+        elapsed_ms = (time.monotonic() - started) * 1000
+        write_record(directory, name + "-result", {**result.model_dump(mode="json", by_alias=True),
+                                                   "elapsedMs": elapsed_ms})
+        content = result.structured_content
+        if result.is_error or not isinstance(content, dict) or set(content) != {"evidence", "timing"}:
             raise AdviceError("INTERNAL_ERROR")
-        validate_contract("AttemptEvidence", result.structured_content)
-        if result.structured_content != attempt.evidence():
-            write_record(directory, name + "-diagnostic", {"error": "Evidence differs from saved score"})
+        evidence, timing = content["evidence"], content["timing"]
+        validate_contract("AttemptEvidence", evidence)
+        validate_contract("AttemptTiming", timing)
+        if evidence != attempt.evidence() or timing != attempt.timing():
+            write_record(directory, name + "-diagnostic", {"error": "MCP data differs from saved attempt"})
             raise AdviceError("INTERNAL_ERROR")
-        return cast(AttemptEvidence, result.structured_content)
-
-    async def _timing(self, client: Client, attempt: StoredAttempt, directory: Path, name: str) -> AttemptTiming:
-        arguments = {"attemptId": attempt.attempt_id}
-        write_record(directory, name + "-input", {"tool": "get_attempt_timing", "arguments": arguments})
-        result = await client.call_tool("get_attempt_timing", arguments)
-        write_record(directory, name + "-result", result.model_dump(mode="json", by_alias=True))
-        if result.is_error:
-            raise AdviceError("INTERNAL_ERROR")
-        validate_contract("AttemptTiming", result.structured_content)
-        if result.structured_content != attempt.timing():
-            raise AdviceError("INTERNAL_ERROR")
-        return cast(AttemptTiming, result.structured_content)
+        return cast(AttemptEvidence, evidence), cast(AttemptTiming, timing)
 
     async def _rounds(self, client: Client, attempt: StoredAttempt, directory: Path, expires: float,
                       outcome: AdviceOutcome) -> Advice | None:
         prompts: list[str] = []
         for name in ("practice_tutor", "practice_verifier"):
+            started = time.monotonic()
             result = await client.get_prompt(name)
-            write_record(directory, name + "-prompt", result.model_dump(mode="json", by_alias=True))
+            elapsed_ms = (time.monotonic() - started) * 1000
+            write_record(directory, name + "-prompt", {**result.model_dump(mode="json", by_alias=True),
+                                                      "elapsedMs": elapsed_ms})
             if not result.messages or any(not isinstance(message.content, TextContent) for message in result.messages):
                 raise AdviceError("INTERNAL_ERROR")
             prompts.append("\n".join(cast(TextContent, message.content).text for message in result.messages))
@@ -387,8 +389,7 @@ class AdviceService:
         comparison = compare_performance(attempt)
         for round_number in (1, 2):
             prefix = f"round-{round_number}"
-            tutor_evidence = await self._evidence(client, attempt, directory, prefix + "-tutor-tool")
-            tutor_timing = await self._timing(client, attempt, directory, prefix + "-tutor-timing")
+            tutor_evidence, tutor_timing = await self._attempt_data(client, attempt, directory, prefix + "-tutor-tool")
             payload: dict[str, object] = {"attemptId": attempt.attempt_id, "evidence": tutor_evidence,
                                          "timing": model_timing(tutor_timing), "comparison": comparison}
             focus = focused_repeat(tutor_evidence, tutor_timing)
@@ -417,8 +418,7 @@ class AdviceService:
                 if proposal is None and outcome.feedback is not None:
                     return None
             # Requery independently even when the proposal cites fabricated values.
-            verifier_evidence = await self._evidence(client, attempt, directory, prefix + "-verifier-tool")
-            verifier_timing = await self._timing(client, attempt, directory, prefix + "-verifier-timing")
+            verifier_evidence, verifier_timing = await self._attempt_data(client, attempt, directory, prefix + "-verifier-tool")
             validation = check_proposal(proposal, verifier_evidence, verifier_timing)
             focus = focused_repeat(verifier_evidence, verifier_timing)
             focused_issue = None
@@ -505,8 +505,10 @@ class AdviceService:
             try:
                 async with asyncio.timeout(self.deadline):
                     problem: Exception | None = None
+                    connecting = time.monotonic()
                     async with Client(parameters, read_timeout_seconds=self.mcp_timeout) as client:
                         try:
+                            write_record(directory, "mcp-session", {"startupMs": (time.monotonic() - connecting) * 1000})
                             outcome.advice = await self._rounds(client, attempt, directory, started + self.deadline, outcome)
                         except Exception as exc:
                             # Exit the SDK's TaskGroup before propagating domain/provider errors.

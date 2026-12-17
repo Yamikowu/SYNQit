@@ -53,6 +53,15 @@ def create_mcp_server(database: Path) -> MCPServer:
         except AttemptNotFound as exc:
             raise ToolError("Attempt not found or invalid ID") from exc
 
+    @server.tool(name="get_attempt_evidence_and_timing", annotations=readonly)
+    def get_evidence_and_timing(attemptId: str) -> dict[str, object]:
+        """Return the summary evidence and per-hit timing from one saved attempt."""
+        try:
+            attempt = store.get(attemptId)
+        except AttemptNotFound as exc:
+            raise ToolError("Attempt not found or invalid ID") from exc
+        return {"evidence": attempt.evidence(), "timing": attempt.timing()}
+
     @server.tool(name="validate_practice", annotations=readonly)
     def validate(request: dict[str, object], candidate: object) -> dict[str, object]:
         """Recheck a candidate using existing generation rules, without modifying it."""

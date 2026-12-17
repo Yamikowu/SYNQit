@@ -2,13 +2,17 @@
 
 [目前實作／驗收](STATUS.md) · [使用方式](usage.md) · [Contract](../../contracts/README.md)
 
-App保留Layout／Bind／Play／Phase 0，另有Practice。React的src/practice負責對話、本機紀錄、譜面與播放；唯一Python FastAPI入口server/api/app.py串接C供應商transport及D確定性工具。
+React 提供 Practice、Layout、綁定、Play 與 Phase 0。FastAPI 提供節奏生成、評分、建議和歷程。共用 Schema 位於 `contracts/schema.json`，Python／TypeScript 型別由它產生。
 
-文字主線：POST chat-practice → server/api/chat.py把原文、defaults、history、currentPractice交給C的call_model → 一次模型回傳reply與可選候選 → 本次verify決定D → 回覆及律動。原固定條件生成與舊interpret端點保留，score只有骨架。schema.json為共用來源，Python／TS型別生成同步；沒有完整MCP／Agent執行。
+## Practice 執行路徑
 
-下列仍說明原MIDI／Layout模組，不代表已完成硬體／DAW實機驗收。
+1. **取得節奏。** AI 對話將原文、預設、近期對話及選取譜面送到 `POST /api/chat-practice`。一次模型呼叫回傳文字及可選候選。啟用規則檢查時，FastAPI 在程序內驗證候選，部分缺拍可依規則補齊後重驗。也可使用 MIDI 匯入或人工範例。
+2. **跟打與評分。** React 捕捉鍵盤或 Pad 打擊，以播放第一拍為時間基準。`POST /api/score` 在 FastAPI 呼叫確定性配對函式，再存入 SQLite。
+3. **查證建議。** `POST /api/practice-advice` 由 FastAPI Host 編排。MCP Client 經 stdio 啟動本機 MCP Server。Host 取出角色 prompts，再替 Tutor 與 Verifier 各自讀取同一次練習的統計與逐拍證據。Tutor 提案後，Host 核對引用與 BPM，Verifier 以新取得的工具結果審查；必要時最多修正一次。已查證的建議或經程式核對的文字回饋保存至 SQLite。
 
-## 執行路徑
+生成與評分的正式 HTTP 路徑直接使用 Python 函式。MCP 提供相同評分與驗譜能力給獨立 Client，Practice 的建議路徑實際透過 MCP 取證。代理由 Host 固定安排角色和工具。參見 [MCP 元件與啟動方式](../../server/mcp/README.md)、[期末架構圖](../school/mcp/SYNQit_Architecture.pdf)及[三個驗證案例](../school/verification/FINAL.md)。
+
+## 自由演奏的輸入與輸出
 
 ```mermaid
 flowchart LR
@@ -36,9 +40,11 @@ MIDI Controller 提供的是**輸入訊號**；網頁 Sample 由 Web Audio 播�
 | [`src/App.tsx`](../../src/App.tsx) | 持有目前 Layout 與導覽入口：Layout 編輯、綁定與 Sample、Play、Practice、Phase 0 測試。啟動時嘗試載入上次的 Layout；編輯器與 Phase 2 共用這份 Layout。 |
 | [`src/practice/Practice.tsx`](../../src/practice/Practice.tsx)、[`usePractice.ts`](../../src/practice/usePractice.ts) | 對話、選項、候選顯示、取消與播放狀態。 |
 | [`src/practice/conversation.ts`](../../src/practice/conversation.ts) | 本機對話保存、恢復與近期上下文。 |
+| [`useFollow.ts`](../../src/practice/useFollow.ts)、[`midi-import.ts`](../../src/practice/midi-import.ts) | 跟打、評分／建議／歷程與 MIDI 轉換。 |
 | [`src/practice/player.ts`](../../src/practice/player.ts)、[`timeline.ts`](../../src/practice/timeline.ts) | 節奏轉時間與 Web Audio 排程。 |
 | [`server/api/app.py`](../../server/api/app.py)、[`chat.py`](../../server/api/chat.py) | HTTP 入口、對話生成、期限、候選與證據處理。 |
 | [`server/planner/service.py`](../../server/planner/service.py)、[`server/verifier/service.py`](../../server/verifier/service.py) | 模型 transport／生成與確定性規則檢查。 |
+| [`practice.py`](../../server/api/practice.py)、[`advice.py`](../../server/advice.py)、[`practice_store.py`](../../server/practice_store.py) | 期末 HTTP 路由、MCP Client 與雙角色編排、SQLite 持久化。 |
 | [`src/layout/core.ts`](../../src/layout/core.ts) | `LayoutV1`、預設 4×4 Trigger、幾何操作、Snap／Auto Arrange、資料驗證。操作不依賴 React。 |
 | [`src/layout/LayoutEditor.tsx`](../../src/layout/LayoutEditor.tsx) | Build 畫面的選取、拖曳、縮放、屬性編輯及儲存／載入操作。儲存與載入會經由 `App` 接到整個工作空間。 |
 | [`src/phase2/core.ts`](../../src/phase2/core.ts) | `ControllerProfileV2`、V1 遷移、MIDI／鍵盤綁定、衝突處理、Trigger 的 Sample／MIDI Out 設定及 Profile 驗證。Mapping 以 Trigger ID 關聯 Layout。 |
@@ -78,10 +84,6 @@ MIDI Controller 提供的是**輸入訊號**；網頁 Sample 由 Web Audio 播�
 
 `npm test` 覆蓋 Phase 0 MIDI 解析、Phase 1 Layout 幾何／驗證、Phase 2 Mapping／播放器，以及 Phase 2.5 Profile 遷移與 MIDI 輸出協調；`npm run build` 檢查 TypeScript 與 Vite 建置。瀏覽器操作與尚待補記的實機條件列於 [Phase 2 測試紀錄](../evidence/README.md#phase-2)及[Phase 2.5 測試紀錄](../evidence/README.md#phase-2-5)。Logic Pro 虛擬 MIDI 路由和輸入到出聲延遲尚未實機驗收。
 
-目前 Play 的事件協調仍在 React 元件 `Phase2.tsx`；純 Mapping 核心、音檔儲存、播放器與 MIDI 輸出協調已拆開。後續若加入 Practice 或 MCP，應使用相同的 Trigger ID 與核心資料，不從畫面位置或固定 Note 36–51 推導行為。
-
-## 本次開發方向
-
-跟打、演奏分析與 MCP／多代理的優先序見 [團隊文件](../team/README.md)，實作前待定項目見 [產品範圍](../product/README.md)。API 與資料格式以 [Contract](../../contracts/README.md) 為準。
+Play 的事件協調位於 `Phase2.tsx`，Mapping、音檔儲存、播放器及 MIDI 輸出各有模組。Practice 以相同工作空間綁定與輸出設定取得鼓件及音源。API 與資料格式以 [Contract](../../contracts/README.md) 為準。
 
 品牌名稱為 SYNQit；`midid.*` 是既有瀏覽器儲存識別碼，仍需相容讀取既有 Layout、Profile 與音檔。

@@ -1,4 +1,6 @@
-# MCP／多代理改造藍圖（設計，未執行）
+# MCP／多代理歷史藍圖（2026-10-31）
+
+> 紀錄期中提出的改造方向。現行跟打建議使用真實 stdio MCP 與固定 Tutor／Verifier 編排，見 [實作架構](../../development/architecture.md#practice-執行路徑)及 [MCP 元件](../../../server/mcp/README.md)。
 
 2026-10-31。現有 System 1 是 B HTTP → C 一般 LLM 函式 → D 確定性工具 → UI，沒有自主工具選擇或自動修正。
 
